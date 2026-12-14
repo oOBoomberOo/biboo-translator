@@ -56,6 +56,24 @@ pub fn retranslate_targets(
     out
 }
 
+/// Moves `staging` to `library`. If that fails, the library that was set aside is put
+/// back, so a failed import never leaves the app with no library.
+pub fn swap_in(staging: &Path, library: &Path, set_aside: Option<&Path>) -> std::io::Result<()> {
+    match std::fs::rename(staging, library) {
+        Ok(()) => Ok(()),
+        Err(e) => {
+            if let Some(aside) = set_aside {
+                if !library.exists() {
+                    if let Err(back) = std::fs::rename(aside, library) {
+                        tracing::error!(error = %back, aside = %aside.display(), "could not put the previous library back");
+                    }
+                }
+            }
+            Err(e)
+        }
+    }
+}
+
 pub fn is_inside(child: &Path, parent: &Path) -> bool {
     let norm = |p: &Path| {
         p.to_string_lossy()
@@ -407,7 +425,7 @@ impl Core {
         Ok(series::order_chapters(chapters, &numbers))
     }
 
-    /// Deletes the translated output of the given chapters and queues them, including
+    /// Queues the given chapters for translation again, including
     /// chapters not translated yet and series whose automatic translation is off (an
     /// explicit user action). Ids come from `list_chapters` or `/status` recent.
     pub async fn retranslate(&self, series_id: i64, chapter_ids: &[String]) -> AppResult<()> {
@@ -422,16 +440,13 @@ impl Core {
         for r in client.status().await?.recent {
             known.push((r.id, r.series, r.chapter));
         }
-        let local = self.library_dir().await.join("local");
-        let mut ids = Vec::new();
-        for (id, s, c) in retranslate_targets(chapter_ids, &known) {
-            let dir = local.join(&s).join(&c);
-            if dir.exists() {
-                std::fs::remove_dir_all(&dir)
-                    .map_err(|e| AppError::io("removing the translated chapter", e))?;
-            }
-            ids.push(id);
-        }
+        // Nothing is deleted here: the watcher replaces a chapter's translated pages only
+        // once the new translation has completed, so a failed or refused request leaves
+        // the existing translation in place.
+        let ids: Vec<String> = retranslate_targets(chapter_ids, &known)
+            .into_iter()
+            .map(|(id, _, _)| id)
+            .collect();
         if ids.is_empty() {
             return Err(AppError::not_found("none of those chapters is known"));
         }
@@ -850,12 +865,15 @@ impl Core {
             if let Some(s) = &stack {
                 let _ = s.stop(&["biboo", "suwayomi"]).await;
             }
+            let mut set_aside: Option<PathBuf> = None;
             if library.exists() {
                 let aside = self.paths.backups().join(format!(
                     "library-before-import-{}",
                     chrono::Utc::now().format("%Y%m%d-%H%M%S")
                 ));
-                if std::fs::rename(&library, &aside).is_err() {
+                if std::fs::rename(&library, &aside).is_ok() {
+                    set_aside = Some(aside);
+                } else {
                     // Different drive: keep it next to the library instead.
                     let near = library.with_file_name(format!(
                         "library-before-import-{}",
@@ -863,10 +881,12 @@ impl Core {
                     ));
                     std::fs::rename(&library, &near)
                         .map_err(|e| AppError::io("setting the old library aside", e))?;
+                    set_aside = Some(near);
                 }
             }
-            std::fs::rename(&staging, &library)
-                .map_err(|e| AppError::io("putting the imported library in place", e))?;
+            if let Err(e) = swap_in(&staging, &library, set_aside.as_deref()) {
+                return Err(AppError::io("putting the imported library in place", e));
+            }
             let _ = std::fs::remove_file(manifest);
             if let Some(cfg) = &found.translator_config {
                 if let Ok(bytes) = std::fs::read(cfg) {
@@ -1003,6 +1023,32 @@ mod tests {
                 k("b", "[Pixiv \u{F07C} Twitter] Zetu", "Chapter"),
             ]
         );
+    }
+
+    #[test]
+    fn failed_swap_puts_the_previous_library_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let library = dir.path().join("library");
+        let aside = dir.path().join("library-before-import");
+        std::fs::create_dir_all(&aside).unwrap();
+        std::fs::write(aside.join("database.mv.db"), b"old").unwrap();
+        // The staging folder is missing, so the rename fails.
+        let missing = dir.path().join("library.import-staging");
+        assert!(swap_in(&missing, &library, Some(&aside)).is_err());
+        assert_eq!(
+            std::fs::read(library.join("database.mv.db")).unwrap(),
+            b"old"
+        );
+        assert!(!aside.exists());
+
+        // Success leaves the set-aside copy alone.
+        let staging = dir.path().join("staging");
+        std::fs::create_dir_all(&staging).unwrap();
+        let lib2 = dir.path().join("lib2");
+        let aside2 = dir.path().join("aside2");
+        std::fs::create_dir_all(&aside2).unwrap();
+        swap_in(&staging, &lib2, Some(&aside2)).unwrap();
+        assert!(lib2.is_dir() && aside2.is_dir());
     }
 
     #[test]

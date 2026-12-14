@@ -68,7 +68,17 @@ export interface ConvertOptions {
 	beforeCommit?: () => Promise<void>;
 }
 
+/** Series and chapter names come from the source website; each must be one plain folder name. */
+export function isSafeFolderName(name: unknown): name is string {
+	return typeof name === "string" && name.trim() !== "" && name !== "." && name !== ".." && !/[\\/\0]/.test(name);
+}
+
 export function getDestination(comic_info: ComicInfo, localDir: string): string {
+	if (!isSafeFolderName(comic_info.series) || !isSafeFolderName(comic_info.title)) {
+		throw new Error(
+			`unusable series or chapter name: ${JSON.stringify(comic_info.series)} / ${JSON.stringify(comic_info.title)}`,
+		);
+	}
 	return path.join(localDir, comic_info.series, comic_info.title);
 }
 

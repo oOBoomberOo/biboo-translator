@@ -5,6 +5,7 @@ import path from "path";
 import { createApi } from "../src/api";
 import { BlankPageError, UnsupportedImageError, inspectImage } from "../src/image";
 import { loadState } from "../src/state";
+import { getDestination } from "../src/suwayomi";
 import {
 	addChapter,
 	createFixture,
@@ -206,6 +207,27 @@ describe("shutdown", () => {
 				.sort(),
 		).toEqual(["Chapter 12", "Chapter 13"]);
 		await next.shutdown();
+	});
+});
+
+describe("output folder names", () => {
+	test("names that would escape or collapse the chapter folder are refused", () => {
+		const info = (series: string, title: string) => ({ series, title }) as never;
+		expect(getDestination(info("Spy x Family", "Chapter 1"), "/data/local")).toBe(
+			path.join("/data/local", "Spy x Family", "Chapter 1"),
+		);
+		for (const [series, title] of [
+			["Spy", ""],
+			["Spy", " "],
+			["..", "local"],
+			["Spy", ".."],
+			["Spy", "."],
+			["a/b", "c"],
+			["a", "b\\c"],
+			["", "c"],
+		]) {
+			expect(() => getDestination(info(series!, title!), "/data/local")).toThrow("unusable series or chapter name");
+		}
 	});
 });
 
