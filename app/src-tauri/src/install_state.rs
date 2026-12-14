@@ -70,10 +70,9 @@ pub enum StartupAction {
     Fresh,
     /// Same version: re-check and repair, keep everything.
     Repair,
-    /// Older Biboo set this up: upgrade in place.
+    /// A different Biboo version set this up (older or newer): switch the stack to this
+    /// version in place, with the same backup, health check and rollback either way.
     Upgrade { from: String },
-    /// A newer Biboo set this up: touch nothing.
-    Downgrade { installed: String },
 }
 
 pub fn decide(installed: Option<&InstallInfo>, running: &str) -> StartupAction {
@@ -82,14 +81,8 @@ pub fn decide(installed: Option<&InstallInfo>, running: &str) -> StartupAction {
     };
     let parse = |s: &str| Version::parse(s.trim_start_matches('v')).ok();
     match (parse(&info.app_version), parse(running)) {
-        (Some(old), Some(new)) if new > old => StartupAction::Upgrade {
-            from: info.app_version.clone(),
-        },
-        (Some(old), Some(new)) if new < old => StartupAction::Downgrade {
-            installed: info.app_version.clone(),
-        },
-        (Some(_), Some(_)) => StartupAction::Repair,
-        // An unreadable version is treated as an older install we can repair forward.
+        (Some(old), Some(new)) if new == old => StartupAction::Repair,
+        // Any other version, or an unreadable one: switch the stack to this version.
         _ => StartupAction::Upgrade {
             from: info.app_version.clone(),
         },
@@ -215,8 +208,8 @@ mod tests {
         );
         assert_eq!(
             decide(Some(&info("0.10.0")), "0.9.0"),
-            StartupAction::Downgrade {
-                installed: "0.10.0".into()
+            StartupAction::Upgrade {
+                from: "0.10.0".into()
             }
         );
         // Pre-release ordering follows semver.

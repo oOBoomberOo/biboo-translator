@@ -646,18 +646,6 @@ impl Core {
             tracing::warn!(target: "setup", %why, aside = %aside.display(), "install.json unreadable; repairing with the library kept");
             let _ = std::fs::rename(self.paths.install_file(), &aside);
         }
-        if let StartupAction::Downgrade { installed } = &action {
-            let e = AppError::new(
-                ErrorCode::InvalidSetting,
-                format!("A newer version of Biboo ({installed}) set up this PC. Install that version again to keep using it."),
-            );
-            self.set_setup(|s| {
-                s.phase = SetupPhase::Failed;
-                s.error = Some(e);
-            })
-            .await;
-            return;
-        }
         let completed = self.persisted.lock().await.setup_completed;
         if !completed || action == StartupAction::Fresh {
             self.run_setup().await;
