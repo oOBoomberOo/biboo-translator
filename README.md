@@ -30,6 +30,11 @@ containers. Its window stays open and shows progress for that time. If Docker
 isn't installed and running, the installer stops with an error and changes
 nothing.
 
+You can click Cancel while the setup runs. A first install removes what it had
+created, except Docker's build cache. An update leaves the version you had
+running. Once the new containers are being started, Cancel no longer applies and
+the installation finishes.
+
 The installer is not code-signed, so Windows SmartScreen may warn about it.
 Each release lists the installer's SHA-256 so you can check the download:
 
