@@ -1,0 +1,74 @@
+ Image biboo-desktop/translator:0.1.0 Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 826B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile:
+#2 transferring dockerfile: 9.08kB 0.1s done
+#2 DONE 0.3s
+
+#3 resolve image config for docker-image://docker.io/docker/dockerfile:1.28@sha256:bb22d9815c728170f72750f4e5b0d672e06176142e1d602c7e66c050100b7e5b
+#3 DONE 2.0s
+
+#4 docker-image://docker.io/docker/dockerfile:1.28@sha256:bb22d9815c728170f72750f4e5b0d672e06176142e1d602c7e66c050100b7e5b
+#4 CACHED
+
+#5 [internal] load metadata for docker.io/pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime@sha256:3c0b174a1339193a5bcc4b37d737c9f5ca3c4782a2293d3888e4271367eddf44
+#5 DONE 1.5s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 2B done
+#6 DONE 0.1s
+
+#7 [deps 1/6] FROM docker.io/pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime@sha256:3c0b174a1339193a5bcc4b37d737c9f5ca3c4782a2293d3888e4271367eddf44
+#7 DONE 0.0s
+
+#7 [deps 1/6] FROM docker.io/pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime@sha256:3c0b174a1339193a5bcc4b37d737c9f5ca3c4782a2293d3888e4271367eddf44
+#7 CACHED
+
+#8 [internal] load build context
+#8 transferring context: 36.70kB 0.0s done
+#8 DONE 0.3s
+
+#9 [deps 3/6] ADD --checksum=sha256:e06114530f3ea9fc98b96702eedad2982ea052fb50f270be5f16f45da74a3472     https://github.com/zyddnys/manga-image-translator/archive/d7ede06e605a52a8918929c13ae8b24a719ec3ba.tar.gz /tmp/mit.tar.gz
+#9 DONE 6.9s
+
+#10 [deps 2/6] RUN apt-get -o Acquire::Retries=5 update     && apt-get -o Acquire::Retries=5 install --yes --no-install-recommends         g++ git python3-venv ffmpeg libsm6 libxext6 gimp libvulkan1     && rm -rf /var/lib/apt/lists/* /var/cache/apt
+#10 2.374 Get:1 http://archive.ubuntu.com/ubuntu noble InRelease [256 kB]
+#10 3.751 Get:2 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+#10 4.464 Get:3 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+#10 5.739 Get:4 http://archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+#10 6.825 Get:5 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages [1615 kB]
+#10 7.338 Get:6 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages [1808 kB]
+#10 10.38 Get:7 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1637 kB]
+#10 11.49 Get:8 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [68.4 kB]
+#10 11.85 Get:9 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [2442 kB]
+#10 13.09 Get:10 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+#10 76.81 Get:11 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages [331 kB]
+#10 77.60 Get:12 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages [117 kB]
+#10 78.10 Get:13 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2565 kB]
+#10 85.98 Get:14 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1915 kB]
+#10 92.12 Get:15 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2234 kB]
+#10 99.76 Get:16 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [61.2 kB]
+#10 100.2 Get:17 http://archive.ubuntu.com/ubuntu noble-backports/multiverse amd64 Packages [669 B]
+#10 100.2 Get:18 http://archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [36.3 kB]
+#10 100.3 Get:19 http://archive.ubuntu.com/ubuntu noble-backports/main amd64 Packages [49.0 kB]
+#10 100.3 Fetched 34.8 MB in 1min 39s (353 kB/s)
+#10 100.3 Reading package lists...
+#10 101.2 Reading package lists...
+#10 102.0 Building dependency tree...
+#10 102.2 Reading state information...
+#10 102.5 The following additional packages will be installed:
+#10 102.5   adwaita-icon-theme at-spi2-common cpp-13 cpp-13-x86-64-linux-gnu fontconfig
+#10 102.5   fontconfig-config fonts-dejavu-core fonts-dejavu-mono fonts-urw-base35
+#10 102.5   g++-13 g++-13-x86-64-linux-gnu g++-x86-64-linux-gnu gcc-13 gcc-13-base
+#10 102.5 Suggested packages:
+#10 102.5 Recommended packages:
+#10 103.0 The following NEW packages will be installed:
+#10 103.0 The following packages will be upgraded:
+#10 103.6 29 upgraded, 302 newly installed, 0 to remove and 40 not upgraded.
+#10 103.6 Need to get 285 MB of archives.
+#10 103.6 After this operation, 864 MB of additional disk space will be used.
+#10 103.6 Get:1 http://security.ubuntu.com/ubuntu noble-security/main amd64 libubsan1 amd64 14.2.0-4ubuntu2~24.04.2 [1184 kB]
+#10 104.0 Get:2 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 perl-base amd64 5.38.2-3.2ubuntu0.7 [1828 kB]

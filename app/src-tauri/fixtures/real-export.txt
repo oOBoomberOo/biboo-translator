@@ -1,0 +1,6 @@
+#27 exporting to image
+#27 exporting layers
+#27 exporting layers 41.5s done
+#27 writing image sha256:5e1edd6f56294e0f90a30431aee3b91784486b0f6cc44c762d3db4077f9e1fc3 0.0s done
+#27 naming to docker.io/biboo-desktop/translator:hardening-test 0.1s done
+#27 DONE 41.9s

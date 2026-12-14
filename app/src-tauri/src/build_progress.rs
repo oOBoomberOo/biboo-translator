@@ -1,17 +1,25 @@
-//! What an image build or download is doing, in plain words, from docker's output.
+//! What an image build or download is doing, in plain words, from docker's real output.
 //!
-//! The raw lines (buildkit `--progress plain`, apt, pip, model downloads, compose pull)
-//! go to the setup log as before. From them this module makes the lines the installer
-//! log and the Repair screen show: a small set of fixed phrases with real numbers
-//! ("Installing system packages: 142 of 331"), never a raw line, hash or internal name,
-//! and a step fraction that never goes back. `LineGate` paces those lines for the
-//! installer log (about one a second, no duplicates) and adds a heartbeat with the real
-//! elapsed time when nothing new happened for a while.
+//! Provisioning runs `docker compose --progress plain build <service>`: compose prints one
+//! line of its own (" Image <name> Building") and then BuildKit's plain progress, the same
+//! format as `docker build --progress=plain` (`util/progress/progressui/printer.go`):
+//!
+//! - `#N [stage i/n] <instruction>` when a Dockerfile step starts (stage empty for a
+//!   single-stage file), `#N DONE 1.2s` / `#N CACHED` when it ends;
+//! - `#N <seconds> <text>` for each line the step's command prints (apt, pip, our scripts);
+//! - `#N <id> <current> / <total> <seconds>s[ done]` for a transfer status (an image layer
+//!   being downloaded is `sha256:<digest>`; unpacking it is `extracting sha256:<digest>`),
+//!   sizes in decimal units (`1.05GB`);
+//! - `#N exporting to image` ... for writing the result.
+//!
+//! The raw lines go to the setup log unchanged. From them this module makes what the user
+//! sees: one plain description per Dockerfile step, with the real numbers the output has
+//! (bytes, package and file counts) and nothing raw (no hashes, ids, tool or model names).
+//! It also keeps a progress fraction weighted by the kind of each step, which never goes
+//! back, also when a total (the base image's size) grows while layers are announced.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap};
 use std::time::{Duration, Instant};
-
-use crate::fsutil::human_bytes;
 
 /// What is being prepared.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,27 +40,165 @@ impl Subject {
             Subject::Helper => "Downloading the reader's page helper",
         }
     }
+    /// The image a build starts from, or the image a download is.
     fn base(self) -> &'static str {
         match self {
-            Subject::Watcher => "the watcher's base system",
-            Subject::Translator => "the translator's base system",
+            Subject::Watcher => "the watcher's base",
+            Subject::Translator => "the translation engine's base",
             Subject::Reader => "the reader",
             Subject::Helper => "the reader's page helper",
         }
     }
+    fn saving(self) -> &'static str {
+        match self {
+            Subject::Watcher => "Saving the watcher",
+            _ => "Saving the translator",
+        }
+    }
 }
 
-#[derive(Debug, Default)]
-struct Stage {
-    total: u64,
-    done: BTreeSet<u64>,
+// ---------------------------------------------------------------- sizes
+
+/// Decimal (docker, apt, pip: 1 kB = 1000 B) or binary (tqdm with 1024 steps).
+#[derive(Debug, Clone, Copy)]
+pub enum Units {
+    Decimal,
+    Binary,
 }
 
-/// The number of build steps buildkit shows for a Dockerfile (`[stage n/total]`, summed
-/// over the stages): `FROM <image>`, `RUN`, `COPY`, `ADD` and `WORKDIR` are steps;
-/// `FROM <earlier stage>` and the other instructions are not. Known before the build
-/// starts, so the fraction doesn't stall when a later stage shows up.
-pub fn dockerfile_steps(text: &str) -> u64 {
+/// `1.05GB`, `285 MB` (spaces removed by the caller or not), `1184kB`, `1.51G`, `622M`.
+pub fn parse_size(s: &str, units: Units) -> Option<u64> {
+    let s: String = s.chars().filter(|c| !c.is_whitespace()).collect();
+    let split = s
+        .find(|c: char| !(c.is_ascii_digit() || c == '.'))
+        .unwrap_or(s.len());
+    let (num, unit) = s.split_at(split);
+    let n: f64 = num.parse().ok()?;
+    let step: f64 = match units {
+        Units::Decimal => 1000.0,
+        Units::Binary => 1024.0,
+    };
+    let unit = unit.trim_end_matches("iB").trim_end_matches('B');
+    let mult = match unit {
+        "" => 1.0,
+        "k" | "K" => step,
+        "M" => step.powi(2),
+        "G" => step.powi(3),
+        "T" => step.powi(4),
+        _ => return None,
+    };
+    Some((n * mult) as u64)
+}
+
+/// Sizes as the user reads them: `2.1 GB`, `581 MB`, `350 kB` (decimal, like Docker).
+pub fn fmt_size(bytes: u64) -> String {
+    let b = bytes as f64;
+    if b >= 1e9 {
+        format!("{:.1} GB", b / 1e9)
+    } else if b >= 1e6 {
+        format!("{:.0} MB", b / 1e6)
+    } else if b >= 1e3 {
+        format!("{:.0} kB", b / 1e3)
+    } else {
+        format!("{bytes} B")
+    }
+}
+
+fn plural(n: u64, one: &str, many: &str) -> String {
+    format!("{n} {}", if n == 1 { one } else { many })
+}
+
+// ---------------------------------------------------------------- steps
+
+/// What a Dockerfile step does, from its instruction (the Dockerfile and the step header
+/// carry the same text, with build arguments filled in in the header).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Kind {
+    Base,
+    SystemPackages,
+    Source,
+    UnpackSource,
+    Software,
+    GpuLibrary,
+    OptionalFiles,
+    TranslationFiles,
+    Check,
+    Fixes,
+    Copy,
+    Cleanup,
+    WatcherPackages,
+    Export,
+    Other,
+}
+
+pub fn kind_of(instruction: &str) -> Kind {
+    let i = instruction.trim();
+    let upper = i
+        .split_whitespace()
+        .next()
+        .unwrap_or("")
+        .to_ascii_uppercase();
+    let has = |s: &str| i.contains(s);
+    match upper.as_str() {
+        "FROM" => Kind::Base,
+        "ADD" => Kind::Source,
+        "COPY" | "WORKDIR" => Kind::Copy,
+        "RUN" if has("apt-get") && has("install") && !has("pip install") => Kind::SystemPackages,
+        "RUN" if has("tar -xzf") => Kind::UnpackSource,
+        "RUN" if has("python -m venv") || has("requirements-pinned") => Kind::Software,
+        "RUN" if has("pip install") => Kind::GpuLibrary,
+        "RUN" if has("docker_prepare.py") => Kind::OptionalFiles,
+        "RUN" if has("verify_models.py") => Kind::TranslationFiles,
+        "RUN" if has("git apply") => Kind::Fixes,
+        "RUN" if has("check_runtime.py") => Kind::Check,
+        "RUN" if has("rm -rf /tmp") => Kind::Cleanup,
+        "RUN" if has("bun install") => Kind::WatcherPackages,
+        _ => Kind::Other,
+    }
+}
+
+/// Weight of a step in the bar: roughly its share of the time in the real builds of
+/// this Dockerfile (apt 9 to 30 min, pip about 10 min, translation files 40 to 70 min,
+/// saving 1 min); the base image's download is the largest single download.
+fn weight(kind: Kind) -> u64 {
+    match kind {
+        Kind::Base => 250,
+        Kind::SystemPackages => 150,
+        Kind::Software => 150,
+        Kind::TranslationFiles => 200,
+        Kind::OptionalFiles => 60,
+        Kind::WatcherPackages => 100,
+        Kind::GpuLibrary => 40,
+        Kind::Export => 50,
+        Kind::Copy | Kind::Cleanup => 3,
+        Kind::Source | Kind::UnpackSource | Kind::Check | Kind::Fixes | Kind::Other => 10,
+    }
+}
+
+fn describe(kind: Kind, subject: Subject, step: (u64, u64)) -> String {
+    match kind {
+        // Whether it has to be downloaded shows only when the download starts.
+        Kind::Base => format!("Checking {}", subject.base()),
+        Kind::SystemPackages => "Installing system packages".into(),
+        Kind::Source => "Downloading the translator's source".into(),
+        Kind::UnpackSource => "Unpacking the translator's source".into(),
+        Kind::Software => "Installing translation software".into(),
+        Kind::GpuLibrary => "Installing a graphics library for the translator".into(),
+        Kind::OptionalFiles => "Downloading optional translation files".into(),
+        Kind::TranslationFiles => "Downloading translation files".into(),
+        Kind::Check => "Checking the installed software".into(),
+        Kind::Fixes => "Applying Biboo's fixes".into(),
+        Kind::Copy => "Copying Biboo's files".into(),
+        Kind::Cleanup => "Cleaning up".into(),
+        Kind::WatcherPackages => "Installing the watcher's packages".into(),
+        Kind::Export => subject.saving().into(),
+        Kind::Other => format!("{}: step {} of {}", subject.label(), step.0, step.1),
+    }
+}
+
+/// The steps BuildKit shows for a Dockerfile, in order: `FROM <image>`, `RUN`, `COPY`,
+/// `ADD` and `WORKDIR` are steps; `FROM <earlier stage>` and other instructions are not.
+pub fn dockerfile_steps(text: &str) -> Vec<Kind> {
     let mut instructions = Vec::new();
     let mut current = String::new();
     for raw in text.lines() {
@@ -72,7 +218,7 @@ pub fn dockerfile_steps(text: &str) -> u64 {
         }
     }
     let mut stages: Vec<String> = Vec::new();
-    let mut steps = 0;
+    let mut steps = Vec::new();
     for ins in instructions {
         let mut words = ins.split_whitespace();
         let keyword = words.next().unwrap_or("").to_ascii_uppercase();
@@ -84,7 +230,7 @@ pub fn dockerfile_steps(text: &str) -> u64 {
                     .map(|b| b.to_ascii_lowercase())
                     .unwrap_or_default();
                 if !stages.contains(&base) {
-                    steps += 1;
+                    steps.push(Kind::Base);
                 }
                 if let Some(i) = rest.iter().position(|w| w.eq_ignore_ascii_case("as")) {
                     if let Some(name) = rest.get(i + 1) {
@@ -92,386 +238,550 @@ pub fn dockerfile_steps(text: &str) -> u64 {
                     }
                 }
             }
-            "RUN" | "COPY" | "ADD" | "WORKDIR" => steps += 1,
+            "RUN" | "COPY" | "ADD" | "WORKDIR" => steps.push(kind_of(&ins)),
             _ => {}
         }
     }
     steps
 }
 
-fn plural(n: u64, one: &str, many: &str) -> String {
-    format!("{n} {}", if n == 1 { one } else { many })
-}
+// ---------------------------------------------------------------- one step's numbers
 
-/// Follows one build or download.
-#[derive(Debug)]
-pub struct Tracker {
-    subject: Subject,
-    /// Steps of the whole build, when known from its Dockerfile.
-    expected_steps: u64,
-    /// buildkit vertex `#N` -> (stage, step index)
-    vertices: HashMap<u64, (String, u64)>,
-    stages: BTreeMap<String, Stage>,
-    /// Highest fraction reported, in thousandths: never goes back.
-    best: u64,
-    /// Image layers: id -> (downloaded, size) in bytes.
+#[derive(Debug, Default)]
+struct StepState {
+    /// Thousandths of this step, never decreasing.
+    frac: u64,
+    done: bool,
+    // base image
     layers: HashMap<String, (u64, u64)>,
+    extracted: BTreeSet<String>,
+    // apt
+    lists_bytes: u64,
     apt_need: Option<u64>,
     apt_got: u64,
     apt_total: Option<u64>,
     apt_unpacked: u64,
     apt_set_up: u64,
-    pip_collected: u64,
+    // pip
+    collected: u64,
     pip_bytes: u64,
-    models_checked: u64,
-    phrase: String,
+    wheels_built: u64,
+    // translation files
+    files: Vec<String>,
+    checked: u64,
 }
 
-/// `12.3MB`, `1.51G`, `581.2 MB`, `4.63kB`, `1184 kB` -> bytes (binary units, like the
-/// rest of Biboo's sizes).
-pub fn parse_size(s: &str) -> Option<u64> {
-    let s = s.trim();
-    let split = s
-        .find(|c: char| !(c.is_ascii_digit() || c == '.'))
-        .unwrap_or(s.len());
-    let (num, unit) = s.split_at(split);
-    let n: f64 = num.parse().ok()?;
-    let mult = match unit.trim().trim_end_matches("iB").trim_end_matches('B') {
-        "" => 1.0,
-        "k" | "K" => 1024.0,
-        "M" => 1024.0 * 1024.0,
-        "G" => 1024.0 * 1024.0 * 1024.0,
-        "T" => 1024.0 * 1024.0 * 1024.0 * 1024.0,
-        _ => return None,
-    };
-    Some((n * mult) as u64)
+impl StepState {
+    fn advance(&mut self, f: u64) {
+        self.frac = self.frac.max(f.min(1000));
+    }
 }
 
-/// `#12 [deps 4/6] RUN ...` / `#7 [2/6] WORKDIR /app` -> (vertex, stage, index, total)
-fn parse_header(line: &str) -> Option<(u64, String, u64, u64)> {
+#[derive(Debug, Clone)]
+struct Vertex {
+    key: String,
+    kind: Kind,
+}
+
+/// `#12 [deps 4/6] RUN ...` / `#7 [2/6] WORKDIR /app` -> (vertex, stage, i, n, instruction)
+fn parse_header(line: &str) -> Option<(u64, String, u64, u64, String)> {
     let rest = line.strip_prefix('#')?;
     let (id, rest) = rest.split_once(' ')?;
     let id: u64 = id.parse().ok()?;
-    let inner = rest.strip_prefix('[')?.split_once(']')?.0;
+    let (inner, instruction) = rest.strip_prefix('[')?.split_once(']')?;
     let frac = inner.split_whitespace().last()?;
     let (a, b) = frac.split_once('/')?;
     let (a, b): (u64, u64) = (a.parse().ok()?, b.parse().ok()?);
     let stage = inner[..inner.len() - frac.len()].trim().to_string();
-    (b > 0 && a >= 1 && a <= b).then_some((id, stage, a, b))
+    (b > 0 && a >= 1 && a <= b).then(|| (id, stage, a, b, instruction.trim().to_string()))
 }
 
-/// `#12 DONE 2.2s` / `#12 CACHED` -> vertex
-fn parse_finished(line: &str) -> Option<u64> {
+/// `#12 DONE 2.2s` / `#12 CACHED` -> (vertex, cached)
+fn parse_finished(line: &str) -> Option<(u64, bool)> {
     let rest = line.strip_prefix('#')?;
     let (id, rest) = rest.split_once(' ')?;
-    let word = rest.split_whitespace().next()?;
-    matches!(word, "DONE" | "CACHED").then(|| id.parse().ok())?
-}
-
-/// The text of a vertex's output line, without `#12 3.490 `.
-fn body(line: &str) -> &str {
-    let Some(rest) = line.strip_prefix('#') else {
-        return line;
-    };
-    let Some((_, rest)) = rest.split_once(' ') else {
-        return "";
-    };
-    match rest.split_once(' ') {
-        Some((t, b)) if t.parse::<f64>().is_ok() => b,
-        _ => rest,
+    let id: u64 = id.parse().ok()?;
+    match rest.split_whitespace().next()? {
+        "DONE" => Some((id, false)),
+        "CACHED" => Some((id, true)),
+        _ => None,
     }
 }
 
-fn is_hex_id(s: &str) -> bool {
+/// `#12 3.490 text` -> (12, "text"); `#12 text` -> (12, "text").
+fn parse_body(line: &str) -> Option<(u64, &str)> {
+    let rest = line.strip_prefix('#')?;
+    let (id, rest) = rest.split_once(' ')?;
+    let id: u64 = id.parse().ok()?;
+    Some(match rest.split_once(' ') {
+        Some((t, b)) if t.parse::<f64>().is_ok() => (id, b),
+        _ => (id, rest),
+    })
+}
+
+fn is_digest(s: &str) -> bool {
     let s = s.strip_prefix("sha256:").unwrap_or(s);
     s.len() >= 12 && s.chars().all(|c| c.is_ascii_hexdigit())
+}
+
+/// Follows one build or download and says what it is doing.
+#[derive(Debug)]
+pub struct Tracker {
+    subject: Subject,
+    /// Sum of the weights of the build's steps (from its Dockerfile), plus saving.
+    planned: u64,
+    vertices: HashMap<u64, Vertex>,
+    steps: HashMap<String, (Kind, StepState)>,
+    best: u64,
+    phrase: String,
 }
 
 impl Tracker {
     pub fn new(subject: Subject) -> Self {
         Tracker {
             subject,
-            expected_steps: 0,
+            planned: 0,
             vertices: HashMap::new(),
-            stages: BTreeMap::new(),
+            steps: HashMap::new(),
             best: 0,
-            layers: HashMap::new(),
-            apt_need: None,
-            apt_got: 0,
-            apt_total: None,
-            apt_unpacked: 0,
-            apt_set_up: 0,
-            pip_collected: 0,
-            pip_bytes: 0,
-            models_checked: 0,
             phrase: subject.label().to_string(),
         }
     }
 
-    /// The build's step count from its Dockerfile (`dockerfile_steps`).
-    pub fn with_steps(mut self, steps: u64) -> Self {
-        self.expected_steps = steps;
+    /// The build's steps from its Dockerfile (`dockerfile_steps`), so the total is known
+    /// before the steps of a later stage show up.
+    pub fn with_plan(mut self, steps: &[Kind]) -> Self {
+        self.planned = steps.iter().map(|k| weight(*k)).sum::<u64>() + weight(Kind::Export);
         self
     }
 
-    /// The current phrase.
     pub fn phrase(&self) -> &str {
         &self.phrase
     }
 
-    /// Finished steps out of the build's steps, in thousandths; never decreases (output
-    /// of parallel steps arrives out of order, and without the Dockerfile's count a stage
-    /// that shows up later adds steps).
+    /// Progress in thousandths: finished steps by weight, plus the running steps' own
+    /// fractions. Never decreases.
     pub fn per_mille(&self) -> u64 {
         self.best
     }
 
     fn update_fraction(&mut self) {
-        let seen: u64 = self.stages.values().map(|s| s.total).sum();
-        let total = seen.max(self.expected_steps);
-        let done: u64 = self.stages.values().map(|s| s.done.len() as u64).sum();
-        if let Some(f) = (done * 1000).checked_div(total) {
+        let seen: u64 = self.steps.values().map(|(k, _)| weight(*k)).sum();
+        let total = seen.max(self.planned);
+        let got: u64 = self
+            .steps
+            .values()
+            .map(|(k, s)| weight(*k) * if s.done { 1000 } else { s.frac })
+            .sum();
+        if let Some(f) = got.checked_div(total) {
             self.best = self.best.max(f.min(1000));
         }
+    }
+
+    /// For a download (`docker compose pull`): everything belongs to one step.
+    fn download_step(&mut self) -> &mut StepState {
+        let kind = Kind::Base;
+        &mut self
+            .steps
+            .entry("download".into())
+            .or_insert_with(|| (kind, StepState::default()))
+            .1
     }
 
     /// Takes one output line. Returns the phrase when it changed.
     pub fn feed(&mut self, line: &str) -> Option<String> {
         let line = line.trim_end();
         let before = self.phrase.clone();
-        if let Some((id, stage, idx, total)) = parse_header(line) {
-            let s = self.stages.entry(stage.clone()).or_default();
-            s.total = s.total.max(total);
-            self.vertices.insert(id, (stage, idx));
-            self.phrase = self.subject.label().to_string();
-            self.update_fraction();
-        } else if let Some(id) = parse_finished(line) {
-            if let Some((stage, idx)) = self.vertices.get(&id).cloned() {
-                if let Some(s) = self.stages.get_mut(&stage) {
-                    s.done.insert(idx);
+        if let Some((id, stage, i, n, instruction)) = parse_header(line) {
+            let kind = kind_of(&instruction);
+            let key = format!("{stage}/{i}");
+            self.vertices.insert(
+                id,
+                Vertex {
+                    key: key.clone(),
+                    kind,
+                },
+            );
+            self.steps
+                .entry(key)
+                .or_insert_with(|| (kind, StepState::default()));
+            self.phrase = describe(kind, self.subject, (i, n));
+        } else if let Some((id, cached)) = parse_finished(line) {
+            if let Some(v) = self.vertices.get(&id).cloned() {
+                if let Some((_, s)) = self.steps.get_mut(&v.key) {
+                    s.done = true;
                 }
-                self.update_fraction();
+                if cached && v.kind == Kind::Base {
+                    self.phrase =
+                        format!("{} is already on this PC", capitalize(self.subject.base()));
+                }
             }
-        } else {
-            self.activity(body(line));
+        } else if let Some((id, body)) = parse_body(line) {
+            if body.trim() == "exporting to image" {
+                let key = "export".to_string();
+                self.vertices.insert(
+                    id,
+                    Vertex {
+                        key: key.clone(),
+                        kind: Kind::Export,
+                    },
+                );
+                self.steps
+                    .entry(key)
+                    .or_insert_with(|| (Kind::Export, StepState::default()));
+                self.phrase = self.subject.saving().into();
+            } else if let Some(v) = self.vertices.get(&id).cloned() {
+                self.activity(&v, body.trim());
+            }
+        } else if matches!(self.subject, Subject::Reader | Subject::Helper) {
+            self.pull_line(line.trim());
         }
+        self.update_fraction();
         (self.phrase != before).then(|| self.phrase.clone())
     }
 
-    fn activity(&mut self, text: &str) {
-        let t = text.trim();
+    fn activity(&mut self, v: &Vertex, t: &str) {
+        let subject = self.subject;
+        let Some((_, s)) = self.steps.get_mut(&v.key) else {
+            return;
+        };
         let mut words = t.split_whitespace();
         let first = words.next().unwrap_or("");
-
-        // Image layers: buildkit `sha256:<id> 1.2GB / 3.1GB 12.3s`, compose pull
-        // `<id> Downloading [==>  ]  1.2MB/30MB`.
-        if is_hex_id(first) {
-            let rest: Vec<&str> = words.collect();
-            if let Some(slash) = rest.iter().position(|w| *w == "/") {
-                if let (Some(a), Some(b)) = (
-                    slash.checked_sub(1).and_then(|i| rest.get(i)),
-                    rest.get(slash + 1),
-                ) {
-                    if let (Some(a), Some(b)) = (parse_size(a), parse_size(b)) {
-                        self.layer(first, a, b);
-                        return;
+        match v.kind {
+            Kind::Base => {
+                // `sha256:<d> 1.05GB / 3.22GB 12.3s` and `extracting sha256:<d> 4.1s done`
+                if first == "extracting" {
+                    if let Some(d) = words.next().filter(|d| is_digest(d)) {
+                        if t.ends_with(" done") {
+                            s.extracted.insert(d.to_string());
+                        }
+                        let n = s.layers.len().max(s.extracted.len()) as u64;
+                        let k = s.extracted.len() as u64;
+                        s.advance(800 + (200 * k).checked_div(n).unwrap_or(0));
+                        let what = format!("Unpacking {}", subject.base());
+                        self.phrase = if n > 0 {
+                            format!("{what}: part {} of {n}", (k + 1).min(n))
+                        } else {
+                            what
+                        };
+                    }
+                } else if is_digest(first) {
+                    let rest: Vec<&str> = words.collect();
+                    if let Some(slash) = rest.iter().position(|w| *w == "/") {
+                        let cur = slash.checked_sub(1).and_then(|i| rest.get(i));
+                        let tot = rest.get(slash + 1);
+                        if let (Some(c), Some(tt)) = (cur, tot) {
+                            if let (Some(c), Some(tt)) = (
+                                parse_size(c, Units::Decimal),
+                                parse_size(tt, Units::Decimal),
+                            ) {
+                                let e = s.layers.entry(first.to_string()).or_insert((0, 0));
+                                e.0 = e.0.max(c);
+                                e.1 = e.1.max(tt);
+                                let (got, total) = s
+                                    .layers
+                                    .values()
+                                    .fold((0, 0), |(g, t), (c, tt)| (g + (*c).min(*tt), t + tt));
+                                // A growing total (layers announced later) can't move the
+                                // bar back: `advance` keeps the highest.
+                                s.advance((800 * got).checked_div(total).unwrap_or(0));
+                                if total >= 1_000_000 {
+                                    self.phrase = format!(
+                                        "Downloading {}: {} of {}",
+                                        subject.base(),
+                                        fmt_size(got),
+                                        fmt_size(total)
+                                    );
+                                }
+                            }
+                        }
                     }
                 }
             }
-            if rest.first() == Some(&"Downloading") {
-                if let Some((a, b)) = rest.last().and_then(|p| p.split_once('/')) {
-                    if let (Some(a), Some(b)) = (parse_size(a), parse_size(b)) {
-                        self.layer(first, a, b);
-                        return;
-                    }
+            Kind::SystemPackages | Kind::Software => {
+                if !apt_line(s, t, &mut self.phrase) && v.kind == Kind::Software {
+                    pip_line(s, t, &mut self.phrase, "translation software");
                 }
             }
-            if rest.first() == Some(&"Extracting") {
-                self.phrase = format!("Unpacking {}", self.subject.base());
-            }
-            return;
-        }
-        if first == "extracting" && words.next().is_some_and(is_hex_id) {
-            self.phrase = format!("Unpacking {}", self.subject.base());
-            return;
-        }
-
-        // apt
-        if let Some(size) = t
-            .strip_prefix("Need to get ")
-            .and_then(|r| r.split(" of archives").next())
-        {
-            if let Some(b) = parse_size(&size.replace(' ', "")) {
-                self.apt_need = Some(b);
-                self.phrase = format!("This step downloads about {}.", human_bytes(b));
-            }
-            return;
-        }
-        if t.contains(" upgraded, ") && t.contains(" newly installed") {
-            let n: Vec<u64> = t
-                .split(|c: char| !c.is_ascii_digit())
-                .filter_map(|n| n.parse().ok())
-                .take(2)
-                .collect();
-            if n.len() == 2 {
-                self.apt_total = Some(n[0] + n[1]);
-            }
-            return;
-        }
-        if first.starts_with("Get:") {
-            if let Some(need) = self.apt_need {
-                if let Some(size) = t
-                    .rsplit_once('[')
-                    .and_then(|(_, s)| s.strip_suffix(']'))
-                    .and_then(|s| parse_size(&s.replace(' ', "")))
-                {
-                    self.apt_got = (self.apt_got + size).min(need);
+            Kind::GpuLibrary => {
+                if let Some(size) = wheel_size(t) {
+                    s.advance(100);
                     self.phrase = format!(
-                        "Downloading system packages: {} of {}",
-                        human_bytes(self.apt_got),
-                        human_bytes(need)
+                        "Downloading a graphics library for the translator: {}",
+                        fmt_size(size)
                     );
+                } else if t.starts_with("Installing collected packages") {
+                    s.advance(800);
+                    self.phrase = "Installing a graphics library for the translator".into();
+                } else if t.starts_with("Successfully installed") {
+                    s.advance(950);
                 }
             }
-            return;
-        }
-        // One phrase for both of apt's phases, so the line is paced instead of
-        // alternating between two kinds.
-        if let Some(total) = self.apt_total {
-            if first == "Unpacking" {
-                self.apt_unpacked = (self.apt_unpacked + 1).min(total);
-                self.phrase = format!(
-                    "Installing system packages: {} of {total} unpacked",
-                    self.apt_unpacked
-                );
-                return;
-            }
-            if t.starts_with("Setting up ") {
-                self.apt_set_up = (self.apt_set_up + 1).min(total);
-                self.phrase = format!(
-                    "Installing system packages: {} of {total} set up",
-                    self.apt_set_up
-                );
-                return;
-            }
-        }
-
-        // pip
-        if first == "Collecting" {
-            self.pip_collected += 1;
-            self.phrase = format!(
-                "Getting translation software: {}",
-                plural(self.pip_collected, "package", "packages")
-            );
-            return;
-        }
-        if first == "Downloading" && t.contains(".whl (") && !t.contains(".metadata") {
-            if let Some(size) = t
-                .rsplit_once('(')
-                .and_then(|(_, s)| s.strip_suffix(')'))
-                .and_then(|s| parse_size(&s.replace(' ', "")))
-            {
-                self.pip_bytes += size;
-                self.phrase = format!(
-                    "Downloading translation software: {}",
-                    human_bytes(self.pip_bytes)
-                );
-            }
-            return;
-        }
-        if let Some(list) = t.strip_prefix("Installing collected packages:") {
-            let n = list.split(',').filter(|p| !p.trim().is_empty()).count() as u64;
-            self.phrase = format!(
-                "Installing translation software: {}",
-                plural(n, "package", "packages")
-            );
-            return;
-        }
-        if t.starts_with("Successfully installed ") {
-            self.phrase = "Translation software installed".into();
-            return;
-        }
-
-        // Translation files (models): tqdm `name.zip:  12%|...| 189M/1.51G [00:31<...]`.
-        if let Some((_, after)) = t.split_once("%|") {
-            if let Some(counts) = after
-                .split_once('|')
-                .map(|(_, r)| r.trim())
-                .and_then(|r| r.split_whitespace().next())
-            {
-                if let Some((a, b)) = counts.split_once('/') {
-                    if let (Some(a), Some(b)) = (parse_size(a), parse_size(b)) {
-                        self.phrase = format!(
-                            "Downloading translation files: {} of {}",
-                            human_bytes(a),
-                            human_bytes(b)
-                        );
-                        return;
-                    }
+            Kind::OptionalFiles | Kind::TranslationFiles => files_line(s, t, &mut self.phrase),
+            Kind::Fixes => {
+                if first == "applying" {
+                    s.checked += 1;
+                    s.advance(500);
+                    self.phrase = format!("Applying Biboo's fixes: {} applied", s.checked);
                 }
             }
+            _ => {}
         }
-        if t.starts_with("-- ensuring ") {
-            self.models_checked += 1;
-            self.phrase = format!(
-                "Checking translation files: {} checked",
-                self.models_checked
-            );
+    }
+
+    /// `docker compose --progress plain pull`: per-layer `Downloading [===>  ] 1.2MB/30MB`
+    /// lines (moby's jsonmessage format). Not captured from a real run yet.
+    fn pull_line(&mut self, t: &str) {
+        let subject = self.subject;
+        let mut words = t.split_whitespace();
+        let Some(id) = words.next().filter(|w| is_digest(w)) else {
             return;
+        };
+        let rest: Vec<&str> = words.collect();
+        let status = rest.first().copied().unwrap_or("");
+        let counts = rest
+            .last()
+            .and_then(|p| p.split_once('/'))
+            .and_then(|(a, b)| {
+                Some((
+                    parse_size(a, Units::Decimal)?,
+                    parse_size(b, Units::Decimal)?,
+                ))
+            });
+        let s = self.download_step();
+        match (status, counts) {
+            ("Downloading", Some((a, b))) => {
+                let e = s.layers.entry(id.to_string()).or_insert((0, 0));
+                e.0 = e.0.max(a);
+                e.1 = e.1.max(b);
+                let (got, total) = s
+                    .layers
+                    .values()
+                    .fold((0, 0), |(g, t), (c, tt)| (g + (*c).min(*tt), t + tt));
+                s.advance((800 * got).checked_div(total).unwrap_or(0));
+                self.phrase = format!(
+                    "Downloading {}: {} of {}",
+                    subject.base(),
+                    fmt_size(got),
+                    fmt_size(total)
+                );
+            }
+            ("Pull", _) => {
+                s.extracted.insert(id.to_string());
+                let n = s.layers.len().max(1) as u64;
+                s.advance(800 + 200 * (s.extracted.len() as u64).min(n) / n);
+            }
+            ("Extracting", _) => {
+                self.phrase = format!("Unpacking {}", subject.base());
+            }
+            _ => {}
         }
-        if t.starts_with("-- Extracting files") {
-            self.phrase = "Unpacking translation files".into();
-            return;
-        }
-        if let Some(n) = t
-            .strip_prefix("models OK: ")
-            .and_then(|r| r.split_whitespace().next())
+    }
+}
+
+fn capitalize(s: &str) -> String {
+    let mut c = s.chars();
+    match c.next() {
+        Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
+        None => String::new(),
+    }
+}
+
+/// `Downloading x.whl (581.2 MB)` -> bytes (not the `.metadata` lines).
+fn wheel_size(t: &str) -> Option<u64> {
+    if !t.starts_with("Downloading ") || !t.contains(".whl (") || t.contains(".metadata") {
+        return None;
+    }
+    t.rsplit_once('(')
+        .and_then(|(_, s)| s.strip_suffix(')'))
+        .and_then(|s| parse_size(s, Units::Decimal))
+}
+
+/// apt-get update/install lines. Returns false when the line isn't apt's.
+fn apt_line(s: &mut StepState, t: &str, phrase: &mut String) -> bool {
+    if let Some(rest) = t.strip_prefix("Need to get ") {
+        if let Some(b) = rest
+            .split(" of archives")
+            .next()
+            .and_then(|x| parse_size(x, Units::Decimal))
         {
-            if n.parse::<u64>().is_ok() {
-                self.phrase = format!("Translation files checked: {n} files");
+            s.apt_need = Some(b);
+            *phrase = format!("Downloading system packages: 0 B of {}", fmt_size(b));
+        }
+        return true;
+    }
+    if t.contains(" upgraded, ") && t.contains(" newly installed") {
+        let n: Vec<u64> = t
+            .split(|c: char| !c.is_ascii_digit())
+            .filter_map(|n| n.parse().ok())
+            .take(2)
+            .collect();
+        if n.len() == 2 {
+            s.apt_total = Some(n[0] + n[1]);
+        }
+        return true;
+    }
+    if t.starts_with("Get:") {
+        let size = t
+            .rsplit_once('[')
+            .and_then(|(_, x)| x.strip_suffix(']'))
+            .and_then(|x| parse_size(x, Units::Decimal))
+            .unwrap_or(0);
+        match s.apt_need {
+            // Package lists come before apt knows what to download.
+            None => {
+                s.lists_bytes += size;
+                *phrase = format!("Downloading package lists: {}", fmt_size(s.lists_bytes));
+            }
+            Some(need) => {
+                s.apt_got = (s.apt_got + size).min(need);
+                s.advance((300 * s.apt_got).checked_div(need).unwrap_or(0));
+                *phrase = format!(
+                    "Downloading system packages: {} of {}",
+                    fmt_size(s.apt_got),
+                    fmt_size(need)
+                );
             }
         }
+        return true;
     }
-
-    fn layer(&mut self, id: &str, done: u64, size: u64) {
-        let e = self.layers.entry(id.to_string()).or_insert((0, 0));
-        e.0 = e.0.max(done);
-        e.1 = e.1.max(size);
-        let (got, total) = self
-            .layers
-            .values()
-            .fold((0u64, 0u64), |(g, t), (d, s)| (g + (*d).min(*s), t + s));
-        // Config blobs of a few bytes come first; "0 KB of 1 KB" says nothing.
-        if total < 1024 * 1024 {
-            return;
+    if let Some(total) = s.apt_total {
+        if t.starts_with("Unpacking ") {
+            // Unpacking and setting up are interleaved (the first packages are set up
+            // before the rest is unpacked), so both counts move the same 70%.
+            s.apt_unpacked = (s.apt_unpacked + 1).min(total);
+            s.advance(300 + 350 * (s.apt_unpacked + s.apt_set_up) / total.max(1));
+            *phrase = format!(
+                "Installing system packages: {} of {total} unpacked",
+                s.apt_unpacked
+            );
+            return true;
         }
-        self.phrase = format!(
-            "Downloading {}: {} of {}",
-            self.subject.base(),
-            human_bytes(got),
-            human_bytes(total)
+        if t.starts_with("Setting up ") {
+            s.apt_set_up = (s.apt_set_up + 1).min(total);
+            s.advance(300 + 350 * (s.apt_unpacked + s.apt_set_up) / total.max(1));
+            *phrase = format!(
+                "Installing system packages: {} of {total} set up",
+                s.apt_set_up
+            );
+            return true;
+        }
+    }
+    if t.starts_with("Removing ") {
+        s.advance(900);
+        *phrase = "Removing build tools".into();
+        return true;
+    }
+    false
+}
+
+/// pip lines. The real output has no up-front total (its "Installing collected packages"
+/// line is cut into pieces by BuildKit), so counts and bytes are shown as they grow and
+/// the step's fraction moves at pip's own phases.
+fn pip_line(s: &mut StepState, t: &str, phrase: &mut String, what: &str) {
+    if t.starts_with("Collecting ") {
+        s.collected += 1;
+        s.advance(50);
+    } else if let Some(size) = wheel_size(t) {
+        s.pip_bytes += size;
+        s.advance(100);
+    } else if t.starts_with("Building wheel for ") && t.contains("finished") {
+        s.wheels_built += 1;
+        s.advance(500);
+        *phrase = format!(
+            "Building {what} from source: {} built",
+            plural(s.wheels_built, "package", "packages")
         );
+        return;
+    } else if t.starts_with("Installing collected packages") {
+        s.advance(600);
+        *phrase = format!("Installing {what}");
+        return;
+    } else if t.starts_with("Successfully installed") {
+        s.advance(850);
+        *phrase = "Checking the installed software".into();
+        return;
+    } else {
+        return;
+    }
+    *phrase = if s.pip_bytes > 0 {
+        format!(
+            "Getting {what}: {}, {} downloaded",
+            plural(s.collected, "package", "packages"),
+            fmt_size(s.pip_bytes)
+        )
+    } else {
+        format!(
+            "Getting {what}: {}",
+            plural(s.collected, "package", "packages")
+        )
+    };
+}
+
+/// Translation files (our verify script and the translator's own preparation script):
+/// tqdm lines `name:  45%|####  | 694M/1.51G [00:52<00:48, 18.4MiB/s]`, `-- ensuring X`,
+/// `-- Verifying: OK!`, `-- Extracting files`, `models OK: 20 files`.
+fn files_line(s: &mut StepState, t: &str, phrase: &mut String) {
+    if let Some((name, after)) = t.split_once("%|") {
+        let file = name
+            .rsplit_once(':')
+            .map(|(n, _)| n.trim())
+            .unwrap_or("")
+            .to_string();
+        let counts = after
+            .split_once('|')
+            .map(|(_, r)| r.trim())
+            .and_then(|r| r.split_whitespace().next())
+            .and_then(|c| c.split_once('/'))
+            .and_then(|(a, b)| {
+                Some((parse_size(a, Units::Binary)?, parse_size(b, Units::Binary)?))
+            });
+        if let Some((a, b)) = counts {
+            if !file.is_empty() && !s.files.contains(&file) {
+                s.files.push(file);
+            }
+            // How many files there will be isn't in the output, so the step's fraction
+            // follows the real bytes of each file along a curve that keeps room for more:
+            // each finished file takes 15% of what is left.
+            let files_done = s.files.len().saturating_sub(1) as f64;
+            let of_this = if b > 0 {
+                (a as f64 / b as f64).min(1.0)
+            } else {
+                0.0
+            };
+            s.advance((1000.0 * (1.0 - 0.85f64.powf(files_done + of_this))) as u64);
+            *phrase = format!(
+                "Downloading translation file {}: {} of {}",
+                s.files.len().max(1),
+                fmt_size(a),
+                fmt_size(b)
+            );
+        }
+        return;
+    }
+    if t.starts_with("-- ensuring ") || t.starts_with("-- Verifying: OK") {
+        s.checked += 1;
+        s.advance(50);
+        *phrase = format!("Checking translation files: {} checked", s.checked);
+    } else if t.starts_with("-- Extracting files") {
+        *phrase = "Unpacking translation files".into();
+    } else if let Some(n) = t
+        .strip_prefix("models OK: ")
+        .and_then(|r| r.split_whitespace().next())
+        .and_then(|n| n.parse::<u64>().ok())
+    {
+        s.advance(950);
+        *phrase = format!("Translation files checked: {}", plural(n, "file", "files"));
     }
 }
 
-// ---------------------------------------------------------------- pacing
-
-/// `45 s`, `2 min 10 s`, `1 h 3 min`.
-pub fn format_elapsed(d: Duration) -> String {
-    let s = d.as_secs();
-    match s {
-        0..=59 => format!("{s} s"),
-        60..=3599 => format!("{} min {} s", s / 60, s % 60),
-        _ => format!("{} h {} min", s / 3600, (s % 3600) / 60),
-    }
-}
+// ---------------------------------------------------------------- pacing of log lines
 
 pub const PACE: Duration = Duration::from_secs(1);
-pub const HEARTBEAT: Duration = Duration::from_secs(10);
 
 /// The kind of a line: the phrase without its numbers, so "Installing system packages:
-/// 141 of 331" and "...: 142 of 331" are the same step and only paced.
-fn kind(line: &str) -> String {
+/// 141 of 331 set up" and "...: 142 of 331 set up" are the same step and only paced.
+fn line_kind(line: &str) -> String {
     line.split([':', '('])
         .next()
         .unwrap_or(line)
@@ -479,16 +789,15 @@ fn kind(line: &str) -> String {
         .to_string()
 }
 
-/// Paces lines for the installer log: a new kind of line at once, updates of the same
-/// kind at most once per `PACE` (the newest is kept and written later), no duplicates,
-/// and after `HEARTBEAT` without a line, "Still working on this step (<elapsed>)".
+/// Paces lines for the installer's details list: a new kind of line at once, updates of
+/// the same kind at most once per `PACE` (the newest is kept and written by `tick`), and
+/// never the same line twice. Nothing is written that the output didn't say.
 #[derive(Debug)]
 pub struct LineGate {
     last: Option<String>,
     last_at: Instant,
     pending: Option<String>,
     kind: String,
-    kind_since: Instant,
 }
 
 impl LineGate {
@@ -498,20 +807,17 @@ impl LineGate {
             last_at: now,
             pending: None,
             kind: String::new(),
-            kind_since: now,
         }
     }
 
-    /// A new line; returns what to write now.
     pub fn offer(&mut self, line: String, now: Instant) -> Option<String> {
         if self.last.as_deref() == Some(line.as_str()) {
             self.pending = None;
             return None;
         }
-        let k = kind(&line);
+        let k = line_kind(&line);
         if k != self.kind {
             self.kind = k;
-            self.kind_since = now;
             return self.emit(line, now);
         }
         if now.duration_since(self.last_at) >= PACE {
@@ -521,23 +827,13 @@ impl LineGate {
         None
     }
 
-    /// Called about once a second: a held-back update, or the heartbeat.
+    /// A held-back update, once `PACE` has passed.
     pub fn tick(&mut self, now: Instant) -> Option<String> {
-        if let Some(p) = self.pending.take() {
-            if now.duration_since(self.last_at) >= PACE {
-                return self.emit(p, now);
-            }
-            self.pending = Some(p);
+        if now.duration_since(self.last_at) < PACE {
             return None;
         }
-        if self.last.is_some() && now.duration_since(self.last_at) >= HEARTBEAT {
-            self.last_at = now;
-            return Some(format!(
-                "Still working on this step ({})",
-                format_elapsed(now.duration_since(self.kind_since))
-            ));
-        }
-        None
+        let p = self.pending.take()?;
+        self.emit(p, now)
     }
 
     fn emit(&mut self, line: String, now: Instant) -> Option<String> {
@@ -552,22 +848,81 @@ impl LineGate {
 mod tests {
     use super::*;
 
-    const TRANSLATOR_BUILD: &str = include_str!("../fixtures/translator-build.txt");
-    const WATCHER_BUILD: &str = include_str!("../fixtures/watcher-build.txt");
-    const READER_PULL: &str = include_str!("../fixtures/reader-pull.txt");
     const TRANSLATOR_DOCKERFILE: &str = include_str!("../../../images/translator/Dockerfile");
     const WATCHER_DOCKERFILE: &str = include_str!("../../../services/biboo/Dockerfile");
 
-    fn phrases(subject: Subject, fixture: &str) -> (Vec<String>, Vec<u64>) {
-        let steps = match subject {
-            Subject::Translator => dockerfile_steps(TRANSLATOR_DOCKERFILE),
+    /// Real build output (see fixtures/README.md): the part of the build, what was being
+    /// built, docker's lines, and the lines the user gets for them.
+    pub(crate) const REAL: [(&str, Subject, &str, &str); 9] = [
+        (
+            "start of a build",
+            Subject::Translator,
+            include_str!("../fixtures/real-compose-start.txt"),
+            include_str!("../fixtures/real-compose-start.expected.txt"),
+        ),
+        (
+            "source",
+            Subject::Translator,
+            include_str!("../fixtures/real-source.txt"),
+            include_str!("../fixtures/real-source.expected.txt"),
+        ),
+        (
+            "system packages",
+            Subject::Translator,
+            include_str!("../fixtures/real-apt.txt"),
+            include_str!("../fixtures/real-apt.expected.txt"),
+        ),
+        (
+            "translation software",
+            Subject::Translator,
+            include_str!("../fixtures/real-pip.txt"),
+            include_str!("../fixtures/real-pip.expected.txt"),
+        ),
+        (
+            "graphics library",
+            Subject::Translator,
+            include_str!("../fixtures/real-gpu-library.txt"),
+            include_str!("../fixtures/real-gpu-library.expected.txt"),
+        ),
+        (
+            "optional translation files",
+            Subject::Translator,
+            include_str!("../fixtures/real-optional-files.txt"),
+            include_str!("../fixtures/real-optional-files.expected.txt"),
+        ),
+        (
+            "translation files",
+            Subject::Translator,
+            include_str!("../fixtures/real-models.txt"),
+            include_str!("../fixtures/real-models.expected.txt"),
+        ),
+        (
+            "saving",
+            Subject::Translator,
+            include_str!("../fixtures/real-export.txt"),
+            include_str!("../fixtures/real-export.expected.txt"),
+        ),
+        (
+            "watcher",
+            Subject::Watcher,
+            include_str!("../fixtures/watcher-build.txt"),
+            include_str!("../fixtures/watcher-build.expected.txt"),
+        ),
+    ];
+
+    fn plan(subject: Subject) -> Vec<Kind> {
+        match subject {
             Subject::Watcher => dockerfile_steps(WATCHER_DOCKERFILE),
-            _ => 0,
-        };
-        let mut t = Tracker::new(subject).with_steps(steps);
-        let mut lines = vec![t.phrase().to_string()];
-        let mut fractions = vec![];
-        for l in fixture.lines() {
+            _ => dockerfile_steps(TRANSLATOR_DOCKERFILE),
+        }
+    }
+
+    /// Every phrase change, in order.
+    pub(crate) fn replay(subject: Subject, text: &str) -> (Vec<String>, Vec<u64>) {
+        let mut t = Tracker::new(subject).with_plan(&plan(subject));
+        let mut lines = Vec::new();
+        let mut fractions = Vec::new();
+        for l in text.lines() {
             if let Some(p) = t.feed(l) {
                 lines.push(p);
             }
@@ -576,96 +931,39 @@ mod tests {
         (lines, fractions)
     }
 
+    /// The whole of what the user is shown for each real excerpt, line for line.
     #[test]
-    fn progress_never_goes_back_on_interleaved_output() {
-        // The fixture is real buildkit output of the translator image: two stages
-        // (deps 1-6, stage-1 1-13), steps that start out of order (ADD 3/6 before
-        // apt 2/6) and interleave.
-        for (subject, fixture) in [
-            (Subject::Translator, TRANSLATOR_BUILD),
-            (Subject::Watcher, WATCHER_BUILD),
-        ] {
-            let (_, f) = phrases(subject, fixture);
-            assert!(f.windows(2).all(|w| w[0] <= w[1]), "{subject:?}: {f:?}");
-            assert_eq!(*f.last().unwrap(), 1000, "{subject:?} ends complete");
+    fn real_output_gives_the_expected_lines() {
+        for (name, subject, text, expected) in REAL {
+            let (mut lines, _) = replay(subject, text);
+            lines.dedup();
+            let expected: Vec<&str> = expected.lines().collect();
+            assert!(!expected.is_empty(), "{name}: no expected lines");
+            assert_eq!(lines, expected, "{name}");
         }
-        // With the Dockerfile's step count the fraction doesn't stall at the end of the
-        // first stage: the model downloads (second stage) happen well before 100%.
-        assert_eq!(dockerfile_steps(TRANSLATOR_DOCKERFILE), 19, "6 + 13 steps");
-        assert_eq!(dockerfile_steps(WATCHER_DOCKERFILE), 6);
-        let mut t = Tracker::new(Subject::Translator).with_steps(19);
-        let mut at_models = None;
-        for l in TRANSLATOR_BUILD.lines() {
-            if t.feed(l)
-                .is_some_and(|p| p.starts_with("Downloading translation files"))
-                && at_models.is_none()
-            {
-                at_models = Some(t.per_mille());
+    }
+
+    #[test]
+    fn every_real_phase_says_what_it_is_doing() {
+        for (name, subject, text, _) in REAL {
+            let (lines, _) = replay(subject, text);
+            assert!(!lines.is_empty(), "{name}: no line for the user");
+            let numbered = lines
+                .iter()
+                .filter(|l| l.chars().any(|c| c.is_ascii_digit()))
+                .count();
+            // Docker prints no sizes or counts for these three (the watcher's steps were
+            // all already built).
+            if !matches!(name, "source" | "saving" | "watcher") {
+                assert!(numbered > 0, "{name}: no real numbers in {lines:#?}");
             }
         }
-        let at_models = at_models.expect("model downloads in the fixture");
-        assert!((300..900).contains(&at_models), "{at_models}");
-        // Without it, a later stage adds steps: the fraction holds instead of dropping.
-        let mut t = Tracker::new(Subject::Translator);
-        for l in [
-            "#8 [deps 1/2] FROM x",
-            "#8 DONE 1s",
-            "#9 [deps 2/2] RUN y",
-            "#9 DONE 1s",
-        ] {
-            t.feed(l);
-        }
-        assert_eq!(t.per_mille(), 1000);
-        t.feed("#10 [stage-1 1/13] WORKDIR /app");
-        assert_eq!(t.per_mille(), 1000);
     }
 
     #[test]
-    fn the_phrases_say_what_happens_with_real_numbers() {
-        let (lines, _) = phrases(Subject::Translator, TRANSLATOR_BUILD);
-        let has = |prefix: &str| lines.iter().any(|l| l.starts_with(prefix));
-        for expected in [
-            "Preparing the translator",
-            "Downloading the translator's base system: ",
-            "Unpacking the translator's base system",
-            "This step downloads about 285 MB.",
-            "Downloading system packages: ",
-            "Installing system packages: ",
-            "Getting translation software: ",
-            "Downloading translation software: ",
-            "Installing translation software: ",
-            "Downloading translation files: ",
-            "Checking translation files: ",
-            "Translation files checked: 20 files",
-        ] {
-            assert!(has(expected), "no {expected:?} in {lines:#?}");
-        }
-        assert!(lines.contains(&"Installing system packages: 331 of 331 set up".to_string()));
-        assert!(
-            !lines.iter().any(|l| l.contains(" 0 KB of 1 KB")),
-            "tiny layers say nothing"
-        );
-        assert!(lines
-            .iter()
-            .any(|l| l == "Getting translation software: 1 package"));
-        assert!(lines.contains(&"Downloading translation files: 1.5 GB of 1.5 GB".to_string()));
-        let (reader, _) = phrases(Subject::Reader, READER_PULL);
-        assert!(
-            reader
-                .iter()
-                .any(|l| l.starts_with("Downloading the reader: ")),
-            "{reader:#?}"
-        );
-    }
-
-    #[test]
-    fn nothing_raw_reaches_the_installer_lines() {
-        for (subject, fixture) in [
-            (Subject::Translator, TRANSLATOR_BUILD),
-            (Subject::Watcher, WATCHER_BUILD),
-            (Subject::Reader, READER_PULL),
-        ] {
-            let (lines, _) = phrases(subject, fixture);
+    fn nothing_raw_reaches_the_user() {
+        for (name, subject, text, _) in REAL {
+            let (lines, _) = replay(subject, text);
             for l in &lines {
                 let lower = l.to_ascii_lowercase();
                 for raw in [
@@ -679,32 +977,83 @@ mod tests {
                     "http",
                     "docker",
                     "jparacrawl",
+                    "sugoi",
                     "nvidia",
+                    "cublas",
                     ".zip",
                     ".whl",
+                    "safetensors",
+                    "wheel",
+                    "venv",
+                    "tar ",
+                    "buildkit",
+                    "stage",
+                    "[",
                 ] {
-                    assert!(!lower.contains(raw), "{l:?} contains {raw:?}");
+                    assert!(!lower.contains(raw), "{name}: {l:?} contains {raw:?}");
                 }
                 assert!(
                     !l.split(|c: char| !c.is_ascii_alphanumeric())
                         .any(|w| w.len() >= 12 && w.chars().all(|c| c.is_ascii_hexdigit())),
-                    "{l:?} has an id"
+                    "{name}: {l:?} has an id"
                 );
             }
         }
     }
 
     #[test]
-    fn sizes() {
-        assert_eq!(parse_size("1.5G"), Some(1_610_612_736));
-        assert_eq!(
-            parse_size("581.2 MB".replace(' ', "").as_str()),
-            Some(609_432_371)
+    fn progress_never_goes_back() {
+        for (name, subject, text, _) in REAL {
+            let (_, f) = replay(subject, text);
+            assert!(f.windows(2).all(|w| w[0] <= w[1]), "{name}: {f:?}");
+        }
+        // The base image's total grows as layers are announced (buildkit's status lines,
+        // `printer.go`): the bar holds instead of going back.
+        let mut t = Tracker::new(Subject::Translator).with_plan(&plan(Subject::Translator));
+        t.feed("#7 [deps 1/6] FROM docker.io/pytorch/pytorch:2.14.1");
+        t.feed("#7 sha256:aaaaaaaaaaaaaaaa 900.00MB / 1.00GB 9.0s");
+        let before = t.per_mille();
+        assert!(before > 0);
+        t.feed("#7 sha256:bbbbbbbbbbbbbbbb 0B / 3.00GB 9.1s");
+        assert!(
+            t.per_mille() >= before,
+            "a new layer must not move the bar back"
         );
-        assert_eq!(parse_size("4.63kB"), Some(4741));
-        assert_eq!(parse_size("1184kB"), Some(1_212_416));
-        assert_eq!(parse_size("12.3MiB"), Some(12_897_484));
-        assert_eq!(parse_size("x"), None);
+        assert_eq!(
+            t.phrase(),
+            "Downloading the translation engine's base: 900 MB of 4.0 GB"
+        );
+    }
+
+    #[test]
+    fn the_plan_comes_from_the_dockerfiles() {
+        let t = dockerfile_steps(TRANSLATOR_DOCKERFILE);
+        assert_eq!(t.len(), 19, "6 + 13 steps");
+        for k in [
+            Kind::Base,
+            Kind::SystemPackages,
+            Kind::Software,
+            Kind::GpuLibrary,
+            Kind::OptionalFiles,
+            Kind::TranslationFiles,
+            Kind::Fixes,
+        ] {
+            assert!(t.contains(&k), "{k:?}");
+        }
+        assert_eq!(dockerfile_steps(WATCHER_DOCKERFILE).len(), 6);
+        assert!(dockerfile_steps(WATCHER_DOCKERFILE).contains(&Kind::WatcherPackages));
+    }
+
+    #[test]
+    fn sizes() {
+        assert_eq!(parse_size("1.05GB", Units::Decimal), Some(1_050_000_000));
+        assert_eq!(parse_size("581.2 MB", Units::Decimal), Some(581_200_000));
+        assert_eq!(parse_size("1184 kB", Units::Decimal), Some(1_184_000));
+        assert_eq!(parse_size("1.51G", Units::Binary), Some(1_621_350_154));
+        assert_eq!(parse_size("x", Units::Decimal), None);
+        assert_eq!(fmt_size(2_100_000_000), "2.1 GB");
+        assert_eq!(fmt_size(581_200_000), "581 MB");
+        assert_eq!(fmt_size(350_000), "350 kB");
     }
 
     #[test]
@@ -712,64 +1061,26 @@ mod tests {
         let t0 = Instant::now();
         let at = |ms: u64| t0 + Duration::from_millis(ms);
         let mut g = LineGate::new(t0);
-        assert_eq!(
-            g.offer("Preparing the translator".into(), at(0)).as_deref(),
-            Some("Preparing the translator")
-        );
-        assert_eq!(
-            g.offer("Preparing the translator".into(), at(10)),
-            None,
-            "duplicate"
-        );
-        // A new kind of line is written at once.
         assert!(g
-            .offer("Installing system packages: 1 of 331".into(), at(20))
+            .offer("Installing system packages".into(), at(0))
             .is_some());
-        // Updates of the same kind: at most one a second, the newest kept.
+        assert_eq!(g.offer("Installing system packages".into(), at(10)), None);
+        // The same step with numbers: an update, held back until a second has passed.
+        assert_eq!(
+            g.offer("Installing system packages: 1 of 331 set up".into(), at(20)),
+            None
+        );
         for n in 2..=50 {
-            assert_eq!(
-                g.offer(
-                    format!("Installing system packages: {n} of 331"),
-                    at(20 + n * 10)
-                ),
-                None
+            g.offer(
+                format!("Installing system packages: {n} of 331 set up"),
+                at(20 + n * 10),
             );
         }
         assert_eq!(g.tick(at(600)), None, "not a second yet");
         assert_eq!(
-            g.tick(at(1_020)).as_deref(),
-            Some("Installing system packages: 50 of 331")
+            g.tick(at(1_100)).as_deref(),
+            Some("Installing system packages: 50 of 331 set up")
         );
-        assert_eq!(g.tick(at(1_500)), None);
-        assert!(g
-            .offer("Installing system packages: 51 of 331".into(), at(2_100))
-            .is_some());
-    }
-
-    #[test]
-    fn a_silent_step_gets_a_heartbeat_with_the_real_elapsed_time() {
-        let t0 = Instant::now();
-        let at = |s: u64| t0 + Duration::from_secs(s);
-        let mut g = LineGate::new(t0);
-        assert!(g
-            .offer("Unpacking the translator's base system".into(), at(0))
-            .is_some());
-        assert_eq!(g.tick(at(9)), None);
-        assert_eq!(
-            g.tick(at(10)).as_deref(),
-            Some("Still working on this step (10 s)")
-        );
-        assert_eq!(g.tick(at(15)), None);
-        assert_eq!(
-            g.tick(at(130)).as_deref(),
-            Some("Still working on this step (2 min 10 s)")
-        );
-        // A new update of the same step keeps the step's start time.
-        g.offer("Unpacking the translator's base system: x".into(), at(131));
-        assert_eq!(
-            g.tick(at(141)).as_deref(),
-            Some("Still working on this step (2 min 21 s)")
-        );
-        assert_eq!(format_elapsed(Duration::from_secs(3_780)), "1 h 3 min");
+        assert_eq!(g.tick(at(5_000)), None, "nothing new: nothing written");
     }
 }

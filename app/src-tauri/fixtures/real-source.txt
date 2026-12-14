@@ -1,0 +1,4 @@
+#10 [deps 3/6] ADD --checksum=sha256:355a4512c64cd8884860b114088fc5937d28132dee84b3a48ff054249f72a5fe     https://github.com/zyddnys/manga-image-translator/archive/89d7a8ead7fc6f9b21236a6c51d3854ccfe0acbf.tar.gz /tmp/mit.tar.gz
+#10 DONE 2.0s
+#11 [deps 4/6] RUN mkdir -p /app     && tar -xzf /tmp/mit.tar.gz --strip-components=1 -C /app     && rm /tmp/mit.tar.gz
+#11 DONE 3.0s

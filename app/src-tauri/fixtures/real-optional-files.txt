@@ -1,0 +1,220 @@
+#17 [stage-1  6/13] RUN --mount=type=cache,target=/.cache/models     (cp -rn /.cache/models/. /app/models/ 2>/dev/null || true) &&     timeout 5400 python -u /app/docker_prepare.py --continue-on-error < /dev/null &&     (cp -rn /app/models/. /.cache/models/ 2>/dev/null || true)
+#17 6.914 [31m⚠️  Warning: You are using the experimental Python version of this project.[0m
+#17 6.914 [33mThis version is unstable and may break frequently. Please switch to the Rust rewrite for reliability! The rust version is an early release so it might still have some issues. https://github.com/frederik-uni/manga-image-translator-rust[0m
+#17 11.76  -- Downloading Detector.default
+#17 11.76 Downloading models into /app/models/detection
+#17 11.76  -- Downloading: "https://github.com/zyddnys/manga-image-translator/releases/download/beta-0.3/detect-20241225.ckpt"
+#17 14.33 detect-20241225.ckpt.part:  10%|▉         | 28.3M/294M [00:01<00:22, 12.6MiB/s]detect-20241225.ckpt.part:  10%|▉         | 29.3M/294M [00:02<00:22, 12.6MiB/s]
+#17 17.01 detect-20241225.ckpt.part:  20%|█▉        | 58.4M/294M [00:04<00:16, 15.3MiB/s]detect-20241225.ckpt.part:  20%|█▉        | 58.6M/294M [00:04<00:16, 15.3MiB/s]
+#17 19.84 detect-20241225.ckpt.part:  30%|██▉       | 87.7M/294M [00:07<00:18, 11.6MiB/s]detect-20241225.ckpt.part:  30%|██▉       | 87.9M/294M [00:07<00:18, 11.6MiB/s]
+#17 22.10 detect-20241225.ckpt.part:  40%|███▉      | 117M/294M [00:09<00:15, 11.7MiB/s]
+#17 24.43 detect-20241225.ckpt.part:  50%|████▉     | 146M/294M [00:12<00:10, 15.3MiB/s]detect-20241225.ckpt.part:  50%|████▉     | 146M/294M [00:12<00:10, 15.3MiB/s]
+#17 26.61 detect-20241225.ckpt.part:  60%|█████▉    | 176M/294M [00:14<00:07, 17.2MiB/s]
+#17 28.27 detect-20241225.ckpt.part:  70%|██████▉   | 205M/294M [00:15<00:04, 20.9MiB/s]
+#17 29.77 detect-20241225.ckpt.part:  80%|███████▉  | 234M/294M [00:17<00:03, 18.9MiB/s]detect-20241225.ckpt.part:  80%|███████▉  | 234M/294M [00:17<00:03, 18.9MiB/s]
+#17 31.61 detect-20241225.ckpt.part:  89%|████████▉ | 263M/294M [00:19<00:01, 16.7MiB/s]detect-20241225.ckpt.part:  90%|████████▉ | 264M/294M [00:19<00:01, 16.7MiB/s]
+#17 33.54 detect-20241225.ckpt.part:  99%|█████████▉| 292M/294M [00:21<00:00, 16.4MiB/s]detect-20241225.ckpt.part: 100%|█████████▉| 293M/294M [00:21<00:00, 16.4MiB/s]
+#17 33.66 detect-20241225.ckpt.part: 100%|█████████▉| 294M/294M [00:21<00:00, 15.6MiB/s]detect-20241225.ckpt.part: 100%|██████████| 294M/294M [00:21<00:00, 14.5MiB/s]
+#17 33.67  -- Verifying: "/app/models/detection/./detect-20241225.ckpt.part"
+#17 33.92  -- Verifying: OK!
+#17 33.92  -- Downloading Detector.dbconvnext
+#17 33.92 Failed to download Detector.dbconvnext <class 'manga_translator.detection.dbnet_convnext.DBConvNextDetector'>
+#17 33.92 [DBConvNextDetector->model] Invalid _MODEL_MAPPING - Malformed url property: ""
+#17 33.92  -- Downloading Detector.ctd
+#17 33.92 Downloading models into /app/models/detection
+#17 33.92  -- Downloading: "https://github.com/zyddnys/manga-image-translator/releases/download/beta-0.3/comictextdetector.pt"
+#17 36.95 comictextdetector.pt.part:  35%|███▌      | 27.0M/76.2M [00:02<00:03, 13.9MiB/s]comictextdetector.pt.part:  36%|███▌      | 27.3M/76.2M [00:02<00:03, 13.9MiB/s]
+#17 39.14 comictextdetector.pt.part:  74%|███████▎  | 56.2M/76.2M [00:04<00:01, 13.7MiB/s]comictextdetector.pt.part:  74%|███████▍  | 56.6M/76.2M [00:04<00:01, 13.7MiB/s]
+#17 40.59 comictextdetector.pt.part: 100%|██████████| 76.2M/76.2M [00:05<00:00, 13.7MiB/s]
+#17 40.59  -- Verifying: "/app/models/detection/./comictextdetector.pt.part"
+#17 40.65  -- Verifying: OK!
+#17 40.65  -- Downloading: "https://github.com/zyddnys/manga-image-translator/releases/download/beta-0.3/comictextdetector.pt.onnx"
+#17 42.17 comictextdetector.pt.onnx.part:   9%|▉         | 8.40M/90.3M [00:00<00:06, 13.4MiB/s]comictextdetector.pt.onnx.part:  10%|▉         | 8.79M/90.3M [00:00<00:06, 13.4MiB/s]
+#17 44.65 comictextdetector.pt.onnx.part:  42%|████▏     | 38.1M/90.3M [00:03<00:05, 10.8MiB/s]
+#17 47.22 comictextdetector.pt.onnx.part:  74%|███████▎  | 66.4M/90.3M [00:05<00:01, 12.6MiB/s]comictextdetector.pt.onnx.part:  75%|███████▍  | 67.4M/90.3M [00:05<00:01, 12.6MiB/s]
+#17 49.07 comictextdetector.pt.onnx.part: 100%|██████████| 90.3M/90.3M [00:07<00:00, 12.5MiB/s]
+#17 49.07  -- Verifying: "/app/models/detection/./comictextdetector.pt.onnx.part"
+#17 49.14  -- Verifying: OK!
+#17 49.14  -- Downloading Detector.craft
+#17 49.14 Downloading models into /app/models/detection
+#17 49.14  -- Downloading: "https://github.com/zyddnys/manga-image-translator/releases/download/beta-0.3/craft_refiner_CTW1500.pth"
+#17 50.23 craft_refiner_CTW1500.pth.part:  71%|███████   | 1.25M/1.77M [00:00<00:00, 5.19MiB/s]craft_refiner_CTW1500.pth.part: 100%|██████████| 1.77M/1.77M [00:00<00:00, 5.74MiB/s]
+#17 50.31  -- Verifying: "/app/models/detection/craft_refiner_CTW1500.pth.part"
+#17 50.31  -- Verifying: OK!
+#17 50.31  -- Downloading: "https://github.com/zyddnys/manga-image-translator/releases/download/beta-0.3/craft_mlt_25k.pth"
+#17 51.47 craft_mlt_25k.pth.part:   5%|▍         | 3.61M/79.3M [00:00<00:09, 7.96MiB/s]craft_mlt_25k.pth.part:   5%|▍         | 3.91M/79.3M [00:00<00:09, 7.96MiB/s]
+#17 55.12 craft_mlt_25k.pth.part:  42%|████▏     | 33.2M/79.3M [00:04<00:05, 8.50MiB/s]
+#17 57.97 craft_mlt_25k.pth.part:  78%|███████▊  | 62.1M/79.3M [00:06<00:01, 12.3MiB/s]craft_mlt_25k.pth.part:  79%|███████▉  | 62.5M/79.3M [00:07<00:01, 12.3MiB/s]
+#17 59.94 craft_mlt_25k.pth.part: 100%|██████████| 79.3M/79.3M [00:08<00:00, 9.30MiB/s]
+#17 59.94  -- Verifying: "/app/models/detection/craft_mlt_25k.pth.part"
+#17 60.00  -- Verifying: OK!
+#17 60.00  -- Downloading Ocr.ocr32px
+#17 60.00 Downloading models into /app/models/ocr
+#17 60.00  -- Downloading: "https://github.com/zyddnys/manga-image-translator/releases/download/beta-0.3/ocr.zip"
+#17 61.64 ocr.zip:   7%|▋         | 10.9M/146M [00:00<00:09, 14.6MiB/s]ocr.zip:   8%|▊         | 11.7M/146M [00:00<00:09, 14.6MiB/s]
+#17 63.78 ocr.zip:  28%|██▊       | 40.3M/146M [00:02<00:07, 14.3MiB/s]ocr.zip:  28%|██▊       | 41.0M/146M [00:02<00:07, 14.3MiB/s]
+#17 66.06 ocr.zip:  48%|████▊     | 70.3M/146M [00:05<00:05, 14.4MiB/s]
+#17 68.58 ocr.zip:  68%|██████▊   | 99.5M/146M [00:07<00:03, 14.7MiB/s]ocr.zip:  68%|██████▊   | 99.6M/146M [00:07<00:03, 14.7MiB/s]
+#17 70.69 ocr.zip:  88%|████████▊ | 128M/146M [00:09<00:01, 13.8MiB/s]ocr.zip:  88%|████████▊ | 129M/146M [00:09<00:01, 13.8MiB/s]
+#17 72.00 ocr.zip: 100%|██████████| 146M/146M [00:11<00:00, 13.8MiB/s]
+#17 72.00  -- Verifying: "/tmp/manga-image-translator/model32pxocr/model/ocr.zip"
+#17 72.13  -- Verifying: OK!
+#17 72.13  -- Extracting files
+#17 73.15  -- Downloading Ocr.ocr48px
+#17 73.15 Downloading models into /app/models/ocr
+#17 73.15  -- Downloading: "https://github.com/zyddnys/manga-image-translator/releases/download/beta-0.3/ocr_ar_48px.ckpt"
+#17 74.68 ocr_ar_48px.ckpt.part:   6%|▌         | 11.7M/195M [00:00<00:14, 12.9MiB/s]
+#17 77.73 ocr_ar_48px.ckpt.part:  21%|██        | 41.0M/195M [00:03<00:27, 5.78MiB/s]
+#17 79.96 ocr_ar_48px.ckpt.part:  36%|███▌      | 70.3M/195M [00:06<00:10, 13.0MiB/s]ocr_ar_48px.ckpt.part:  36%|███▌      | 70.3M/195M [00:06<00:10, 13.0MiB/s]
+#17 82.15 ocr_ar_48px.ckpt.part:  51%|█████     | 99.1M/195M [00:08<00:07, 13.6MiB/s]ocr_ar_48px.ckpt.part:  51%|█████     | 99.6M/195M [00:08<00:07, 13.6MiB/s]
+#17 84.41 ocr_ar_48px.ckpt.part:  66%|██████▌   | 129M/195M [00:10<00:04, 13.9MiB/s]
+#17 86.65 ocr_ar_48px.ckpt.part:  81%|████████  | 158M/195M [00:12<00:02, 14.3MiB/s]
+#17 89.18 ocr_ar_48px.ckpt.part:  96%|█████████▌| 187M/195M [00:15<00:00, 13.3MiB/s]ocr_ar_48px.ckpt.part:  96%|█████████▌| 188M/195M [00:15<00:00, 13.3MiB/s]
+#17 89.79 ocr_ar_48px.ckpt.part: 100%|██████████| 195M/195M [00:16<00:00, 12.7MiB/s]
+#17 89.80  -- Verifying: "/app/models/ocr/./ocr_ar_48px.ckpt.part"
+#17 89.97  -- Verifying: OK!
+#17 89.97  -- Downloading: "https://github.com/zyddnys/manga-image-translator/releases/download/beta-0.3/alphabet-all-v7.txt"
+#17 90.60 alphabet-all-v7.txt.part:   0%|          | 0.00/182k [00:00<?, ?iB/s]alphabet-all-v7.txt.part: 100%|██████████| 182k/182k [00:00<00:00, 7.68MiB/s]
+#17 90.62  -- Verifying: "/app/models/ocr/./alphabet-all-v7.txt.part"
+#17 90.62  -- Verifying: OK!
+#17 90.62  -- Downloading Ocr.ocr48px_ctc
+#17 90.62 Downloading models into /app/models/ocr
+#17 90.62  -- Downloading: "https://github.com/zyddnys/manga-image-translator/releases/download/beta-0.3/ocr-ctc.zip"
+#17 92.86 ocr-ctc.zip:  14%|█▍        | 19.7M/138M [00:01<00:08, 13.8MiB/s]ocr-ctc.zip:  15%|█▍        | 20.5M/138M [00:01<00:08, 13.8MiB/s]
+#17 95.13 ocr-ctc.zip:  36%|███▌      | 48.9M/138M [00:03<00:07, 13.2MiB/s]ocr-ctc.zip:  36%|███▌      | 49.8M/138M [00:03<00:07, 13.2MiB/s]
+#17 97.42 ocr-ctc.zip:  57%|█████▋    | 79.1M/138M [00:06<00:04, 13.1MiB/s]ocr-ctc.zip:  57%|█████▋    | 79.1M/138M [00:06<00:04, 13.1MiB/s]
+#17 100.0 ocr-ctc.zip:  79%|███████▊  | 108M/138M [00:08<00:02, 13.0MiB/s]
+#17 102.1 ocr-ctc.zip: 100%|█████████▉| 138M/138M [00:10<00:00, 14.8MiB/s]ocr-ctc.zip: 100%|█████████▉| 138M/138M [00:10<00:00, 14.8MiB/s]
+#17 102.1 ocr-ctc.zip: 100%|██████████| 138M/138M [00:10<00:00, 13.4MiB/s]
+#17 102.1  -- Verifying: "/tmp/manga-image-translator/model48pxctcocr/model/ocr-ctc.zip"
+#17 102.2  -- Verifying: OK!
+#17 102.2  -- Extracting files
+#17 103.3  -- Downloading Ocr.mocr
+#17 103.3  -- Downloading Inpainter.default
+#17 103.3 Downloading models into /app/models/inpainting
+#17 103.3  -- Downloading: "https://github.com/zyddnys/manga-image-translator/releases/download/beta-0.3/inpainting.ckpt"
+#17 106.2 inpainting.ckpt.part: 100%|██████████| 21.7M/21.7M [00:01<00:00, 11.6MiB/s]
+#17 106.2  -- Verifying: "/app/models/inpainting/./inpainting.ckpt.part"
+#17 106.2  -- Verifying: OK!
+#17 106.2  -- Downloading Inpainter.lama_large
+#17 106.2 Downloading models into /app/models/inpainting
+#17 106.2  -- Downloading: "https://huggingface.co/dreMaz/AnimeMangaInpainting/resolve/main/lama_large_512px.ckpt"
+#17 107.3 lama_large_512px.ckpt.part:   3%|▎         | 5.17M/195M [00:00<00:15, 12.6MiB/s]lama_large_512px.ckpt.part:   3%|▎         | 5.86M/195M [00:00<00:15, 12.6MiB/s]
+#17 109.8 lama_large_512px.ckpt.part:  18%|█▊        | 34.3M/195M [00:03<00:12, 13.5MiB/s]lama_large_512px.ckpt.part:  18%|█▊        | 35.2M/195M [00:03<00:12, 13.5MiB/s]
+#17 112.1 lama_large_512px.ckpt.part:  33%|███▎      | 64.4M/195M [00:05<00:10, 13.5MiB/s]lama_large_512px.ckpt.part:  33%|███▎      | 64.5M/195M [00:05<00:10, 13.5MiB/s]
+#17 114.1 lama_large_512px.ckpt.part:  48%|████▊     | 93.2M/195M [00:07<00:07, 14.6MiB/s]lama_large_512px.ckpt.part:  48%|████▊     | 93.8M/195M [00:07<00:07, 14.6MiB/s]
+#17 116.3 lama_large_512px.ckpt.part:  63%|██████▎   | 123M/195M [00:09<00:05, 13.6MiB/s]lama_large_512px.ckpt.part:  63%|██████▎   | 123M/195M [00:09<00:05, 13.6MiB/s]
+#17 118.4 lama_large_512px.ckpt.part:  78%|███████▊  | 152M/195M [00:11<00:03, 14.6MiB/s]
+#17 120.9 lama_large_512px.ckpt.part:  93%|█████████▎| 181M/195M [00:14<00:01, 13.3MiB/s]lama_large_512px.ckpt.part:  93%|█████████▎| 182M/195M [00:14<00:01, 13.3MiB/s]
+#17 122.0 lama_large_512px.ckpt.part: 100%|█████████▉| 195M/195M [00:15<00:00, 13.6MiB/s]lama_large_512px.ckpt.part: 100%|██████████| 195M/195M [00:15<00:00, 13.4MiB/s]
+#17 122.0  -- Verifying: "/app/models/inpainting/./lama_large_512px.ckpt.part"
+#17 122.1  -- Verifying: OK!
+#17 122.1  -- Downloading Inpainter.lama_mpe
+#17 122.1 Downloading models into /app/models/inpainting
+#17 122.1  -- Downloading: "https://github.com/zyddnys/manga-image-translator/releases/download/beta-0.3/inpainting_lama_mpe.ckpt"
+#17 124.1 inpainting_lama_mpe.ckpt.part:  14%|█▍        | 14.9M/104M [00:01<00:06, 14.1MiB/s]inpainting_lama_mpe.ckpt.part:  15%|█▌        | 15.6M/104M [00:01<00:06, 14.1MiB/s]
+#17 126.5 inpainting_lama_mpe.ckpt.part:  43%|████▎     | 44.8M/104M [00:03<00:04, 14.1MiB/s]inpainting_lama_mpe.ckpt.part:  43%|████▎     | 44.9M/104M [00:03<00:04, 14.1MiB/s]
+#17 128.7 inpainting_lama_mpe.ckpt.part:  71%|███████▏  | 73.9M/104M [00:05<00:02, 13.5MiB/s]inpainting_lama_mpe.ckpt.part:  72%|███████▏  | 74.2M/104M [00:05<00:02, 13.5MiB/s]
+#17 131.3 inpainting_lama_mpe.ckpt.part: 100%|█████████▉| 104M/104M [00:08<00:00, 15.0MiB/s]
+#17 131.3 inpainting_lama_mpe.ckpt.part: 100%|██████████| 104M/104M [00:08<00:00, 13.1MiB/s]
+#17 131.3  -- Verifying: "/app/models/inpainting/./inpainting_lama_mpe.ckpt.part"
+#17 131.3  -- Verifying: OK!
+#17 131.3  -- Downloading Inpainter.sd
+#17 131.3 Downloading models into /app/models/inpainting
+#17 131.3  -- Downloading: "https://civitai.com/api/download/models/8364"
+#17 137.3 abyssorangemix2_Hard-inpainting.safetensors.part:   1%|▏         | 28.3M/1.99G [00:03<02:54, 12.1MiB/s]
+#17 140.0 abyssorangemix2_Hard-inpainting.safetensors.part:   3%|▎         | 57.0M/1.99G [00:06<03:31, 9.81MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:   3%|▎         | 57.6M/1.99G [00:06<03:31, 9.81MiB/s]
+#17 142.3 abyssorangemix2_Hard-inpainting.safetensors.part:   4%|▍         | 86.4M/1.99G [00:08<02:41, 12.6MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:   4%|▍         | 86.9M/1.99G [00:08<02:41, 12.6MiB/s]
+#17 146.0 abyssorangemix2_Hard-inpainting.safetensors.part:   6%|▌         | 115M/1.99G [00:12<04:55, 6.80MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:   6%|▌         | 116M/1.99G [00:12<04:55, 6.80MiB/s]
+#17 148.6 abyssorangemix2_Hard-inpainting.safetensors.part:   7%|▋         | 145M/1.99G [00:15<02:47, 11.8MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:   7%|▋         | 146M/1.99G [00:15<02:47, 11.8MiB/s]
+#17 151.2 abyssorangemix2_Hard-inpainting.safetensors.part:   9%|▊         | 174M/1.99G [00:17<02:20, 13.9MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:   9%|▊         | 175M/1.99G [00:17<02:20, 13.9MiB/s]
+#17 153.6 abyssorangemix2_Hard-inpainting.safetensors.part:  10%|▉         | 203M/1.99G [00:20<02:32, 12.6MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  10%|█         | 204M/1.99G [00:20<02:32, 12.6MiB/s]
+#17 156.2 abyssorangemix2_Hard-inpainting.safetensors.part:  11%|█▏        | 233M/1.99G [00:22<02:36, 12.0MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  11%|█▏        | 233M/1.99G [00:22<02:36, 12.0MiB/s]
+#17 158.7 abyssorangemix2_Hard-inpainting.safetensors.part:  13%|█▎        | 262M/1.99G [00:25<02:29, 12.4MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  13%|█▎        | 263M/1.99G [00:25<02:29, 12.4MiB/s]
+#17 161.5 abyssorangemix2_Hard-inpainting.safetensors.part:  14%|█▍        | 292M/1.99G [00:28<02:34, 11.8MiB/s]
+#17 164.0 abyssorangemix2_Hard-inpainting.safetensors.part:  16%|█▌        | 321M/1.99G [00:30<02:35, 11.5MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  16%|█▌        | 321M/1.99G [00:30<02:35, 11.5MiB/s]
+#17 166.5 abyssorangemix2_Hard-inpainting.safetensors.part:  17%|█▋        | 351M/1.99G [00:33<02:23, 12.3MiB/s]
+#17 169.0 abyssorangemix2_Hard-inpainting.safetensors.part:  19%|█▊        | 380M/1.99G [00:35<02:18, 12.5MiB/s]
+#17 172.3 abyssorangemix2_Hard-inpainting.safetensors.part:  20%|██        | 409M/1.99G [00:38<02:17, 12.4MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  20%|██        | 409M/1.99G [00:38<02:17, 12.4MiB/s]
+#17 174.8 abyssorangemix2_Hard-inpainting.safetensors.part:  22%|██▏       | 438M/1.99G [00:41<02:17, 12.2MiB/s]
+#17 177.3 abyssorangemix2_Hard-inpainting.safetensors.part:  23%|██▎       | 467M/1.99G [00:43<02:18, 11.9MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  23%|██▎       | 468M/1.99G [00:43<02:18, 11.9MiB/s]
+#17 180.5 abyssorangemix2_Hard-inpainting.safetensors.part:  24%|██▍       | 497M/1.99G [00:47<02:18, 11.6MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  24%|██▍       | 497M/1.99G [00:47<02:18, 11.6MiB/s]
+#17 183.1 abyssorangemix2_Hard-inpainting.safetensors.part:  26%|██▌       | 526M/1.99G [00:49<02:16, 11.6MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  26%|██▌       | 526M/1.99G [00:49<02:16, 11.6MiB/s]
+#17 185.6 abyssorangemix2_Hard-inpainting.safetensors.part:  27%|██▋       | 555M/1.99G [00:52<01:58, 13.0MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  27%|██▋       | 556M/1.99G [00:52<01:58, 13.0MiB/s]
+#17 188.6 abyssorangemix2_Hard-inpainting.safetensors.part:  29%|██▊       | 585M/1.99G [00:55<02:21, 10.8MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  29%|██▉       | 585M/1.99G [00:55<02:21, 10.8MiB/s]
+#17 191.0 abyssorangemix2_Hard-inpainting.safetensors.part:  30%|███       | 614M/1.99G [00:57<01:49, 13.6MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  30%|███       | 614M/1.99G [00:57<01:49, 13.6MiB/s]
+#17 193.8 abyssorangemix2_Hard-inpainting.safetensors.part:  32%|███▏      | 643M/1.99G [01:00<02:01, 12.0MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  32%|███▏      | 644M/1.99G [01:00<02:01, 12.0MiB/s]
+#17 196.4 abyssorangemix2_Hard-inpainting.safetensors.part:  33%|███▎      | 672M/1.99G [01:03<03:40, 6.46MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  33%|███▎      | 673M/1.99G [01:03<03:40, 6.46MiB/s]
+#17 198.9 abyssorangemix2_Hard-inpainting.safetensors.part:  34%|███▍      | 702M/1.99G [01:05<02:01, 11.5MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  35%|███▍      | 702M/1.99G [01:05<02:01, 11.5MiB/s]
+#17 202.0 abyssorangemix2_Hard-inpainting.safetensors.part:  36%|███▌      | 731M/1.99G [01:08<02:31, 9.03MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  36%|███▌      | 731M/1.99G [01:08<02:31, 9.03MiB/s]
+#17 204.3 abyssorangemix2_Hard-inpainting.safetensors.part:  37%|███▋      | 761M/1.99G [01:10<01:42, 13.1MiB/s]
+#17 207.2 abyssorangemix2_Hard-inpainting.safetensors.part:  39%|███▉      | 790M/1.99G [01:13<01:47, 12.2MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  39%|███▉      | 790M/1.99G [01:13<01:47, 12.2MiB/s]
+#17 209.8 abyssorangemix2_Hard-inpainting.safetensors.part:  40%|████      | 819M/1.99G [01:16<01:38, 12.9MiB/s]
+#17 212.5 abyssorangemix2_Hard-inpainting.safetensors.part:  42%|████▏     | 848M/1.99G [01:19<01:49, 11.4MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  42%|████▏     | 849M/1.99G [01:19<01:49, 11.4MiB/s]
+#17 215.6 abyssorangemix2_Hard-inpainting.safetensors.part:  43%|████▎     | 878M/1.99G [01:22<01:41, 12.0MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  43%|████▎     | 878M/1.99G [01:22<01:41, 12.0MiB/s]
+#17 218.1 abyssorangemix2_Hard-inpainting.safetensors.part:  45%|████▍     | 907M/1.99G [01:24<01:36, 12.3MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  45%|████▍     | 907M/1.99G [01:24<01:36, 12.3MiB/s]
+#17 220.6 abyssorangemix2_Hard-inpainting.safetensors.part:  46%|████▌     | 936M/1.99G [01:27<01:36, 11.9MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  46%|████▌     | 937M/1.99G [01:27<01:36, 11.9MiB/s]
+#17 223.8 abyssorangemix2_Hard-inpainting.safetensors.part:  47%|████▋     | 965M/1.99G [01:30<01:49, 10.2MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  47%|████▋     | 966M/1.99G [01:30<01:49, 10.2MiB/s]
+#17 226.2 abyssorangemix2_Hard-inpainting.safetensors.part:  49%|████▉     | 994M/1.99G [01:32<01:26, 12.5MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  49%|████▉     | 995M/1.99G [01:32<01:26, 12.5MiB/s]
+#17 228.7 abyssorangemix2_Hard-inpainting.safetensors.part:  50%|█████     | 1.00G/1.99G [01:35<01:27, 12.0MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  50%|█████     | 1.00G/1.99G [01:35<01:27, 12.0MiB/s]
+#17 231.3 abyssorangemix2_Hard-inpainting.safetensors.part:  52%|█████▏    | 1.03G/1.99G [01:37<01:18, 13.0MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  52%|█████▏    | 1.03G/1.99G [01:37<01:18, 13.0MiB/s]
+#17 234.1 abyssorangemix2_Hard-inpainting.safetensors.part:  53%|█████▎    | 1.06G/1.99G [01:40<00:59, 16.8MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  53%|█████▎    | 1.06G/1.99G [01:40<00:59, 16.8MiB/s]
+#17 236.7 abyssorangemix2_Hard-inpainting.safetensors.part:  55%|█████▍    | 1.09G/1.99G [01:43<01:22, 11.7MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  55%|█████▍    | 1.09G/1.99G [01:43<01:22, 11.7MiB/s]
+#17 239.1 abyssorangemix2_Hard-inpainting.safetensors.part:  56%|█████▌    | 1.11G/1.99G [01:45<01:06, 14.1MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  56%|█████▌    | 1.11G/1.99G [01:45<01:06, 14.1MiB/s]
+#17 242.5 abyssorangemix2_Hard-inpainting.safetensors.part:  58%|█████▊    | 1.14G/1.99G [01:49<01:08, 13.2MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  58%|█████▊    | 1.14G/1.99G [01:49<01:08, 13.2MiB/s]
+#17 245.2 abyssorangemix2_Hard-inpainting.safetensors.part:  59%|█████▉    | 1.17G/1.99G [01:51<01:10, 12.5MiB/s]
+#17 247.9 abyssorangemix2_Hard-inpainting.safetensors.part:  60%|██████    | 1.20G/1.99G [01:54<01:08, 12.4MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  60%|██████    | 1.20G/1.99G [01:54<01:08, 12.4MiB/s]
+#17 250.9 abyssorangemix2_Hard-inpainting.safetensors.part:  62%|██████▏   | 1.23G/1.99G [01:57<01:12, 11.2MiB/s]
+#17 253.8 abyssorangemix2_Hard-inpainting.safetensors.part:  63%|██████▎   | 1.26G/1.99G [02:00<01:45, 7.39MiB/s]
+#17 255.9 abyssorangemix2_Hard-inpainting.safetensors.part:  65%|██████▍   | 1.29G/1.99G [02:02<00:57, 13.0MiB/s]
+#17 259.4 abyssorangemix2_Hard-inpainting.safetensors.part:  66%|██████▌   | 1.31G/1.99G [02:05<02:16, 5.30MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  66%|██████▌   | 1.32G/1.99G [02:06<02:16, 5.30MiB/s]
+#17 261.8 abyssorangemix2_Hard-inpainting.safetensors.part:  68%|██████▊   | 1.34G/1.99G [02:08<00:47, 14.4MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  68%|██████▊   | 1.34G/1.99G [02:08<00:47, 14.4MiB/s]
+#17 264.5 abyssorangemix2_Hard-inpainting.safetensors.part:  69%|██████▉   | 1.37G/1.99G [02:11<00:54, 12.2MiB/s]
+#17 266.8 abyssorangemix2_Hard-inpainting.safetensors.part:  71%|███████   | 1.40G/1.99G [02:13<00:47, 13.3MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  71%|███████   | 1.40G/1.99G [02:13<00:47, 13.3MiB/s]
+#17 269.7 abyssorangemix2_Hard-inpainting.safetensors.part:  72%|███████▏  | 1.43G/1.99G [02:16<00:50, 11.9MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  72%|███████▏  | 1.43G/1.99G [02:16<00:50, 11.9MiB/s]
+#17 272.2 abyssorangemix2_Hard-inpainting.safetensors.part:  73%|███████▎  | 1.46G/1.99G [02:18<00:46, 12.2MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  73%|███████▎  | 1.46G/1.99G [02:18<00:46, 12.2MiB/s]
+#17 274.9 abyssorangemix2_Hard-inpainting.safetensors.part:  75%|███████▍  | 1.49G/1.99G [02:21<00:40, 13.1MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  75%|███████▍  | 1.49G/1.99G [02:21<00:40, 13.1MiB/s]
+#17 277.4 abyssorangemix2_Hard-inpainting.safetensors.part:  76%|███████▋  | 1.52G/1.99G [02:23<00:38, 13.3MiB/s]
+#17 279.8 abyssorangemix2_Hard-inpainting.safetensors.part:  78%|███████▊  | 1.54G/1.99G [02:26<00:37, 12.8MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  78%|███████▊  | 1.54G/1.99G [02:26<00:37, 12.8MiB/s]
+#17 282.3 abyssorangemix2_Hard-inpainting.safetensors.part:  79%|███████▉  | 1.57G/1.99G [02:28<00:34, 12.8MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  79%|███████▉  | 1.57G/1.99G [02:28<00:34, 12.8MiB/s]
+#17 285.5 abyssorangemix2_Hard-inpainting.safetensors.part:  81%|████████  | 1.60G/1.99G [02:32<00:46, 8.82MiB/s]
+#17 288.1 abyssorangemix2_Hard-inpainting.safetensors.part:  82%|████████▏ | 1.63G/1.99G [02:34<00:45, 8.50MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  82%|████████▏ | 1.63G/1.99G [02:34<00:44, 8.50MiB/s]
+#17 290.6 abyssorangemix2_Hard-inpainting.safetensors.part:  83%|████████▎ | 1.66G/1.99G [02:37<00:31, 11.1MiB/s]
+#17 293.2 abyssorangemix2_Hard-inpainting.safetensors.part:  85%|████████▍ | 1.69G/1.99G [02:39<00:31, 10.3MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  85%|████████▍ | 1.69G/1.99G [02:39<00:31, 10.3MiB/s]
+#17 296.2 abyssorangemix2_Hard-inpainting.safetensors.part:  86%|████████▋ | 1.72G/1.99G [02:42<00:18, 15.4MiB/s]
+#17 298.9 abyssorangemix2_Hard-inpainting.safetensors.part:  88%|████████▊ | 1.74G/1.99G [02:45<00:36, 7.17MiB/s]
+#17 301.5 abyssorangemix2_Hard-inpainting.safetensors.part:  89%|████████▉ | 1.77G/1.99G [02:48<00:18, 12.1MiB/s]
+#17 304.6 abyssorangemix2_Hard-inpainting.safetensors.part:  91%|█████████ | 1.80G/1.99G [02:51<00:18, 11.0MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  91%|█████████ | 1.80G/1.99G [02:51<00:17, 11.0MiB/s]
+#17 307.1 abyssorangemix2_Hard-inpainting.safetensors.part:  92%|█████████▏| 1.83G/1.99G [02:53<00:12, 13.4MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  92%|█████████▏| 1.83G/1.99G [02:53<00:12, 13.4MiB/s]
+#17 309.6 abyssorangemix2_Hard-inpainting.safetensors.part:  94%|█████████▎| 1.86G/1.99G [02:56<00:11, 12.3MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  94%|█████████▎| 1.86G/1.99G [02:56<00:11, 12.3MiB/s]
+#17 312.7 abyssorangemix2_Hard-inpainting.safetensors.part:  95%|█████████▍| 1.89G/1.99G [02:59<00:09, 10.9MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  95%|█████████▌| 1.89G/1.99G [02:59<00:09, 10.9MiB/s]
+#17 315.2 abyssorangemix2_Hard-inpainting.safetensors.part:  96%|█████████▋| 1.92G/1.99G [03:01<00:06, 11.5MiB/s]
+#17 317.8 abyssorangemix2_Hard-inpainting.safetensors.part:  98%|█████████▊| 1.94G/1.99G [03:04<00:03, 12.0MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part:  98%|█████████▊| 1.94G/1.99G [03:04<00:03, 12.0MiB/s]
+#17 320.7 abyssorangemix2_Hard-inpainting.safetensors.part:  99%|█████████▉| 1.97G/1.99G [03:07<00:01, 8.56MiB/s]
+#17 321.9 abyssorangemix2_Hard-inpainting.safetensors.part: 100%|█████████▉| 1.99G/1.99G [03:08<00:00, 11.6MiB/s]abyssorangemix2_Hard-inpainting.safetensors.part: 100%|██████████| 1.99G/1.99G [03:08<00:00, 11.3MiB/s]
+#17 321.9  -- Verifying: "/app/models/inpainting/abyssorangemix2_Hard-inpainting.safetensors.part"
+#17 323.7  -- Verifying: OK!
+#17 323.7  -- Downloading: "https://huggingface.co/SmilingWolf/wd-v1-4-swinv2-tagger-v2/resolve/main/model.onnx"
+#17 326.5 wd_swinv2.onnx.part:   4%|▎         | 15.6M/434M [00:01<00:43, 10.1MiB/s]wd_swinv2.onnx.part:   4%|▎         | 15.6M/434M [00:01<00:43, 10.1MiB/s]
+#17 328.5 wd_swinv2.onnx.part:  10%|█         | 44.9M/434M [00:03<00:26, 15.7MiB/s]wd_swinv2.onnx.part:  10%|█         | 44.9M/434M [00:03<00:26, 15.7MiB/s]
+#17 330.4 wd_swinv2.onnx.part:  17%|█▋        | 73.4M/434M [00:05<00:25, 14.6MiB/s]wd_swinv2.onnx.part:  17%|█▋        | 74.2M/434M [00:05<00:25, 14.6MiB/s]
+#17 332.4 wd_swinv2.onnx.part:  24%|██▎       | 103M/434M [00:07<00:23, 14.7MiB/s]wd_swinv2.onnx.part:  24%|██▍       | 104M/434M [00:07<00:23, 14.7MiB/s]
+#17 334.4 wd_swinv2.onnx.part:  31%|███       | 133M/434M [00:09<00:21, 14.5MiB/s]
+#17 336.7 wd_swinv2.onnx.part:  37%|███▋      | 162M/434M [00:11<00:30, 9.27MiB/s]wd_swinv2.onnx.part:  37%|███▋      | 162M/434M [00:11<00:30, 9.27MiB/s]
+#17 338.9 wd_swinv2.onnx.part:  44%|████▍     | 191M/434M [00:13<00:16, 15.1MiB/s]wd_swinv2.onnx.part:  44%|████▍     | 191M/434M [00:14<00:16, 15.1MiB/s]
+#17 341.1 wd_swinv2.onnx.part:  51%|█████     | 221M/434M [00:16<00:16, 13.8MiB/s]
+#17 342.8 wd_swinv2.onnx.part:  57%|█████▋    | 249M/434M [00:17<00:11, 16.2MiB/s]wd_swinv2.onnx.part:  58%|█████▊    | 250M/434M [00:17<00:11, 16.2MiB/s]
+#17 344.5 wd_swinv2.onnx.part:  64%|██████▍   | 279M/434M [00:19<00:09, 17.4MiB/s]wd_swinv2.onnx.part:  64%|██████▍   | 279M/434M [00:19<00:09, 17.4MiB/s]
+#17 346.3 wd_swinv2.onnx.part:  71%|███████   | 309M/434M [00:21<00:06, 19.3MiB/s]wd_swinv2.onnx.part:  71%|███████   | 309M/434M [00:21<00:06, 19.3MiB/s]
+#17 348.5 wd_swinv2.onnx.part:  78%|███████▊  | 338M/434M [00:23<00:06, 16.4MiB/s]
+#17 350.3 wd_swinv2.onnx.part:  84%|████████▍ | 367M/434M [00:25<00:04, 17.5MiB/s]wd_swinv2.onnx.part:  85%|████████▍ | 367M/434M [00:25<00:04, 17.5MiB/s]
+#17 352.2 wd_swinv2.onnx.part:  91%|█████████ | 396M/434M [00:27<00:02, 15.7MiB/s]wd_swinv2.onnx.part:  91%|█████████▏| 396M/434M [00:27<00:02, 15.7MiB/s]
+#17 354.0 wd_swinv2.onnx.part:  98%|█████████▊| 426M/434M [00:29<00:00, 16.8MiB/s]
+#17 354.6 wd_swinv2.onnx.part: 100%|██████████| 434M/434M [00:29<00:00, 15.4MiB/s]
+#17 354.6  -- Verifying: "/app/models/inpainting/wd_swinv2.onnx.part"
+#17 355.0  -- Verifying: OK!
+#17 355.0  -- Downloading: "https://huggingface.co/SmilingWolf/wd-v1-4-swinv2-tagger-v2/raw/main/selected_tags.csv"
+#17 355.3 selected_tags.csv.part: 0.00iB [00:00, ?iB/s]selected_tags.csv.part: 121kiB [00:00, 1.20MiB/s]selected_tags.csv.part: 239kiB [00:00, 774kiB/s] selected_tags.csv.part: 248kiB [00:00, 815kiB/s]
+#17 355.6  -- Verifying: "/app/models/inpainting/selected_tags.csv.part"
+#17 355.6  -- Verifying: OK!
+#17 DONE 413.4s

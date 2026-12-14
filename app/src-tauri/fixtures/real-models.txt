@@ -1,0 +1,102 @@
+#18 [stage-1  7/13] RUN python -u /app/bd/verify_models.py --download --write-manifest /app/bd/models-expected.json < /dev/null     && python /app/bd/verify_models.py --manifest /app/bd/models-expected.json --hash
+#18 6.605 [31m⚠️  Warning: You are using the experimental Python version of this project.[0m
+#18 6.605 [33mThis version is unstable and may break frequently. Please switch to the Rust rewrite for reliability! The rust version is an early release so it might still have some issues. https://github.com/frederik-uni/manga-image-translator-rust[0m
+#18 10.36  -- ensuring DefaultDetector
+#18 10.56 Downloading models into /app/models/detection
+#18 10.56  -- Skipping model as it's already downloaded
+#18 10.56  -- ensuring Model48pxOCR
+#18 10.70 Downloading models into /app/models/ocr
+#18 10.70  -- Skipping model as it's already downloaded
+#18 10.70  -- Skipping dict as it's already downloaded
+#18 10.70  -- ensuring LamaLargeInpainter
+#18 10.84 Downloading models into /app/models/inpainting
+#18 10.84  -- Skipping model as it's already downloaded
+#18 10.84  -- ensuring SugoiTranslator
+#18 10.84 Downloading models into /app/models/translators
+#18 10.84  -- Downloading: "https://github.com/zyddnys/manga-image-translator/releases/download/beta-0.3/jparacrawl-big-models.zip"
+#18 13.66 jparacrawl-big-models.zip:   2%|▏         | 29.3M/1.51G [00:02<01:56, 13.7MiB/s]
+#18 15.86 jparacrawl-big-models.zip:   4%|▍         | 58.0M/1.51G [00:04<01:55, 13.4MiB/s]jparacrawl-big-models.zip:   4%|▍         | 58.6M/1.51G [00:04<01:55, 13.4MiB/s]
+#18 18.19 jparacrawl-big-models.zip:   6%|▌         | 87.8M/1.51G [00:06<01:48, 14.1MiB/s]jparacrawl-big-models.zip:   6%|▌         | 87.9M/1.51G [00:06<01:48, 14.1MiB/s]
+#18 20.41 jparacrawl-big-models.zip:   8%|▊         | 117M/1.51G [00:08<01:53, 13.2MiB/s]jparacrawl-big-models.zip:   8%|▊         | 117M/1.51G [00:08<01:53, 13.2MiB/s]
+#18 22.42 jparacrawl-big-models.zip:   9%|▉         | 146M/1.51G [00:10<01:35, 15.3MiB/s]jparacrawl-big-models.zip:   9%|▉         | 146M/1.51G [00:11<01:35, 15.3MiB/s]
+#18 24.63 jparacrawl-big-models.zip:  11%|█▏        | 175M/1.51G [00:13<01:42, 14.0MiB/s]jparacrawl-big-models.zip:  11%|█▏        | 176M/1.51G [00:13<01:42, 14.0MiB/s]
+#18 27.14 jparacrawl-big-models.zip:  13%|█▎        | 205M/1.51G [00:15<01:53, 12.4MiB/s]jparacrawl-big-models.zip:  13%|█▎        | 205M/1.51G [00:15<01:53, 12.4MiB/s]
+#18 29.47 jparacrawl-big-models.zip:  15%|█▌        | 234M/1.51G [00:18<01:46, 12.9MiB/s]jparacrawl-big-models.zip:  15%|█▌        | 234M/1.51G [00:18<01:46, 12.9MiB/s]
+#18 31.64 jparacrawl-big-models.zip:  17%|█▋        | 263M/1.51G [00:20<01:34, 14.2MiB/s]jparacrawl-big-models.zip:  17%|█▋        | 264M/1.51G [00:20<01:34, 14.2MiB/s]
+#18 33.76 jparacrawl-big-models.zip:  19%|█▉        | 293M/1.51G [00:22<01:30, 14.5MiB/s]
+#18 35.99 jparacrawl-big-models.zip:  21%|██        | 322M/1.51G [00:24<01:37, 13.1MiB/s]jparacrawl-big-models.zip:  21%|██        | 322M/1.51G [00:24<01:37, 13.1MiB/s]
+#18 38.45 jparacrawl-big-models.zip:  23%|██▎       | 351M/1.51G [00:26<01:19, 15.8MiB/s]jparacrawl-big-models.zip:  23%|██▎       | 352M/1.51G [00:27<01:19, 15.8MiB/s]
+#18 40.77 jparacrawl-big-models.zip:  25%|██▍       | 380M/1.51G [00:29<01:37, 12.6MiB/s]jparacrawl-big-models.zip:  25%|██▍       | 381M/1.51G [00:29<01:36, 12.6MiB/s]
+#18 43.05 jparacrawl-big-models.zip:  27%|██▋       | 410M/1.51G [00:31<01:27, 13.6MiB/s]
+#18 45.24 jparacrawl-big-models.zip:  28%|██▊       | 439M/1.51G [00:33<01:23, 13.8MiB/s]jparacrawl-big-models.zip:  28%|██▊       | 439M/1.51G [00:33<01:23, 13.8MiB/s]
+#18 47.75 jparacrawl-big-models.zip:  30%|███       | 469M/1.51G [00:36<01:42, 11.0MiB/s]
+#18 49.84 jparacrawl-big-models.zip:  32%|███▏      | 497M/1.51G [00:38<01:19, 13.7MiB/s]jparacrawl-big-models.zip:  32%|███▏      | 498M/1.51G [00:38<01:19, 13.7MiB/s]
+#18 52.07 jparacrawl-big-models.zip:  34%|███▍      | 527M/1.51G [00:40<01:20, 13.2MiB/s]jparacrawl-big-models.zip:  34%|███▍      | 527M/1.51G [00:40<01:20, 13.2MiB/s]
+#18 54.17 jparacrawl-big-models.zip:  36%|███▌      | 556M/1.51G [00:42<01:11, 14.5MiB/s]jparacrawl-big-models.zip:  36%|███▌      | 557M/1.51G [00:42<01:11, 14.5MiB/s]
+#18 56.36 jparacrawl-big-models.zip:  38%|███▊      | 586M/1.51G [00:44<01:13, 13.7MiB/s]jparacrawl-big-models.zip:  38%|███▊      | 586M/1.51G [00:44<01:13, 13.7MiB/s]
+#18 58.78 jparacrawl-big-models.zip:  40%|███▉      | 615M/1.51G [00:47<01:02, 15.7MiB/s]
+#18 60.63 jparacrawl-big-models.zip:  42%|████▏     | 645M/1.51G [00:49<00:55, 17.1MiB/s]
+#18 62.29 jparacrawl-big-models.zip:  44%|████▎     | 674M/1.51G [00:50<00:51, 17.6MiB/s]
+#18 64.00 jparacrawl-big-models.zip:  46%|████▌     | 703M/1.51G [00:52<00:43, 20.1MiB/s]jparacrawl-big-models.zip:  46%|████▌     | 703M/1.51G [00:52<00:43, 20.1MiB/s]
+#18 65.86 jparacrawl-big-models.zip:  47%|████▋     | 732M/1.51G [00:54<00:55, 15.2MiB/s]
+#18 68.03 jparacrawl-big-models.zip:  49%|████▉     | 762M/1.51G [00:56<01:32, 8.83MiB/s]jparacrawl-big-models.zip:  49%|████▉     | 762M/1.51G [00:56<01:32, 8.83MiB/s]
+#18 69.76 jparacrawl-big-models.zip:  51%|█████▏    | 791M/1.51G [00:58<00:42, 18.7MiB/s]
+#18 71.65 jparacrawl-big-models.zip:  53%|█████▎    | 820M/1.51G [01:00<00:47, 16.0MiB/s]jparacrawl-big-models.zip:  53%|█████▎    | 820M/1.51G [01:00<00:47, 16.0MiB/s]
+#18 73.75 jparacrawl-big-models.zip:  55%|█████▌    | 849M/1.51G [01:02<00:54, 13.3MiB/s]jparacrawl-big-models.zip:  55%|█████▌    | 850M/1.51G [01:02<00:54, 13.3MiB/s]
+#18 75.74 jparacrawl-big-models.zip:  57%|█████▋    | 879M/1.51G [01:04<00:43, 16.1MiB/s]jparacrawl-big-models.zip:  57%|█████▋    | 879M/1.51G [01:04<00:43, 16.1MiB/s]
+#18 77.73 jparacrawl-big-models.zip:  59%|█████▉    | 908M/1.51G [01:06<00:43, 15.4MiB/s]
+#18 79.93 jparacrawl-big-models.zip:  61%|██████    | 938M/1.51G [01:08<00:41, 15.2MiB/s]
+#18 81.90 jparacrawl-big-models.zip:  63%|██████▎   | 967M/1.51G [01:10<00:40, 14.8MiB/s]
+#18 83.80 jparacrawl-big-models.zip:  65%|██████▍   | 995M/1.51G [01:12<00:38, 15.0MiB/s]jparacrawl-big-models.zip:  65%|██████▍   | 996M/1.51G [01:12<00:38, 15.0MiB/s]
+#18 85.84 jparacrawl-big-models.zip:  66%|██████▋   | 1.00G/1.51G [01:14<00:32, 16.7MiB/s]jparacrawl-big-models.zip:  66%|██████▋   | 1.00G/1.51G [01:14<00:32, 16.7MiB/s]
+#18 87.91 jparacrawl-big-models.zip:  68%|██████▊   | 1.03G/1.51G [01:16<00:33, 15.1MiB/s]jparacrawl-big-models.zip:  68%|██████▊   | 1.03G/1.51G [01:16<00:33, 15.1MiB/s]
+#18 90.17 jparacrawl-big-models.zip:  70%|███████   | 1.06G/1.51G [01:18<00:31, 15.3MiB/s]jparacrawl-big-models.zip:  70%|███████   | 1.06G/1.51G [01:18<00:31, 15.3MiB/s]
+#18 92.26 jparacrawl-big-models.zip:  72%|███████▏  | 1.09G/1.51G [01:20<00:30, 14.9MiB/s]
+#18 94.40 jparacrawl-big-models.zip:  74%|███████▍  | 1.12G/1.51G [01:22<00:29, 14.2MiB/s]
+#18 96.28 jparacrawl-big-models.zip:  76%|███████▌  | 1.14G/1.51G [01:24<00:25, 15.3MiB/s]jparacrawl-big-models.zip:  76%|███████▌  | 1.14G/1.51G [01:24<00:25, 15.3MiB/s]
+#18 98.25 jparacrawl-big-models.zip:  78%|███████▊  | 1.17G/1.51G [01:26<00:22, 15.8MiB/s]jparacrawl-big-models.zip:  78%|███████▊  | 1.17G/1.51G [01:26<00:22, 15.8MiB/s]
+#18 100.4 jparacrawl-big-models.zip:  80%|███████▉  | 1.20G/1.51G [01:28<00:20, 16.1MiB/s]jparacrawl-big-models.zip:  80%|███████▉  | 1.20G/1.51G [01:28<00:20, 16.1MiB/s]
+#18 102.3 jparacrawl-big-models.zip:  82%|████████▏ | 1.23G/1.51G [01:30<00:20, 14.2MiB/s]
+#18 104.3 jparacrawl-big-models.zip:  84%|████████▎ | 1.26G/1.51G [01:32<00:15, 17.0MiB/s]
+#18 106.2 jparacrawl-big-models.zip:  85%|████████▌ | 1.29G/1.51G [01:34<00:15, 15.0MiB/s]
+#18 108.2 jparacrawl-big-models.zip:  87%|████████▋ | 1.32G/1.51G [01:36<00:12, 16.6MiB/s]
+#18 110.4 jparacrawl-big-models.zip:  89%|████████▉ | 1.34G/1.51G [01:38<00:10, 16.3MiB/s]
+#18 112.2 jparacrawl-big-models.zip:  91%|█████████ | 1.37G/1.51G [01:40<00:09, 14.4MiB/s]jparacrawl-big-models.zip:  91%|█████████ | 1.37G/1.51G [01:40<00:09, 14.4MiB/s]
+#18 114.2 jparacrawl-big-models.zip:  93%|█████████▎| 1.40G/1.51G [01:42<00:06, 16.5MiB/s]jparacrawl-big-models.zip:  93%|█████████▎| 1.40G/1.51G [01:42<00:06, 16.5MiB/s]
+#18 116.1 jparacrawl-big-models.zip:  95%|█████████▍| 1.43G/1.51G [01:44<00:04, 16.9MiB/s]
+#18 118.1 jparacrawl-big-models.zip:  97%|█████████▋| 1.46G/1.51G [01:46<00:03, 15.4MiB/s]
+#18 120.4 jparacrawl-big-models.zip:  99%|█████████▊| 1.49G/1.51G [01:48<00:01, 14.2MiB/s]jparacrawl-big-models.zip:  99%|█████████▊| 1.49G/1.51G [01:48<00:01, 14.2MiB/s]
+#18 121.9 jparacrawl-big-models.zip: 100%|██████████| 1.51G/1.51G [01:50<00:00, 14.7MiB/s]
+#18 121.9  -- Verifying: "/tmp/manga-image-translator/sugoitranslator/models/jparacrawl-big-models.zip"
+#18 123.4  -- Verifying: OK!
+#18 123.4  -- Extracting files
+#18 145.8  -- Downloading: "https://github.com/zyddnys/manga-image-translator/releases/download/beta-0.3/sugoi-models.zip"
+#18 147.2 sugoi-models.zip:   1%|▏         | 9.17M/622M [00:00<00:47, 13.5MiB/s]sugoi-models.zip:   2%|▏         | 9.77M/622M [00:00<00:47, 13.5MiB/s]
+#18 149.3 sugoi-models.zip:   6%|▌         | 38.6M/622M [00:02<00:42, 14.3MiB/s]sugoi-models.zip:   6%|▋         | 39.1M/622M [00:02<00:42, 14.3MiB/s]
+#18 151.6 sugoi-models.zip:  11%|█         | 68.4M/622M [00:05<00:42, 13.5MiB/s]
+#18 153.7 sugoi-models.zip:  16%|█▌        | 97.4M/622M [00:07<00:34, 15.9MiB/s]sugoi-models.zip:  16%|█▌        | 97.7M/622M [00:07<00:34, 15.9MiB/s]
+#18 155.7 sugoi-models.zip:  20%|██        | 126M/622M [00:09<00:35, 14.8MiB/s]sugoi-models.zip:  20%|██        | 127M/622M [00:09<00:35, 14.8MiB/s]
+#18 157.8 sugoi-models.zip:  25%|██▌       | 156M/622M [00:11<00:33, 14.4MiB/s]sugoi-models.zip:  25%|██▌       | 156M/622M [00:11<00:33, 14.4MiB/s]
+#18 160.0 sugoi-models.zip:  30%|██▉       | 186M/622M [00:13<00:31, 14.5MiB/s]
+#18 162.2 sugoi-models.zip:  35%|███▍      | 215M/622M [00:15<00:24, 17.1MiB/s]
+#18 164.3 sugoi-models.zip:  39%|███▉      | 244M/622M [00:17<00:26, 14.9MiB/s]sugoi-models.zip:  39%|███▉      | 244M/622M [00:17<00:26, 14.9MiB/s]
+#18 166.3 sugoi-models.zip:  44%|████▍     | 273M/622M [00:19<00:23, 15.2MiB/s]
+#18 168.4 sugoi-models.zip:  49%|████▊     | 303M/622M [00:21<00:23, 14.5MiB/s]
+#18 170.2 sugoi-models.zip:  53%|█████▎    | 331M/622M [00:23<00:20, 14.7MiB/s]sugoi-models.zip:  53%|█████▎    | 332M/622M [00:23<00:20, 14.7MiB/s]
+#18 172.6 sugoi-models.zip:  58%|█████▊    | 361M/622M [00:26<00:18, 14.5MiB/s]sugoi-models.zip:  58%|█████▊    | 361M/622M [00:26<00:18, 14.5MiB/s]
+#18 174.8 sugoi-models.zip:  63%|██████▎   | 390M/622M [00:28<00:16, 14.9MiB/s]sugoi-models.zip:  63%|██████▎   | 391M/622M [00:28<00:16, 14.9MiB/s]
+#18 176.9 sugoi-models.zip:  68%|██████▊   | 420M/622M [00:30<00:11, 18.0MiB/s]sugoi-models.zip:  68%|██████▊   | 420M/622M [00:30<00:11, 18.0MiB/s]
+#18 178.9 sugoi-models.zip:  72%|███████▏  | 449M/622M [00:32<00:11, 15.1MiB/s]sugoi-models.zip:  72%|███████▏  | 449M/622M [00:32<00:11, 15.1MiB/s]
+#18 181.2 sugoi-models.zip:  77%|███████▋  | 478M/622M [00:34<00:10, 14.1MiB/s]sugoi-models.zip:  77%|███████▋  | 479M/622M [00:34<00:10, 14.1MiB/s]
+#18 183.5 sugoi-models.zip:  82%|████████▏ | 508M/622M [00:37<00:07, 15.4MiB/s]sugoi-models.zip:  82%|████████▏ | 508M/622M [00:37<00:07, 15.4MiB/s]
+#18 185.5 sugoi-models.zip:  86%|████████▋ | 537M/622M [00:39<00:05, 15.6MiB/s]sugoi-models.zip:  86%|████████▋ | 537M/622M [00:39<00:05, 15.6MiB/s]
+#18 187.4 sugoi-models.zip:  91%|█████████ | 566M/622M [00:40<00:03, 15.7MiB/s]sugoi-models.zip:  91%|█████████ | 566M/622M [00:41<00:03, 15.7MiB/s]
+#18 189.4 sugoi-models.zip:  96%|█████████▌| 595M/622M [00:42<00:01, 16.0MiB/s]sugoi-models.zip:  96%|█████████▌| 596M/622M [00:42<00:01, 16.0MiB/s]
+#18 191.1 sugoi-models.zip: 100%|██████████| 622M/622M [00:44<00:00, 14.6MiB/s]
+#18 191.1  -- Verifying: "/tmp/manga-image-translator/sugoitranslator/models-sugoi/sugoi-models.zip"
+#18 191.6  -- Verifying: OK!
+#18 191.6  -- Extracting files
+#18 203.3 wrote /app/bd/models-expected.json (20 files)
+#18 203.3 models OK: 20 files
+#18 210.2 models OK: 20 files
+#18 DONE 216.5s

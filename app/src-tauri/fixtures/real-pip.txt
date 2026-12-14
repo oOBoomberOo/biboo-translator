@@ -1,0 +1,584 @@
+#13 [deps 6/6] RUN python -m venv --system-site-packages "/opt/venv"     && /usr/bin/python -m pip freeze         | grep -iE '^(torch|torchvision|torchaudio|triton|nvidia-[a-z0-9-]+)==' > /app/bd/base-constraints.txt     && cat /app/bd/base-constraints.txt     && grep -qx "torch==2.14.1+cu130" /app/bd/base-constraints.txt     && PYDENSECRF="pydensecrf @ git+https://github.com/zyddnys/pydensecrf.git"     && grep -qxF "${PYDENSECRF}@fix/python313-cython3" /app/requirements.txt     && sed "s|^${PYDENSECRF}@fix/python313-cython3\$|${PYDENSECRF}@3ca3d8f0cbd9701f4a765f97fbad43f9b2fe80a6|"         /app/requirements.txt > /app/bd/requirements-pinned.txt     && grep -qxF "${PYDENSECRF}@3ca3d8f0cbd9701f4a765f97fbad43f9b2fe80a6" /app/bd/requirements-pinned.txt     && test "$(grep -c 'git+' /app/bd/requirements-pinned.txt)" = 1     && pip install --no-cache-dir -c /app/bd/base-constraints.txt -c /app/bd/constraints.txt         -r /app/bd/requirements-pinned.txt spin==0.19     && pip check     && python /app/bd/check_runtime.py --torch-version "2.14.1+cu130"         --frozen /app/bd/constraints.txt /app/bd/base-constraints.txt         --pydensecrf-commit "3ca3d8f0cbd9701f4a765f97fbad43f9b2fe80a6"     && apt-get remove --yes g++     && apt-get autoremove --yes     && rm -rf /var/lib/apt/lists/* /var/cache/apt /root/.cache
+#13 3.571 nvidia-cublas==13.1.1.3
+#13 3.571 nvidia-cuda-cupti==13.0.85
+#13 3.571 nvidia-cuda-nvrtc==13.0.88
+#13 3.571 nvidia-cuda-runtime==13.0.96
+#13 3.571 nvidia-cudnn-cu13==9.24.0.43
+#13 3.571 nvidia-cufft==12.0.0.61
+#13 3.571 nvidia-cufile==1.15.1.6
+#13 3.571 nvidia-curand==10.4.0.35
+#13 3.571 nvidia-cusolver==12.0.4.66
+#13 3.571 nvidia-cusparse==12.6.3.3
+#13 3.571 nvidia-cusparselt-cu13==0.8.1
+#13 3.571 nvidia-nccl-cu13==2.30.7
+#13 3.571 nvidia-nvjitlink==13.3.33
+#13 3.571 nvidia-nvshmem-cu13==3.4.5
+#13 3.571 nvidia-nvtx==13.0.85
+#13 3.571 torch==2.14.1+cu130
+#13 3.571 torchaudio==2.11.0+cu130
+#13 3.571 torchvision==0.29.1+cu130
+#13 3.571 triton==3.8.0
+#13 3.900 Looking in indexes: https://pypi.org/simple, https://frederik-uni.github.io/manga-image-translator-rust/python/wheels/simple/
+#13 3.907 Collecting pydensecrf@ git+https://github.com/zyddnys/pydensecrf.git@3ca3d8f0cbd9701f4a765f97fbad43f9b2fe80a6 (from -r /app/bd/requirements-pinned.txt (line 52))
+#13 3.907   Cloning https://github.com/zyddnys/pydensecrf.git (to revision 3ca3d8f0cbd9701f4a765f97fbad43f9b2fe80a6) to /tmp/pip-install-u826gg8_/pydensecrf_ac880e73296e4abab8818293e0716334
+#13 3.909   Running command git clone --filter=blob:none --quiet https://github.com/zyddnys/pydensecrf.git /tmp/pip-install-u826gg8_/pydensecrf_ac880e73296e4abab8818293e0716334
+#13 6.152   Running command git rev-parse -q --verify 'sha^3ca3d8f0cbd9701f4a765f97fbad43f9b2fe80a6'
+#13 6.154   Running command git fetch -q https://github.com/zyddnys/pydensecrf.git 3ca3d8f0cbd9701f4a765f97fbad43f9b2fe80a6
+#13 6.746   Running command git checkout -q 3ca3d8f0cbd9701f4a765f97fbad43f9b2fe80a6
+#13 7.526   Resolved https://github.com/zyddnys/pydensecrf.git to commit 3ca3d8f0cbd9701f4a765f97fbad43f9b2fe80a6
+#13 7.529   Installing build dependencies: started
+#13 13.51   Installing build dependencies: finished with status 'done'
+#13 13.52   Getting requirements to build wheel: started
+#13 14.93   Getting requirements to build wheel: finished with status 'done'
+#13 14.94   Preparing metadata (pyproject.toml): started
+#13 15.30   Preparing metadata (pyproject.toml): finished with status 'done'
+#13 15.49 Collecting spin==0.19
+#13 15.61   Downloading spin-0.19-py3-none-any.whl.metadata (10 kB)
+#13 15.62 Requirement already satisfied: networkx==3.7 in /usr/local/lib/python3.12/dist-packages (from -r /app/bd/requirements-pinned.txt (line 1)) (3.7)
+#13 15.63 Requirement already satisfied: torch==2.14.1 in /usr/local/lib/python3.12/dist-packages (from -r /app/bd/requirements-pinned.txt (line 2)) (2.14.1+cu130)
+#13 15.70 Collecting groq==1.7.0 (from -r /app/bd/requirements-pinned.txt (line 3))
+#13 15.73   Downloading groq-1.7.0-py3-none-any.whl.metadata (16 kB)
+#13 15.74 Requirement already satisfied: torchvision==0.29.1 in /usr/local/lib/python3.12/dist-packages (from -r /app/bd/requirements-pinned.txt (line 4)) (0.29.1+cu130)
+#13 15.79 Collecting torch-summary==1.4.5 (from -r /app/bd/requirements-pinned.txt (line 5))
+#13 15.82   Downloading torch_summary-1.4.5-py3-none-any.whl.metadata (18 kB)
+#13 15.89 Collecting einops==0.8.2 (from -r /app/bd/requirements-pinned.txt (line 6))
+#13 15.92   Downloading einops-0.8.2-py3-none-any.whl.metadata (13 kB)
+#13 16.08 Collecting scikit-image==0.26.0 (from -r /app/bd/requirements-pinned.txt (line 7))
+#13 16.11   Downloading scikit_image-0.26.0-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl.metadata (15 kB)
+#13 16.22 Collecting opencv-python==5.0.0.93 (from -r /app/bd/requirements-pinned.txt (line 8))
+#13 16.25   Downloading opencv_python-5.0.0.93-cp37-abi3-manylinux_2_28_x86_64.whl.metadata (19 kB)
+#13 16.32 Collecting pyclipper==1.4.0 (from -r /app/bd/requirements-pinned.txt (line 9))
+#13 16.36   Downloading pyclipper-1.4.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (8.6 kB)
+#13 16.47 Collecting shapely==2.2.0 (from -r /app/bd/requirements-pinned.txt (line 10))
+#13 16.50   Downloading shapely-2.2.0-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl.metadata (6.7 kB)
+#13 16.50 Requirement already satisfied: requests==2.34.2 in /usr/local/lib/python3.12/dist-packages (from -r /app/bd/requirements-pinned.txt (line 11)) (2.34.2)
+#13 16.77 Collecting cryptography==50.0.2 (from -r /app/bd/requirements-pinned.txt (line 12))
+#13 16.80   Downloading cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl.metadata (4.4 kB)
+#13 16.86 Collecting freetype-py==2.5.1 (from -r /app/bd/requirements-pinned.txt (line 13))
+#13 16.89   Downloading freetype_py-2.5.1-py3-none-manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_12_x86_64.manylinux2010_x86_64.whl.metadata (6.3 kB)
+#13 17.41 Collecting aiohttp==3.14.5 (from -r /app/bd/requirements-pinned.txt (line 14))
+#13 17.44   Downloading aiohttp-3.14.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (8.3 kB)
+#13 17.54 Collecting tqdm==4.70.1 (from -r /app/bd/requirements-pinned.txt (line 15))
+#13 17.57   Downloading tqdm-4.70.1-py3-none-any.whl.metadata (57 kB)
+#13 17.60      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 57.4/57.4 kB 1.7 MB/s eta 0:00:00
+#13 17.66 Collecting deepl==1.32.0 (from -r /app/bd/requirements-pinned.txt (line 16))
+#13 17.69   Downloading deepl-1.32.0-py3-none-any.whl.metadata (48 kB)
+#13 17.70      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 48.5/48.5 kB 6.0 MB/s eta 0:00:00
+#13 17.76 Collecting ImageHash==4.3.2 (from -r /app/bd/requirements-pinned.txt (line 17))
+#13 17.79   Downloading ImageHash-4.3.2-py2.py3-none-any.whl.metadata (8.4 kB)
+#13 17.86 Collecting kornia==0.8.3 (from -r /app/bd/requirements-pinned.txt (line 18))
+#13 17.89   Downloading kornia-0.8.3-py3-none-any.whl.metadata (22 kB)
+#13 17.95 Collecting backports.cached-property==1.0.2 (from -r /app/bd/requirements-pinned.txt (line 19))
+#13 17.98   Downloading backports.cached_property-1.0.2-py3-none-any.whl.metadata (3.8 kB)
+#13 18.08 Collecting huggingface_hub==2.2.0 (from -r /app/bd/requirements-pinned.txt (line 20))
+#13 18.11   Downloading huggingface_hub-2.2.0-py3-none-any.whl.metadata (16 kB)
+#13 18.21 Collecting transformers==5.19.0 (from -r /app/bd/requirements-pinned.txt (line 21))
+#13 18.25   Downloading transformers-5.19.0-py3-none-any.whl.metadata (32 kB)
+#13 18.31 Collecting py3langid==0.4.0 (from -r /app/bd/requirements-pinned.txt (line 22))
+#13 18.34   Downloading py3langid-0.4.0-py3-none-any.whl.metadata (7.1 kB)
+#13 18.42 Collecting sentencepiece==0.2.2 (from -r /app/bd/requirements-pinned.txt (line 23))
+#13 18.46   Downloading sentencepiece-0.2.2-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (33 kB)
+#13 18.53 Collecting editdistance==0.8.1 (from -r /app/bd/requirements-pinned.txt (line 24))
+#13 18.56   Downloading editdistance-0.8.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (3.9 kB)
+#13 18.84 Collecting numpy==2.5.4 (from -r /app/bd/requirements-pinned.txt (line 25))
+#13 18.87   Downloading numpy-2.5.4-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB)
+#13 18.92 Collecting tensorboardX==2.6.5 (from -r /app/bd/requirements-pinned.txt (line 26))
+#13 18.95   Downloading tensorboardx-2.6.5-py3-none-any.whl.metadata (6.6 kB)
+#13 19.09 Collecting websockets==16.1.1 (from -r /app/bd/requirements-pinned.txt (line 27))
+#13 19.12   Downloading websockets-16.1.1-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (6.8 kB)
+#13 19.31 Collecting protobuf==7.36.2 (from -r /app/bd/requirements-pinned.txt (line 28))
+#13 19.35   Downloading protobuf-7.36.2-cp310-abi3-manylinux2014_x86_64.whl.metadata (595 bytes)
+#13 19.49 Collecting ctranslate2==4.8.2 (from -r /app/bd/requirements-pinned.txt (line 29))
+#13 19.52   Downloading ctranslate2-4.8.2-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (11 kB)
+#13 19.58 Collecting colorama==0.4.6 (from -r /app/bd/requirements-pinned.txt (line 30))
+#13 19.61   Downloading colorama-0.4.6-py2.py3-none-any.whl.metadata (17 kB)
+#13 19.75 Collecting openai==3.28.0 (from -r /app/bd/requirements-pinned.txt (line 31))
+#13 19.78   Downloading openai-3.28.0-py3-none-any.whl.metadata (44 kB)
+#13 19.78      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 44.3/44.3 kB 9.2 MB/s eta 0:00:00
+#13 19.87 Collecting tiktoken==0.14.0 (from -r /app/bd/requirements-pinned.txt (line 32))
+#13 19.90   Downloading tiktoken-0.14.0-cp312-cp312-manylinux_2_28_x86_64.whl.metadata (6.7 kB)
+#13 19.96 Collecting httpx==0.28.1 (from -r /app/bd/requirements-pinned.txt (line 33))
+#13 19.99   Downloading httpx-0.28.1-py3-none-any.whl.metadata (7.1 kB)
+#13 20.10 Collecting open_clip_torch==3.3.0 (from -r /app/bd/requirements-pinned.txt (line 34))
+#13 20.14   Downloading open_clip_torch-3.3.0-py3-none-any.whl.metadata (32 kB)
+#13 20.28 Collecting safetensors==0.8.0 (from -r /app/bd/requirements-pinned.txt (line 35))
+#13 20.31   Downloading safetensors-0.8.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (4.2 kB)
+#13 20.47 Collecting pandas==3.0.6 (from -r /app/bd/requirements-pinned.txt (line 36))
+#13 20.50   Downloading pandas-3.0.6-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl.metadata (79 kB)
+#13 20.51      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 79.5/79.5 kB 19.0 MB/s eta 0:00:00
+#13 20.61 Collecting onnxruntime==1.31.0 (from -r /app/bd/requirements-pinned.txt (line 37))
+#13 20.65   Downloading onnxruntime-1.31.0-cp312-cp312-manylinux_2_28_x86_64.whl.metadata (5.7 kB)
+#13 20.71 Collecting timm==1.0.30 (from -r /app/bd/requirements-pinned.txt (line 38))
+#13 20.75   Downloading timm-1.0.30-py3-none-any.whl.metadata (33 kB)
+#13 20.84 Collecting omegaconf==2.4.0 (from -r /app/bd/requirements-pinned.txt (line 39))
+#13 20.87   Downloading omegaconf-2.4.0-py3-none-any.whl.metadata (4.9 kB)
+#13 20.93 Collecting python-dotenv==1.2.4 (from -r /app/bd/requirements-pinned.txt (line 40))
+#13 20.96   Downloading python_dotenv-1.2.4-py3-none-any.whl.metadata (29 kB)
+#13 21.03 Collecting nest-asyncio==1.6.0 (from -r /app/bd/requirements-pinned.txt (line 41))
+#13 21.06   Downloading nest_asyncio-1.6.0-py3-none-any.whl.metadata (2.8 kB)
+#13 21.13 Collecting marshmallow==4.3.1 (from -r /app/bd/requirements-pinned.txt (line 42))
+#13 21.17   Downloading marshmallow-4.3.1-py3-none-any.whl.metadata (6.8 kB)
+#13 21.48 Collecting cython==3.3.0 (from -r /app/bd/requirements-pinned.txt (line 43))
+#13 21.51   Downloading cython-3.3.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (28 kB)
+#13 21.57 Collecting aioshutil==1.6 (from -r /app/bd/requirements-pinned.txt (line 44))
+#13 21.60   Downloading aioshutil-1.6-py3-none-any.whl.metadata (2.9 kB)
+#13 21.66 Collecting aiofiles==25.1.0 (from -r /app/bd/requirements-pinned.txt (line 45))
+#13 21.69   Downloading aiofiles-25.1.0-py3-none-any.whl.metadata (6.3 kB)
+#13 21.74 Collecting khatt==0.4.0 (from -r /app/bd/requirements-pinned.txt (line 46))
+#13 21.78   Downloading khatt-0.4.0-py3-none-any.whl.metadata (18 kB)
+#13 21.83 Collecting pyhyphen==4.0.4 (from -r /app/bd/requirements-pinned.txt (line 47))
+#13 21.87   Downloading PyHyphen-4.0.4.tar.gz (40 kB)
+#13 21.88      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 40.5/40.5 kB 4.3 MB/s eta 0:00:00
+#13 21.89   Preparing metadata (setup.py): started
+#13 22.11   Preparing metadata (setup.py): finished with status 'done'
+#13 22.16 Collecting langcodes==3.5.1 (from langcodes[data]==3.5.1->-r /app/bd/requirements-pinned.txt (line 48))
+#13 22.19   Downloading langcodes-3.5.1-py3-none-any.whl.metadata (30 kB)
+#13 22.26 Collecting manga-ocr==0.1.16 (from -r /app/bd/requirements-pinned.txt (line 49))
+#13 22.29   Downloading manga_ocr-0.1.16-py3-none-any.whl.metadata (20 kB)
+#13 22.35 Collecting langdetect==1.0.9 (from -r /app/bd/requirements-pinned.txt (line 50))
+#13 22.38   Downloading langdetect-1.0.9.tar.gz (981 kB)
+#13 22.47      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 981.5/981.5 kB 10.5 MB/s eta 0:00:00
+#13 22.50   Preparing metadata (setup.py): started
+#13 22.72   Preparing metadata (setup.py): finished with status 'done'
+#13 22.78 Collecting accelerate==1.15.0 (from -r /app/bd/requirements-pinned.txt (line 53))
+#13 22.81   Downloading accelerate-1.15.0-py3-none-any.whl.metadata (19 kB)
+#13 22.88 Collecting bitsandbytes==0.50.2 (from -r /app/bd/requirements-pinned.txt (line 54))
+#13 22.91   Downloading bitsandbytes-0.50.2-py3-none-manylinux_2_24_x86_64.whl.metadata (10 kB)
+#13 22.98 Collecting uvicorn==0.54.0 (from -r /app/bd/requirements-pinned.txt (line 55))
+#13 23.01   Downloading uvicorn-0.54.0-py3-none-any.whl.metadata (6.6 kB)
+#13 23.12 Collecting fastapi==0.143.0 (from -r /app/bd/requirements-pinned.txt (line 56))
+#13 23.15   Downloading fastapi-0.143.0-py3-none-any.whl.metadata (26 kB)
+#13 23.31 Collecting pydantic==2.14.0 (from -r /app/bd/requirements-pinned.txt (line 57))
+#13 23.35   Downloading pydantic-2.14.0-py3-none-any.whl.metadata (131 kB)
+#13 23.37      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 131.6/131.6 kB 7.8 MB/s eta 0:00:00
+#13 23.43 Collecting python-multipart==0.0.32 (from -r /app/bd/requirements-pinned.txt (line 58))
+#13 23.46   Downloading python_multipart-0.0.32-py3-none-any.whl.metadata (2.1 kB)
+#13 23.55 Collecting google-genai==2.29.0 (from -r /app/bd/requirements-pinned.txt (line 59))
+#13 23.58   Downloading google_genai-2.29.0-py3-none-any.whl.metadata (57 kB)
+#13 23.59      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 57.3/57.3 kB 18.9 MB/s eta 0:00:00
+#13 23.68 Collecting rich==15.0.0 (from -r /app/bd/requirements-pinned.txt (line 60))
+#13 23.71   Downloading rich-15.0.0-py3-none-any.whl.metadata (18 kB)
+#13 24.24 Collecting regex==2026.9.29 (from -r /app/bd/requirements-pinned.txt (line 61))
+#13 24.27   Downloading regex-2026.9.29-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (40 kB)
+#13 24.27      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 40.6/40.6 kB 432.7 MB/s eta 0:00:00
+#13 24.75 Collecting rusty-manga-image-translator==0.12.1 (from -r /app/bd/requirements-pinned.txt (line 63))
+#13 24.78   Downloading rusty_manga_image_translator-0.12.1-cp39-abi3-manylinux_2_35_x86_64.whl.metadata (1.7 kB)
+#13 24.89 Collecting python-bidi==0.6.11 (from -r /app/bd/requirements-pinned.txt (line 64))
+#13 24.92   Downloading python_bidi-0.6.11-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (5.3 kB)
+#13 25.00 Collecting click!=8.3.0,<8.6,>=8 (from spin==0.19)
+#13 25.03   Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+#13 25.04 Requirement already satisfied: importlib_metadata>=7 in /usr/local/lib/python3.12/dist-packages (from spin==0.19) (9.0.1)
+#13 25.07 Requirement already satisfied: filelock in /usr/local/lib/python3.12/dist-packages (from torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (4.0.7)
+#13 25.07 Requirement already satisfied: typing-extensions>=4.10.0 in /usr/local/lib/python3.12/dist-packages (from torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (4.16.0)
+#13 25.08 Requirement already satisfied: setuptools>=77.0.3 in /usr/local/lib/python3.12/dist-packages (from torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (81.0.0)
+#13 25.08 Requirement already satisfied: sympy>=1.13.3 in /usr/local/lib/python3.12/dist-packages (from torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (1.14.0)
+#13 25.08 Requirement already satisfied: jinja2 in /usr/local/lib/python3.12/dist-packages (from torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (3.1.6)
+#13 25.08 Requirement already satisfied: fsspec>=0.8.5 in /usr/local/lib/python3.12/dist-packages (from torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (2026.9.0)
+#13 25.08 Requirement already satisfied: cuda-toolkit==13.0.3 in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (13.0.3.0)
+#13 25.08 Requirement already satisfied: cuda-bindings<14,>=13.0.3 in /usr/local/lib/python3.12/dist-packages (from torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (13.3.1)
+#13 25.08 Requirement already satisfied: nvidia-cudnn-cu13==9.24.0.43 in /usr/local/lib/python3.12/dist-packages (from torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (9.24.0.43)
+#13 25.09 Requirement already satisfied: nvidia-cusparselt-cu13==0.8.1 in /usr/local/lib/python3.12/dist-packages (from torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (0.8.1)
+#13 25.09 Requirement already satisfied: nvidia-nccl-cu13==2.30.7 in /usr/local/lib/python3.12/dist-packages (from torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (2.30.7)
+#13 25.09 Requirement already satisfied: nvidia-nvshmem-cu13==3.4.5 in /usr/local/lib/python3.12/dist-packages (from torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (3.4.5)
+#13 25.09 Requirement already satisfied: triton~=3.8.0 in /usr/local/lib/python3.12/dist-packages (from torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (3.8.0)
+#13 25.15 Collecting anyio<5,>=3.5.0 (from groq==1.7.0->-r /app/bd/requirements-pinned.txt (line 3))
+#13 25.18   Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+#13 25.24 Collecting distro<2,>=1.7.0 (from groq==1.7.0->-r /app/bd/requirements-pinned.txt (line 3))
+#13 25.27   Downloading distro-1.9.0-py3-none-any.whl.metadata (6.8 kB)
+#13 25.34 Collecting sniffio (from groq==1.7.0->-r /app/bd/requirements-pinned.txt (line 3))
+#13 25.37   Downloading sniffio-1.3.1-py3-none-any.whl.metadata (3.9 kB)
+#13 25.38 Requirement already satisfied: pillow!=8.3.*,>=5.3.0 in /usr/local/lib/python3.12/dist-packages (from torchvision==0.29.1->-r /app/bd/requirements-pinned.txt (line 4)) (12.3.0)
+#13 25.55 Collecting scipy>=1.11.4 (from scikit-image==0.26.0->-r /app/bd/requirements-pinned.txt (line 7))
+#13 25.58   Downloading scipy-1.18.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (62 kB)
+#13 25.59      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 62.4/62.4 kB 26.6 MB/s eta 0:00:00
+#13 25.66 Collecting imageio!=2.35.0,>=2.33 (from scikit-image==0.26.0->-r /app/bd/requirements-pinned.txt (line 7))
+#13 25.69   Downloading imageio-2.38.2-py3-none-any.whl.metadata (9.7 kB)
+#13 25.77 Collecting tifffile>=2022.8.12 (from scikit-image==0.26.0->-r /app/bd/requirements-pinned.txt (line 7))
+#13 25.80   Downloading tifffile-2026.12.12-py3-none-any.whl.metadata (33 kB)
+#13 25.81 Requirement already satisfied: packaging>=21 in /usr/local/lib/python3.12/dist-packages (from scikit-image==0.26.0->-r /app/bd/requirements-pinned.txt (line 7)) (26.3)
+#13 25.87 Collecting lazy-loader>=0.4 (from scikit-image==0.26.0->-r /app/bd/requirements-pinned.txt (line 7))
+#13 25.91   Downloading lazy_loader-0.6-py3-none-any.whl.metadata (6.0 kB)
+#13 25.95 Requirement already satisfied: charset_normalizer<4,>=2 in /usr/local/lib/python3.12/dist-packages (from requests==2.34.2->-r /app/bd/requirements-pinned.txt (line 11)) (3.5.2)
+#13 25.95 Requirement already satisfied: idna<4,>=2.5 in /usr/local/lib/python3.12/dist-packages (from requests==2.34.2->-r /app/bd/requirements-pinned.txt (line 11)) (3.20)
+#13 25.95 Requirement already satisfied: urllib3<3,>=1.26 in /usr/local/lib/python3.12/dist-packages (from requests==2.34.2->-r /app/bd/requirements-pinned.txt (line 11)) (2.8.0)
+#13 25.96 Requirement already satisfied: certifi>=2023.5.7 in /usr/local/lib/python3.12/dist-packages (from requests==2.34.2->-r /app/bd/requirements-pinned.txt (line 11)) (2026.7.22)
+#13 26.09 Collecting cffi>=2.0.0 (from cryptography==50.0.2->-r /app/bd/requirements-pinned.txt (line 12))
+#13 26.12   Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.5 kB)
+#13 26.20 Collecting aiohappyeyeballs>=2.5.0 (from aiohttp==3.14.5->-r /app/bd/requirements-pinned.txt (line 14))
+#13 26.23   Downloading aiohappyeyeballs-2.7.1-py3-none-any.whl.metadata (5.9 kB)
+#13 26.28 Collecting aiosignal>=1.4.0 (from aiohttp==3.14.5->-r /app/bd/requirements-pinned.txt (line 14))
+#13 26.31   Downloading aiosignal-1.4.0-py3-none-any.whl.metadata (3.7 kB)
+#13 26.36 Collecting attrs>=17.3.0 (from aiohttp==3.14.5->-r /app/bd/requirements-pinned.txt (line 14))
+#13 26.39   Downloading attrs-26.1.0-py3-none-any.whl.metadata (8.8 kB)
+#13 26.49 Collecting frozenlist>=1.1.1 (from aiohttp==3.14.5->-r /app/bd/requirements-pinned.txt (line 14))
+#13 26.52   Downloading frozenlist-1.8.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (20 kB)
+#13 26.88 Collecting multidict<8.0,>=4.5 (from aiohttp==3.14.5->-r /app/bd/requirements-pinned.txt (line 14))
+#13 26.91   Downloading multidict-7.2.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (6.1 kB)
+#13 27.03 Collecting propcache>=0.2.0 (from aiohttp==3.14.5->-r /app/bd/requirements-pinned.txt (line 14))
+#13 27.06   Downloading propcache-0.5.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (25 kB)
+#13 27.34 Collecting yarl<2.0,>=1.25.1 (from aiohttp==3.14.5->-r /app/bd/requirements-pinned.txt (line 14))
+#13 27.38   Downloading yarl-1.25.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (111 kB)
+#13 27.39      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 111.6/111.6 kB 9.6 MB/s eta 0:00:00
+#13 27.49 Collecting PyWavelets (from ImageHash==4.3.2->-r /app/bd/requirements-pinned.txt (line 17))
+#13 27.52   Downloading pywavelets-1.10.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (7.6 kB)
+#13 27.61 Collecting kornia-rs>=0.1.9 (from kornia==0.8.3->-r /app/bd/requirements-pinned.txt (line 18))
+#13 27.64   Downloading kornia_rs-0.2.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (19 kB)
+#13 27.79 Collecting hf-xet<2.0.0,>=1.6.0 (from huggingface_hub==2.2.0->-r /app/bd/requirements-pinned.txt (line 20))
+#13 27.83   Downloading hf_xet-1.8.2-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (4.9 kB)
+#13 27.88 Collecting httpx2<3,>=2.0.0 (from huggingface_hub==2.2.0->-r /app/bd/requirements-pinned.txt (line 20))
+#13 27.91   Downloading httpx2-2.18.1-py3-none-any.whl.metadata (9.7 kB)
+#13 27.91 Requirement already satisfied: pyyaml>=5.1 in /usr/local/lib/python3.12/dist-packages (from huggingface_hub==2.2.0->-r /app/bd/requirements-pinned.txt (line 20)) (6.0.3)
+#13 28.19 Collecting tokenizers<0.24.0,>=0.23.1 (from transformers==5.19.0->-r /app/bd/requirements-pinned.txt (line 21))
+#13 28.22   Downloading tokenizers-0.23.3-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (9.8 kB)
+#13 28.28 Collecting typer (from transformers==5.19.0->-r /app/bd/requirements-pinned.txt (line 21))
+#13 28.32   Downloading typer-0.29.3-py3-none-any.whl.metadata (16 kB)
+#13 28.51 Collecting jiter<1,>=0.16.0 (from openai==3.28.0->-r /app/bd/requirements-pinned.txt (line 31))
+#13 28.54   Downloading jiter-0.19.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (5.2 kB)
+#13 28.63 Collecting httpcore==1.* (from httpx==0.28.1->-r /app/bd/requirements-pinned.txt (line 33))
+#13 28.66   Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+#13 28.73 Collecting ftfy (from open_clip_torch==3.3.0->-r /app/bd/requirements-pinned.txt (line 34))
+#13 28.76   Downloading ftfy-6.3.1-py3-none-any.whl.metadata (7.3 kB)
+#13 28.86 Collecting python-dateutil>=2.8.2 (from pandas==3.0.6->-r /app/bd/requirements-pinned.txt (line 36))
+#13 28.90   Downloading python_dateutil-4.0.0-py3-none-any.whl.metadata (7.3 kB)
+#13 28.95 Collecting flatbuffers (from onnxruntime==1.31.0->-r /app/bd/requirements-pinned.txt (line 37))
+#13 28.98   Downloading flatbuffers-26.12.11-py3-none-any.whl.metadata (937 bytes)
+#13 29.34 Collecting uharfbuzz>=0.55.0 (from khatt==0.4.0->-r /app/bd/requirements-pinned.txt (line 46))
+#13 29.38   Downloading uharfbuzz-0.57.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (3.6 kB)
+#13 29.39 Requirement already satisfied: wheel>=0.40.0 in /usr/local/lib/python3.12/dist-packages (from pyhyphen==4.0.4->-r /app/bd/requirements-pinned.txt (line 47)) (0.48.0)
+#13 29.44 Collecting appdirs>=1.4.0 (from pyhyphen==4.0.4->-r /app/bd/requirements-pinned.txt (line 47))
+#13 29.47   Downloading appdirs-1.4.4-py2.py3-none-any.whl.metadata (9.0 kB)
+#13 29.55 Collecting fire (from manga-ocr==0.1.16->-r /app/bd/requirements-pinned.txt (line 49))
+#13 29.58   Downloading fire-0.7.1-py3-none-any.whl.metadata (5.8 kB)
+#13 29.72 Collecting fugashi (from manga-ocr==0.1.16->-r /app/bd/requirements-pinned.txt (line 49))
+#13 29.76   Downloading fugashi-1.5.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (7.3 kB)
+#13 30.05 Collecting jaconv (from manga-ocr==0.1.16->-r /app/bd/requirements-pinned.txt (line 49))
+#13 30.08   Downloading jaconv-0.5.0-py3-none-any.whl.metadata (8.9 kB)
+#13 30.14 Collecting loguru (from manga-ocr==0.1.16->-r /app/bd/requirements-pinned.txt (line 49))
+#13 30.17   Downloading loguru-0.8.0-py3-none-any.whl.metadata (23 kB)
+#13 30.22 Collecting pyperclip (from manga-ocr==0.1.16->-r /app/bd/requirements-pinned.txt (line 49))
+#13 30.25   Downloading pyperclip-1.11.0-py3-none-any.whl.metadata (2.4 kB)
+#13 30.31 Collecting unidic_lite (from manga-ocr==0.1.16->-r /app/bd/requirements-pinned.txt (line 49))
+#13 30.39   Downloading unidic-lite-1.0.8.tar.gz (47.4 MB)
+#13 33.93      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 47.4/47.4 MB 13.2 MB/s eta 0:00:00
+#13 35.21   Preparing metadata (setup.py): started
+#13 35.43   Preparing metadata (setup.py): finished with status 'done'
+#13 35.44 Requirement already satisfied: six in /usr/local/lib/python3.12/dist-packages (from langdetect==1.0.9->-r /app/bd/requirements-pinned.txt (line 50)) (1.17.0)
+#13 35.47 Requirement already satisfied: psutil in /usr/local/lib/python3.12/dist-packages (from accelerate==1.15.0->-r /app/bd/requirements-pinned.txt (line 53)) (7.2.2)
+#13 35.56 Collecting h11>=0.8 (from uvicorn==0.54.0->-r /app/bd/requirements-pinned.txt (line 55))
+#13 35.59   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+#13 35.72 Collecting starlette>=0.46.0 (from fastapi==0.143.0->-r /app/bd/requirements-pinned.txt (line 56))
+#13 35.75   Downloading starlette-1.10.0-py3-none-any.whl.metadata (6.6 kB)
+#13 36.24 Collecting typing-inspection>=0.4.2 (from fastapi==0.143.0->-r /app/bd/requirements-pinned.txt (line 56))
+#13 36.27   Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+#13 36.75 Collecting annotated-doc>=0.0.2 (from fastapi==0.143.0->-r /app/bd/requirements-pinned.txt (line 56))
+#13 36.78   Downloading annotated_doc-0.0.7-py3-none-any.whl.metadata (6.4 kB)
+#13 37.24 Collecting opentelemetry-api>=1.44.0 (from fastapi==0.143.0->-r /app/bd/requirements-pinned.txt (line 56))
+#13 37.27   Downloading opentelemetry_api-1.46.1-py3-none-any.whl.metadata (1.5 kB)
+#13 37.74 Collecting annotated-types>=0.6.0 (from pydantic==2.14.0->-r /app/bd/requirements-pinned.txt (line 57))
+#13 37.78   Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+#13 39.30 Collecting pydantic-core==2.50.0 (from pydantic==2.14.0->-r /app/bd/requirements-pinned.txt (line 57))
+#13 39.33   Downloading pydantic_core-2.50.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (6.5 kB)
+#13 39.89 Collecting google-auth<3.0.0,>=2.56.0 (from google-auth[requests]<3.0.0,>=2.56.0->google-genai==2.29.0->-r /app/bd/requirements-pinned.txt (line 59))
+#13 39.92   Downloading google_auth-2.63.5-py3-none-any.whl.metadata (6.0 kB)
+#13 40.41 Collecting tenacity<9.2.0,>=8.2.3 (from google-genai==2.29.0->-r /app/bd/requirements-pinned.txt (line 59))
+#13 40.44   Downloading tenacity-9.1.4-py3-none-any.whl.metadata (1.2 kB)
+#13 40.92 Collecting markdown-it-py>=2.2.0 (from rich==15.0.0->-r /app/bd/requirements-pinned.txt (line 60))
+#13 40.95   Downloading markdown_it_py-4.3.0-py3-none-any.whl.metadata (7.9 kB)
+#13 40.96 Requirement already satisfied: pygments<3.0.0,>=2.13.0 in /usr/local/lib/python3.12/dist-packages (from rich==15.0.0->-r /app/bd/requirements-pinned.txt (line 60)) (2.21.0)
+#13 41.46 Collecting language-data>=1.2 (from langcodes[data]==3.5.1->-r /app/bd/requirements-pinned.txt (line 48))
+#13 41.49   Downloading language_data-1.4.0-py3-none-any.whl.metadata (4.3 kB)
+#13 41.73 Requirement already satisfied: nvidia-cublas==13.1.1.3.* in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (13.1.1.3)
+#13 41.73 Requirement already satisfied: nvidia-cuda-nvrtc==13.0.88.* in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (13.0.88)
+#13 41.74 Requirement already satisfied: nvidia-cuda-runtime==13.0.96.* in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (13.0.96)
+#13 41.74 Requirement already satisfied: nvidia-cufft==12.0.0.61.* in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (12.0.0.61)
+#13 41.74 Requirement already satisfied: nvidia-nvjitlink<14,>=13.0.88 in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (13.3.33)
+#13 41.74 Requirement already satisfied: nvidia-cufile==1.15.1.6.* in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (1.15.1.6)
+#13 41.75 Requirement already satisfied: nvidia-cuda-cupti==13.0.85.* in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (13.0.85)
+#13 41.75 Requirement already satisfied: nvidia-curand==10.4.0.35.* in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (10.4.0.35)
+#13 41.75 Requirement already satisfied: nvidia-cusolver==12.0.4.66.* in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (12.0.4.66)
+#13 41.75 Requirement already satisfied: nvidia-cusparse==12.6.3.3.* in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (12.6.3.3)
+#13 41.76 Requirement already satisfied: nvidia-nvtx==13.0.85.* in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (13.0.85)
+#13 42.39 Collecting pycparser (from cffi>=2.0.0->cryptography==50.0.2->-r /app/bd/requirements-pinned.txt (line 12))
+#13 42.42   Downloading pycparser-3.12-py3-none-any.whl.metadata (9.7 kB)
+#13 42.45 Requirement already satisfied: cuda-pathfinder>=1.4.2 in /usr/local/lib/python3.12/dist-packages (from cuda-bindings<14,>=13.0.3->torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (1.6.0)
+#13 43.01 Collecting pyasn1-modules>=0.2.1 (from google-auth<3.0.0,>=2.56.0->google-auth[requests]<3.0.0,>=2.56.0->google-genai==2.29.0->-r /app/bd/requirements-pinned.txt (line 59))
+#13 43.04   Downloading pyasn1_modules-0.4.2-py3-none-any.whl.metadata (3.5 kB)
+#13 43.72 Collecting httpcore2==2.18.1 (from httpx2<3,>=2.0.0->huggingface_hub==2.2.0->-r /app/bd/requirements-pinned.txt (line 20))
+#13 43.75   Downloading httpcore2-2.18.1-py3-none-any.whl.metadata (31 kB)
+#13 44.26 Collecting truststore>=0.10 (from httpx2<3,>=2.0.0->huggingface_hub==2.2.0->-r /app/bd/requirements-pinned.txt (line 20))
+#13 44.29   Downloading truststore-0.10.5-py3-none-any.whl.metadata (4.5 kB)
+#13 44.35 Requirement already satisfied: zipp>=3.20 in /usr/local/lib/python3.12/dist-packages (from importlib_metadata>=7->spin==0.19) (4.1.0)
+#13 44.90 Collecting marisa-trie>=1.1.0 (from language-data>=1.2->langcodes[data]==3.5.1->-r /app/bd/requirements-pinned.txt (line 48))
+#13 44.93   Downloading marisa_trie-1.4.2-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl.metadata (11 kB)
+#13 45.42 Collecting mdurl~=0.1 (from markdown-it-py>=2.2.0->rich==15.0.0->-r /app/bd/requirements-pinned.txt (line 60))
+#13 45.45   Downloading mdurl-0.1.2-py3-none-any.whl.metadata (1.6 kB)
+#13 45.98 Collecting tzdata (from python-dateutil>=2.8.2->pandas==3.0.6->-r /app/bd/requirements-pinned.txt (line 36))
+#13 46.01   Downloading tzdata-2026.6-py2.py3-none-any.whl.metadata (1.4 kB)
+#13 46.12 Requirement already satisfied: mpmath<1.4,>=1.1.0 in /usr/local/lib/python3.12/dist-packages (from sympy>=1.13.3->torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (1.3.0)
+#13 46.70 Collecting shellingham>=1.3.0 (from typer->transformers==5.19.0->-r /app/bd/requirements-pinned.txt (line 21))
+#13 46.73   Downloading shellingham-1.5.4-py2.py3-none-any.whl.metadata (3.5 kB)
+#13 47.30 Collecting termcolor (from fire->manga-ocr==0.1.16->-r /app/bd/requirements-pinned.txt (line 49))
+#13 47.33   Downloading termcolor-3.4.0-py3-none-any.whl.metadata (8.1 kB)
+#13 47.36 Requirement already satisfied: wcwidth in /usr/local/lib/python3.12/dist-packages (from ftfy->open_clip_torch==3.3.0->-r /app/bd/requirements-pinned.txt (line 34)) (0.9.1)
+#13 47.39 Requirement already satisfied: MarkupSafe>=2.0 in /usr/local/lib/python3.12/dist-packages (from jinja2->torch==2.14.1->-r /app/bd/requirements-pinned.txt (line 2)) (3.0.3)
+#13 48.07 Collecting pyasn1<0.7.0,>=0.6.1 (from pyasn1-modules>=0.2.1->google-auth<3.0.0,>=2.56.0->google-auth[requests]<3.0.0,>=2.56.0->google-genai==2.29.0->-r /app/bd/requirements-pinned.txt (line 59))
+#13 48.10   Downloading pyasn1-0.6.5-py3-none-any.whl.metadata (8.4 kB)
+#13 48.25 Downloading spin-0.19-py3-none-any.whl (32 kB)
+#13 48.28 Downloading groq-1.7.0-py3-none-any.whl (143 kB)
+#13 48.29    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 143.8/143.8 kB 11.5 MB/s eta 0:00:00
+#13 48.32 Downloading torch_summary-1.4.5-py3-none-any.whl (16 kB)
+#13 48.36 Downloading einops-0.8.2-py3-none-any.whl (65 kB)
+#13 48.37    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 65.6/65.6 kB 7.5 MB/s eta 0:00:00
+#13 48.40 Downloading scikit_image-0.26.0-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (13.6 MB)
+#13 49.44    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 13.6/13.6 MB 13.0 MB/s eta 0:00:00
+#13 49.47 Downloading opencv_python-5.0.0.93-cp37-abi3-manylinux_2_28_x86_64.whl (73.8 MB)
+#13 55.01    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 73.8/73.8 MB 13.2 MB/s eta 0:00:00
+#13 55.04 Downloading pyclipper-1.4.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (978 kB)
+#13 55.07    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 978.2/978.2 kB 30.6 MB/s eta 0:00:00
+#13 55.10 Downloading shapely-2.2.0-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (2.3 MB)
+#13 55.28    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 13.3 MB/s eta 0:00:00
+#13 55.32 Downloading cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl (4.8 MB)
+#13 55.72    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.8/4.8 MB 12.1 MB/s eta 0:00:00
+#13 55.76 Downloading freetype_py-2.5.1-py3-none-manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_12_x86_64.manylinux2010_x86_64.whl (1.0 MB)
+#13 55.84    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.0/1.0 MB 12.1 MB/s eta 0:00:00
+#13 55.87 Downloading aiohttp-3.14.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (1.9 MB)
+#13 55.98    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.9/1.9 MB 18.1 MB/s eta 0:00:00
+#13 56.01 Downloading tqdm-4.70.1-py3-none-any.whl (80 kB)
+#13 56.03    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 80.2/80.2 kB 7.1 MB/s eta 0:00:00
+#13 56.06 Downloading deepl-1.32.0-py3-none-any.whl (60 kB)
+#13 56.07    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 60.6/60.6 kB 6.0 MB/s eta 0:00:00
+#13 56.12 Downloading ImageHash-4.3.2-py2.py3-none-any.whl (296 kB)
+#13 56.15    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 296.7/296.7 kB 8.6 MB/s eta 0:00:00
+#13 56.18 Downloading kornia-0.8.3-py3-none-any.whl (1.2 MB)
+#13 56.24    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.2/1.2 MB 22.4 MB/s eta 0:00:00
+#13 56.27 Downloading backports.cached_property-1.0.2-py3-none-any.whl (6.1 kB)
+#13 56.30 Downloading huggingface_hub-2.2.0-py3-none-any.whl (839 kB)
+#13 56.36    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 839.9/839.9 kB 15.9 MB/s eta 0:00:00
+#13 56.39 Downloading transformers-5.19.0-py3-none-any.whl (12.6 MB)
+#13 57.35    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 12.6/12.6 MB 12.8 MB/s eta 0:00:00
+#13 57.38 Downloading py3langid-0.4.0-py3-none-any.whl (4.6 MB)
+#13 57.71    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.6/4.6 MB 13.7 MB/s eta 0:00:00
+#13 57.75 Downloading sentencepiece-0.2.2-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (1.4 MB)
+#13 57.85    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.4/1.4 MB 14.4 MB/s eta 0:00:00
+#13 57.88 Downloading editdistance-0.8.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (418 kB)
+#13 57.91    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 418.9/418.9 kB 12.1 MB/s eta 0:00:00
+#13 57.94 Downloading numpy-2.5.4-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (16.7 MB)
+#13 59.21    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.7/16.7 MB 13.0 MB/s eta 0:00:00
+#13 59.24 Downloading tensorboardx-2.6.5-py3-none-any.whl (87 kB)
+#13 59.25    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 87.5/87.5 kB 5.2 MB/s eta 0:00:00
+#13 59.28 Downloading websockets-16.1.1-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (187 kB)
+#13 59.32    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 187.1/187.1 kB 5.8 MB/s eta 0:00:00
+#13 59.36 Downloading protobuf-7.36.2-cp310-abi3-manylinux2014_x86_64.whl (343 kB)
+#13 59.40    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 343.2/343.2 kB 9.5 MB/s eta 0:00:00
+#13 59.43 Downloading ctranslate2-4.8.2-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (39.6 MB)
+#13 62.49    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 39.6/39.6 MB 12.5 MB/s eta 0:00:00
+#13 62.52 Downloading colorama-0.4.6-py2.py3-none-any.whl (25 kB)
+#13 62.56 Downloading openai-3.28.0-py3-none-any.whl (2.2 MB)
+#13 62.74    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.2/2.2 MB 12.3 MB/s eta 0:00:00
+#13 62.77 Downloading tiktoken-0.14.0-cp312-cp312-manylinux_2_28_x86_64.whl (1.2 MB)
+#13 62.84    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.2/1.2 MB 16.9 MB/s eta 0:00:00
+#13 62.87 Downloading httpx-0.28.1-py3-none-any.whl (73 kB)
+#13 62.89    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 73.5/73.5 kB 4.5 MB/s eta 0:00:00
+#13 62.92 Downloading open_clip_torch-3.3.0-py3-none-any.whl (1.5 MB)
+#13 62.98    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.5/1.5 MB 24.9 MB/s eta 0:00:00
+#13 63.01 Downloading safetensors-0.8.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (516 kB)
+#13 63.04    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 516.0/516.0 kB 18.2 MB/s eta 0:00:00
+#13 63.08 Downloading pandas-3.0.6-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (10.8 MB)
+#13 63.86    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 10.8/10.8 MB 13.6 MB/s eta 0:00:00
+#13 63.89 Downloading onnxruntime-1.31.0-cp312-cp312-manylinux_2_28_x86_64.whl (23.8 MB)
+#13 65.69    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 23.8/23.8 MB 12.2 MB/s eta 0:00:00
+#13 65.72 Downloading timm-1.0.30-py3-none-any.whl (2.7 MB)
+#13 65.92    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.7/2.7 MB 13.4 MB/s eta 0:00:00
+#13 65.98 Downloading omegaconf-2.4.0-py3-none-any.whl (254 kB)
+#13 66.00    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 254.2/254.2 kB 14.1 MB/s eta 0:00:00
+#13 66.03 Downloading python_dotenv-1.2.4-py3-none-any.whl (23 kB)
+#13 66.07 Downloading nest_asyncio-1.6.0-py3-none-any.whl (5.2 kB)
+#13 66.10 Downloading marshmallow-4.3.1-py3-none-any.whl (49 kB)
+#13 66.10    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 49.2/49.2 kB 22.5 MB/s eta 0:00:00
+#13 66.13 Downloading cython-3.3.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (3.4 MB)
+#13 66.36    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.4/3.4 MB 15.3 MB/s eta 0:00:00
+#13 66.40 Downloading aioshutil-1.6-py3-none-any.whl (4.7 kB)
+#13 66.43 Downloading aiofiles-25.1.0-py3-none-any.whl (14 kB)
+#13 66.46 Downloading khatt-0.4.0-py3-none-any.whl (859 kB)
+#13 66.51    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 859.1/859.1 kB 19.3 MB/s eta 0:00:00
+#13 66.54 Downloading langcodes-3.5.1-py3-none-any.whl (183 kB)
+#13 66.55    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 183.1/183.1 kB 19.2 MB/s eta 0:00:00
+#13 66.59 Downloading manga_ocr-0.1.16-py3-none-any.whl (69 kB)
+#13 66.60    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 69.7/69.7 kB 6.5 MB/s eta 0:00:00
+#13 66.64 Downloading accelerate-1.15.0-py3-none-any.whl (394 kB)
+#13 66.66    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 394.3/394.3 kB 15.8 MB/s eta 0:00:00
+#13 66.70 Downloading bitsandbytes-0.50.2-py3-none-manylinux_2_24_x86_64.whl (43.1 MB)
+#13 69.96    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 43.1/43.1 MB 12.8 MB/s eta 0:00:00
+#13 69.99 Downloading uvicorn-0.54.0-py3-none-any.whl (87 kB)
+#13 70.00    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 87.4/87.4 kB 14.9 MB/s eta 0:00:00
+#13 70.03 Downloading fastapi-0.143.0-py3-none-any.whl (144 kB)
+#13 70.05    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 144.7/144.7 kB 7.7 MB/s eta 0:00:00
+#13 70.09 Downloading pydantic-2.14.0-py3-none-any.whl (487 kB)
+#13 70.13    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 487.1/487.1 kB 13.1 MB/s eta 0:00:00
+#13 70.16 Downloading python_multipart-0.0.32-py3-none-any.whl (30 kB)
+#13 70.20 Downloading google_genai-2.29.0-py3-none-any.whl (1.2 MB)
+#13 70.29    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.2/1.2 MB 13.9 MB/s eta 0:00:00
+#13 70.32 Downloading rich-15.0.0-py3-none-any.whl (310 kB)
+#13 70.35    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 310.7/310.7 kB 14.1 MB/s eta 0:00:00
+#13 70.38 Downloading regex-2026.9.29-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (807 kB)
+#13 70.42    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 807.8/807.8 kB 18.6 MB/s eta 0:00:00
+#13 70.45 Downloading rusty_manga_image_translator-0.12.1-cp39-abi3-manylinux_2_35_x86_64.whl (192.3 MB)
+#13 85.12    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 192.3/192.3 MB 12.8 MB/s eta 0:00:00
+#13 85.16 Downloading python_bidi-0.6.11-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (296 kB)
+#13 85.17    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 296.2/296.2 kB 16.0 MB/s eta 0:00:00
+#13 85.20 Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+#13 85.21    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 78.8/78.8 kB 12.0 MB/s eta 0:00:00
+#13 85.24 Downloading pydantic_core-2.50.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (2.2 MB)
+#13 85.34    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.2/2.2 MB 23.9 MB/s eta 0:00:00
+#13 85.37 Downloading aiohappyeyeballs-2.7.1-py3-none-any.whl (15 kB)
+#13 85.40 Downloading aiosignal-1.4.0-py3-none-any.whl (7.5 kB)
+#13 85.44 Downloading annotated_doc-0.0.7-py3-none-any.whl (5.3 kB)
+#13 85.47 Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+#13 85.50 Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+#13 85.51    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 134.5/134.5 kB 12.2 MB/s eta 0:00:00
+#13 85.54 Downloading appdirs-1.4.4-py2.py3-none-any.whl (9.6 kB)
+#13 85.57 Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
+#13 85.59    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 67.5/67.5 kB 4.6 MB/s eta 0:00:00
+#13 85.62 Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
+#13 85.66    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 221.8/221.8 kB 7.3 MB/s eta 0:00:00
+#13 85.69 Downloading click-8.5.1-py3-none-any.whl (126 kB)
+#13 85.70    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 126.2/126.2 kB 10.4 MB/s eta 0:00:00
+#13 85.73 Downloading distro-1.9.0-py3-none-any.whl (20 kB)
+#13 85.76 Downloading frozenlist-1.8.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (242 kB)
+#13 85.78    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 242.4/242.4 kB 24.3 MB/s eta 0:00:00
+#13 85.81 Downloading google_auth-2.63.5-py3-none-any.whl (282 kB)
+#13 85.83    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 282.4/282.4 kB 13.0 MB/s eta 0:00:00
+#13 85.86 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#13 85.90 Downloading hf_xet-1.8.2-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (4.4 MB)
+#13 86.23    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.4/4.4 MB 13.0 MB/s eta 0:00:00
+#13 86.27 Downloading httpx2-2.18.1-py3-none-any.whl (99 kB)
+#13 86.28    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 99.4/99.4 kB 13.2 MB/s eta 0:00:00
+#13 86.31 Downloading httpcore2-2.18.1-py3-none-any.whl (87 kB)
+#13 86.31    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 87.3/87.3 kB 14.9 MB/s eta 0:00:00
+#13 86.34 Downloading imageio-2.38.2-py3-none-any.whl (328 kB)
+#13 86.37    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 328.7/328.7 kB 12.3 MB/s eta 0:00:00
+#13 86.41 Downloading jiter-0.19.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (338 kB)
+#13 86.43    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 338.1/338.1 kB 12.7 MB/s eta 0:00:00
+#13 86.47 Downloading kornia_rs-0.2.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (5.3 MB)
+#13 86.90    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5.3/5.3 MB 12.6 MB/s eta 0:00:00
+#13 86.93 Downloading language_data-1.4.0-py3-none-any.whl (5.6 MB)
+#13 87.34    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5.6/5.6 MB 13.5 MB/s eta 0:00:00
+#13 87.37 Downloading lazy_loader-0.6-py3-none-any.whl (8.8 kB)
+#13 87.40 Downloading markdown_it_py-4.3.0-py3-none-any.whl (96 kB)
+#13 87.42    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 97.0/97.0 kB 6.0 MB/s eta 0:00:00
+#13 87.45 Downloading multidict-7.2.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (516 kB)
+#13 87.49    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 516.8/516.8 kB 13.4 MB/s eta 0:00:00
+#13 87.53 Downloading opentelemetry_api-1.46.1-py3-none-any.whl (65 kB)
+#13 87.54    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 65.4/65.4 kB 4.9 MB/s eta 0:00:00
+#13 87.57 Downloading propcache-0.5.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (250 kB)
+#13 87.60    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 250.4/250.4 kB 10.9 MB/s eta 0:00:00
+#13 87.63 Downloading python_dateutil-4.0.0-py3-none-any.whl (92 kB)
+#13 87.66    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 92.9/92.9 kB 3.1 MB/s eta 0:00:00
+#13 87.70 Downloading scipy-1.18.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (35.3 MB)
+#13 90.40    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 35.3/35.3 MB 12.8 MB/s eta 0:00:00
+#13 90.43 Downloading starlette-1.10.0-py3-none-any.whl (80 kB)
+#13 90.45    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 80.6/80.6 kB 11.1 MB/s eta 0:00:00
+#13 90.48 Downloading tenacity-9.1.4-py3-none-any.whl (28 kB)
+#13 90.51 Downloading tifffile-2026.12.12-py3-none-any.whl (283 kB)
+#13 90.55    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 283.0/283.0 kB 8.8 MB/s eta 0:00:00
+#13 90.58 Downloading tokenizers-0.23.3-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (3.4 MB)
+#13 90.80    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.4/3.4 MB 15.6 MB/s eta 0:00:00
+#13 90.83 Downloading typer-0.29.3-py3-none-any.whl (121 kB)
+#13 90.84    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 121.1/121.1 kB 13.6 MB/s eta 0:00:00
+#13 90.87 Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+#13 90.90 Downloading uharfbuzz-0.57.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (2.1 MB)
+#13 91.03    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.1/2.1 MB 17.2 MB/s eta 0:00:00
+#13 91.06 Downloading yarl-1.25.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (117 kB)
+#13 91.07    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 117.0/117.0 kB 12.1 MB/s eta 0:00:00
+#13 91.10 Downloading fire-0.7.1-py3-none-any.whl (115 kB)
+#13 91.11    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 115.9/115.9 kB 19.7 MB/s eta 0:00:00
+#13 91.14 Downloading flatbuffers-26.12.11-py3-none-any.whl (30 kB)
+#13 91.17 Downloading ftfy-6.3.1-py3-none-any.whl (44 kB)
+#13 91.17    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 44.8/44.8 kB 15.6 MB/s eta 0:00:00
+#13 91.20 Downloading fugashi-1.5.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (694 kB)
+#13 91.25    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 694.9/694.9 kB 14.0 MB/s eta 0:00:00
+#13 91.28 Downloading jaconv-0.5.0-py3-none-any.whl (16 kB)
+#13 91.31 Downloading loguru-0.8.0-py3-none-any.whl (69 kB)
+#13 91.32    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 69.4/69.4 kB 14.6 MB/s eta 0:00:00
+#13 91.35 Downloading pyperclip-1.11.0-py3-none-any.whl (11 kB)
+#13 91.38 Downloading pywavelets-1.10.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (4.5 MB)
+#13 91.72    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.5/4.5 MB 13.5 MB/s eta 0:00:00
+#13 91.76 Downloading sniffio-1.3.1-py3-none-any.whl (10 kB)
+#13 91.82 Downloading marisa_trie-1.4.2-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (1.6 MB)
+#13 91.97    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.6/1.6 MB 11.0 MB/s eta 0:00:00
+#13 92.00 Downloading mdurl-0.1.2-py3-none-any.whl (10.0 kB)
+#13 92.03 Downloading pyasn1_modules-0.4.2-py3-none-any.whl (181 kB)
+#13 92.05    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 181.3/181.3 kB 14.4 MB/s eta 0:00:00
+#13 92.08 Downloading shellingham-1.5.4-py2.py3-none-any.whl (9.8 kB)
+#13 92.11 Downloading truststore-0.10.5-py3-none-any.whl (19 kB)
+#13 92.14 Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+#13 92.14    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 62.6/62.6 kB 19.1 MB/s eta 0:00:00
+#13 92.17 Downloading termcolor-3.4.0-py3-none-any.whl (11 kB)
+#13 92.20 Downloading tzdata-2026.6-py2.py3-none-any.whl (348 kB)
+#13 92.23    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 348.2/348.2 kB 12.7 MB/s eta 0:00:00
+#13 92.26 Downloading pyasn1-0.6.5-py3-none-any.whl (84 kB)
+#13 92.27    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 84.8/84.8 kB 19.4 MB/s eta 0:00:00
+#13 92.91 Building wheels for collected packages: pyhyphen, langdetect, pydensecrf, unidic_lite
+#13 92.91   Building wheel for pyhyphen (setup.py): started
+#13 94.15   Building wheel for pyhyphen (setup.py): finished with status 'done'
+#13 94.15   Created wheel for pyhyphen: filename=pyhyphen-4.0.4-cp37-abi3-linux_x86_64.whl size=65792 sha256=795cb653f5b203b037f25de907ce12148f06198eda0dbda1cc823785daf393c8
+#13 94.15   Stored in directory: /tmp/pip-ephem-wheel-cache-4ztp7cdw/wheels/1e/86/5f/638775dbcd75a522b2e416c918a10005d119067a49d75f144d
+#13 94.15   Building wheel for langdetect (setup.py): started
+#13 94.56   Building wheel for langdetect (setup.py): finished with status 'done'
+#13 94.56   Created wheel for langdetect: filename=langdetect-1.0.9-py3-none-any.whl size=993331 sha256=b92dee051af04c5a0fb3978bc697d8e6c0b372a58ad42a648de10a4e26dd5da2
+#13 94.56   Stored in directory: /tmp/pip-ephem-wheel-cache-4ztp7cdw/wheels/c1/67/88/e844b5b022812e15a52e4eaa38a1e709e99f06f6639d7e3ba7
+#13 94.57   Building wheel for pydensecrf (pyproject.toml): started
+#13 118.3   Building wheel for pydensecrf (pyproject.toml): finished with status 'done'
+#13 118.3   Created wheel for pydensecrf: filename=pydensecrf-1.0.post1-cp312-cp312-linux_x86_64.whl size=3602148 sha256=ec19c7cd19674c92c5b16e52296038cf0b4d5536da048fd4f347e511cb42a2b3
+#13 118.3   Stored in directory: /tmp/pip-ephem-wheel-cache-4ztp7cdw/wheels/6d/77/a2/348f1e666555ce2e42e1358777399a7788f693fb8c74c3c019
+#13 118.3   Building wheel for unidic_lite (setup.py): started
+#13 123.1   Building wheel for unidic_lite (setup.py): finished with status 'done'
+#13 123.1   Created wheel for unidic_lite: filename=unidic_lite-1.0.8-py3-none-any.whl size=47658911 sha256=2580107d0c62c3d4d5df832d2a244606239ea2851185c5e83a744ea0b35c898c
+#13 123.1   Stored in directory: /tmp/pip-ephem-wheel-cache-4ztp7cdw/wheels/5e/1f/0f/4d43887e5476d956fae828ee9b6687becd5544d68b51ed633d
+#13 123.1 Successfully built pyhyphen langdetect pydensecrf unidic_lite
+#13 124.1 Installing collected packages: unidic_lite, pyperclip, jaconv, flatbuffers, appdirs, websockets, uharfbuzz, tzdata, typing-inspection, truststore, tqdm, torch-summary, termcolor, tenacity, sniffio, shellingham, sentencepiece, safetensors, regex, python-multipart, python-dotenv, python-bidi, pydantic-core, pycparser, pyclipper, pyasn1, protobuf, propcache, opentelemetry-api, omegaconf, numpy, nest-asyncio, multidict, mdurl, marshmallow, marisa-trie, loguru, lazy-loader, langdetect, langcodes, kornia-rs, jiter, hf-xet, h11, fugashi, ftfy, frozenlist, freetype-py, einops, editdistance, distro, cython, colorama, click, backports.cached-property, attrs, anyio, annotated-types, annotated-doc, aioshutil, aiohappyeyeballs, aiofiles, yarl, uvicorn, tiktoken, tifffile, tensorboardX, starlette, spin, shapely, scipy, rusty-manga-image-translator, PyWavelets, python-dateutil, pyhyphen, pydensecrf, pydantic, pyasn1-modules, py3langid, opencv-python, onnxruntime, markdown-it-py, language-data, imageio, httpcore2, httpcore, fire, deepl, ctranslate2, cffi, aiosignal, scikit-image, rich, pandas, ImageHash, httpx2, httpx, fastapi, cryptography, aiohttp, typer, openai, huggingface_hub, groq, google-auth, tokenizers, kornia, khatt, bitsandbytes, accelerate, transformers, timm, google-genai, open_clip_torch, manga-ocr
+#13 128.5   Attempting uninstall: numpy
+#13 128.5     Found existing installation: numpy 2.5.3
+#13 128.5     Not uninstalling numpy at /usr/local/lib/python3.12/dist-packages, outside environment /opt/venv
+#13 128.5     Can't uninstall 'numpy'. No files were found to uninstall.
+#13 133.3   Attempting uninstall: click
+#13 133.3     Found existing installation: click 8.3.3
+#13 133.3     Not uninstalling click at /usr/local/lib/python3.12/dist-packages, outside environment /opt/venv
+#13 133.3     Can't uninstall 'click'. No files were found to uninstall.
+#13 135.2   Attempting uninstall: spin
+#13 135.2     Found existing installation: spin 0.18
+#13 135.2     Not uninstalling spin at /usr/local/lib/python3.12/dist-packages, outside environment /opt/venv
+#13 135.2     Can't uninstall 'spin'. No files were found to uninstall.
+#13 168.8 Successfully installed ImageHash-4.3.2 PyWavelets-1.10.0 accelerate-1.15.0 aiofiles-25.1.0 aiohappyeyeballs-2.7.1 aiohttp-3.14.5 aioshutil-1.6 aiosignal-1.4.0 annotated-doc-0.0.7 annotated-types-0.8.0 anyio-4.16.0 appdirs-1.4.4 attrs-26.1.0 backports.cached-property-1.0.2 bitsandbytes-0.50.2 cffi-2.1.1 click-8.5.1 colorama-0.4.6 cryptography-50.0.2 ctranslate2-4.8.2 cython-3.3.0 deepl-1.32.0 distro-1.9.0 editdistance-0.8.1 einops-0.8.2 fastapi-0.143.0 fire-0.7.1 flatbuffers-26.12.11 freetype-py-2.5.1 frozenlist-1.8.0 ftfy-6.3.1 fugashi-1.5.2 google-auth-2.63.5 google-genai-2.29.0 groq-1.7.0 h11-0.16.0 hf-xet-1.8.2 httpcore-1.0.9 httpcore2-2.18.1 httpx-0.28.1 httpx2-2.18.1 huggingface_hub-2.2.0 imageio-2.38.2 jaconv-0.5.0 jiter-0.19.0 khatt-0.4.0 kornia-0.8.3 kornia-rs-0.2.0 langcodes-3.5.1 langdetect-1.0.9 language-data-1.4.0 lazy-loader-0.6 loguru-0.8.0 manga-ocr-0.1.16 marisa-trie-1.4.2 markdown-it-py-4.3.0 marshmallow-4.3.1 mdurl-0.1.2 multidict-7.2.1 nest-asyncio-1.6.0 numpy-2.5.4 omegaconf-2.4.0 onnxruntime-1.31.0 open_clip_torch-3.3.0 openai-3.28.0 opencv-python-5.0.0.93 opentelemetry-api-1.46.1 pandas-3.0.6 propcache-0.5.4 protobuf-7.36.2 py3langid-0.4.0 pyasn1-0.6.5 pyasn1-modules-0.4.2 pyclipper-1.4.0 pycparser-3.12 pydantic-2.14.0 pydantic-core-2.50.0 pydensecrf-1.0.post1 pyhyphen-4.0.4 pyperclip-1.11.0 python-bidi-0.6.11 python-dateutil-4.0.0 python-dotenv-1.2.4 python-multipart-0.0.32 regex-2026.9.29 rich-15.0.0 rusty-manga-image-translator-0.12.1 safetensors-0.8.0 scikit-image-0.26.0 scipy-1.18.1 sentencepiece-0.2.2 shapely-2.2.0 shellingham-1.5.4 sniffio-1.3.1 spin-0.19 starlette-1.10.0 tenacity-9.1.4 tensorboardX-2.6.5 termcolor-3.4.0 tifffile-2026.12.12 tiktoken-0.14.0 timm-1.0.30 tokenizers-0.23.3 torch-summary-1.4.5 tqdm-4.70.1 transformers-5.19.0 truststore-0.10.5 typer-0.29.3 typing-inspection-0.4.5 tzdata-2026.6 uharfbuzz-0.57.0 unidic_lite-1.0.8 uvicorn-0.54.0 websockets-16.1.1 yarl-1.25.1
+#13 171.7 No broken requirements found.
+#13 172.1 PASS installed packages match the constraints: 188 packages
+#13 172.1 PASS every constrained package is installed: 169 in /app/bd/constraints.txt
+#13 172.1 PASS only pydensecrf comes from git, at the pinned commit: pydensecrf @ git+https://github.com/zyddnys/pydensecrf.git@3ca3d8f0cbd9701f4a765f97fbad43f9b2fe80a6
+#13 173.1 PASS torch version: 2.14.1+cu130 (expected 2.14.1+cu130) from /usr/local/lib/python3.12/dist-packages/torch/__init__.py
+#13 173.1 PASS torch CUDA 13: torch.version.cuda=13.0
+#13 173.1 PASS sm_120 in arch list: sm_75,sm_80,sm_86,sm_90,sm_100,sm_120
+#13 173.4 Reading package lists...
+#13 173.4 Building dependency tree...
+#13 173.4 Reading state information...
+#13 173.4 The following packages were automatically installed and are no longer required:
+#13 173.4   g++-13 g++-13-x86-64-linux-gnu g++-x86-64-linux-gnu libstdc++-13-dev
+#13 173.4 Use 'apt autoremove' to remove them.
+#13 173.4 The following packages will be REMOVED:
+#13 173.4   g++
+#13 173.9 0 upgraded, 0 newly installed, 1 to remove and 0 not upgraded.
+#13 173.9 After this operation, 13.3 kB disk space will be freed.
+#13 174.0 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 35673 files and directories currently installed.)
+#13 174.0 Removing g++ (4:13.2.0-7ubuntu1) ...
+#13 175.0 Reading package lists...
+#13 175.0 Building dependency tree...
+#13 175.0 Reading state information...
+#13 175.0 The following packages will be REMOVED:
+#13 175.0   g++-13 g++-13-x86-64-linux-gnu g++-x86-64-linux-gnu libstdc++-13-dev
+#13 175.2 0 upgraded, 0 newly installed, 4 to remove and 0 not upgraded.
+#13 175.2 After this operation, 56.6 MB disk space will be freed.
+#13 175.3 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 35670 files and directories currently installed.)
+#13 175.3 Removing g++-13 (13.3.0-6ubuntu2~24.04.2) ...
+#13 176.1 Removing g++-x86-64-linux-gnu (4:13.2.0-7ubuntu1) ...
+#13 176.9 Removing g++-13-x86-64-linux-gnu (13.3.0-6ubuntu2~24.04.2) ...
+#13 177.7 Removing libstdc++-13-dev:amd64 (13.3.0-6ubuntu2~24.04.2) ...
+#13 DONE 186.8s

@@ -1,0 +1,134 @@
+Downloading optional translation files
+Downloading translation file 1: 30 MB of 308 MB
+Downloading translation file 1: 61 MB of 308 MB
+Downloading translation file 1: 92 MB of 308 MB
+Downloading translation file 1: 123 MB of 308 MB
+Downloading translation file 1: 153 MB of 308 MB
+Downloading translation file 1: 185 MB of 308 MB
+Downloading translation file 1: 215 MB of 308 MB
+Downloading translation file 1: 245 MB of 308 MB
+Downloading translation file 1: 276 MB of 308 MB
+Downloading translation file 1: 306 MB of 308 MB
+Downloading translation file 1: 308 MB of 308 MB
+Checking translation files: 1 checked
+Downloading translation file 2: 28 MB of 80 MB
+Downloading translation file 2: 59 MB of 80 MB
+Downloading translation file 2: 80 MB of 80 MB
+Checking translation files: 2 checked
+Downloading translation file 3: 9 MB of 95 MB
+Downloading translation file 3: 40 MB of 95 MB
+Downloading translation file 3: 70 MB of 95 MB
+Downloading translation file 3: 95 MB of 95 MB
+Checking translation files: 3 checked
+Downloading translation file 4: 1 MB of 2 MB
+Checking translation files: 4 checked
+Downloading translation file 5: 4 MB of 83 MB
+Downloading translation file 5: 35 MB of 83 MB
+Downloading translation file 5: 65 MB of 83 MB
+Downloading translation file 5: 83 MB of 83 MB
+Checking translation files: 5 checked
+Downloading translation file 6: 11 MB of 153 MB
+Downloading translation file 6: 42 MB of 153 MB
+Downloading translation file 6: 74 MB of 153 MB
+Downloading translation file 6: 104 MB of 153 MB
+Downloading translation file 6: 134 MB of 153 MB
+Downloading translation file 6: 153 MB of 153 MB
+Checking translation files: 6 checked
+Unpacking translation files
+Downloading translation file 7: 12 MB of 204 MB
+Downloading translation file 7: 43 MB of 204 MB
+Downloading translation file 7: 74 MB of 204 MB
+Downloading translation file 7: 104 MB of 204 MB
+Downloading translation file 7: 135 MB of 204 MB
+Downloading translation file 7: 166 MB of 204 MB
+Downloading translation file 7: 196 MB of 204 MB
+Downloading translation file 7: 204 MB of 204 MB
+Checking translation files: 7 checked
+Downloading translation file 8: 0 B of 186 kB
+Checking translation files: 8 checked
+Downloading translation file 9: 21 MB of 145 MB
+Downloading translation file 9: 51 MB of 145 MB
+Downloading translation file 9: 83 MB of 145 MB
+Downloading translation file 9: 113 MB of 145 MB
+Downloading translation file 9: 145 MB of 145 MB
+Checking translation files: 9 checked
+Unpacking translation files
+Downloading translation file 10: 23 MB of 23 MB
+Checking translation files: 10 checked
+Downloading translation file 11: 5 MB of 204 MB
+Downloading translation file 11: 36 MB of 204 MB
+Downloading translation file 11: 68 MB of 204 MB
+Downloading translation file 11: 98 MB of 204 MB
+Downloading translation file 11: 129 MB of 204 MB
+Downloading translation file 11: 159 MB of 204 MB
+Downloading translation file 11: 190 MB of 204 MB
+Downloading translation file 11: 204 MB of 204 MB
+Checking translation files: 11 checked
+Downloading translation file 12: 16 MB of 109 MB
+Downloading translation file 12: 47 MB of 109 MB
+Downloading translation file 12: 77 MB of 109 MB
+Downloading translation file 12: 109 MB of 109 MB
+Checking translation files: 12 checked
+Downloading translation file 13: 30 MB of 2.1 GB
+Downloading translation file 13: 60 MB of 2.1 GB
+Downloading translation file 13: 91 MB of 2.1 GB
+Downloading translation file 13: 121 MB of 2.1 GB
+Downloading translation file 13: 152 MB of 2.1 GB
+Downloading translation file 13: 182 MB of 2.1 GB
+Downloading translation file 13: 213 MB of 2.1 GB
+Downloading translation file 13: 244 MB of 2.1 GB
+Downloading translation file 13: 275 MB of 2.1 GB
+Downloading translation file 13: 306 MB of 2.1 GB
+Downloading translation file 13: 337 MB of 2.1 GB
+Downloading translation file 13: 368 MB of 2.1 GB
+Downloading translation file 13: 398 MB of 2.1 GB
+Downloading translation file 13: 429 MB of 2.1 GB
+Downloading translation file 13: 459 MB of 2.1 GB
+Downloading translation file 13: 490 MB of 2.1 GB
+Downloading translation file 13: 521 MB of 2.1 GB
+Downloading translation file 13: 552 MB of 2.1 GB
+Downloading translation file 13: 582 MB of 2.1 GB
+Downloading translation file 13: 613 MB of 2.1 GB
+Downloading translation file 13: 644 MB of 2.1 GB
+Downloading translation file 13: 674 MB of 2.1 GB
+Downloading translation file 13: 705 MB of 2.1 GB
+Downloading translation file 13: 736 MB of 2.1 GB
+Downloading translation file 13: 767 MB of 2.1 GB
+Downloading translation file 13: 798 MB of 2.1 GB
+Downloading translation file 13: 828 MB of 2.1 GB
+Downloading translation file 13: 859 MB of 2.1 GB
+Downloading translation file 13: 889 MB of 2.1 GB
+Downloading translation file 13: 921 MB of 2.1 GB
+Downloading translation file 13: 951 MB of 2.1 GB
+Downloading translation file 13: 981 MB of 2.1 GB
+Downloading translation file 13: 1.0 GB of 2.1 GB
+Downloading translation file 13: 1.1 GB of 2.1 GB
+Downloading translation file 13: 1.2 GB of 2.1 GB
+Downloading translation file 13: 1.3 GB of 2.1 GB
+Downloading translation file 13: 1.4 GB of 2.1 GB
+Downloading translation file 13: 1.5 GB of 2.1 GB
+Downloading translation file 13: 1.6 GB of 2.1 GB
+Downloading translation file 13: 1.7 GB of 2.1 GB
+Downloading translation file 13: 1.8 GB of 2.1 GB
+Downloading translation file 13: 1.9 GB of 2.1 GB
+Downloading translation file 13: 2.0 GB of 2.1 GB
+Downloading translation file 13: 2.1 GB of 2.1 GB
+Checking translation files: 13 checked
+Downloading translation file 14: 16 MB of 455 MB
+Downloading translation file 14: 47 MB of 455 MB
+Downloading translation file 14: 77 MB of 455 MB
+Downloading translation file 14: 108 MB of 455 MB
+Downloading translation file 14: 139 MB of 455 MB
+Downloading translation file 14: 170 MB of 455 MB
+Downloading translation file 14: 200 MB of 455 MB
+Downloading translation file 14: 232 MB of 455 MB
+Downloading translation file 14: 261 MB of 455 MB
+Downloading translation file 14: 293 MB of 455 MB
+Downloading translation file 14: 324 MB of 455 MB
+Downloading translation file 14: 354 MB of 455 MB
+Downloading translation file 14: 385 MB of 455 MB
+Downloading translation file 14: 415 MB of 455 MB
+Downloading translation file 14: 447 MB of 455 MB
+Downloading translation file 14: 455 MB of 455 MB
+Checking translation files: 14 checked
+Checking translation files: 15 checked

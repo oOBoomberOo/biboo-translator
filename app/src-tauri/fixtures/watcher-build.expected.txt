@@ -1,0 +1,5 @@
+Checking the watcher's base
+Copying Biboo's files
+Installing the watcher's packages
+Copying Biboo's files
+Saving the watcher

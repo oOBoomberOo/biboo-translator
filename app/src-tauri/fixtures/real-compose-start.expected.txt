@@ -1,0 +1,19 @@
+Checking the translation engine's base
+The translation engine's base is already on this PC
+Downloading the translator's source
+Installing system packages
+Downloading package lists: 256 kB
+Downloading package lists: 382 kB
+Downloading package lists: 508 kB
+Downloading package lists: 634 kB
+Downloading package lists: 2 MB
+Downloading package lists: 4 MB
+Downloading package lists: 6 MB
+Downloading package lists: 8 MB
+Downloading package lists: 28 MB
+Downloading package lists: 31 MB
+Downloading package lists: 32 MB
+Downloading package lists: 35 MB
+Downloading system packages: 0 B of 285 MB
+Downloading system packages: 1 MB of 285 MB
+Downloading system packages: 3 MB of 285 MB

@@ -1,0 +1,171 @@
+Installing translation software
+Getting translation software: 1 package
+Getting translation software: 2 packages
+Getting translation software: 3 packages
+Getting translation software: 4 packages
+Getting translation software: 5 packages
+Getting translation software: 6 packages
+Getting translation software: 7 packages
+Getting translation software: 8 packages
+Getting translation software: 9 packages
+Getting translation software: 10 packages
+Getting translation software: 11 packages
+Getting translation software: 12 packages
+Getting translation software: 13 packages
+Getting translation software: 14 packages
+Getting translation software: 15 packages
+Getting translation software: 16 packages
+Getting translation software: 17 packages
+Getting translation software: 18 packages
+Getting translation software: 19 packages
+Getting translation software: 20 packages
+Getting translation software: 21 packages
+Getting translation software: 22 packages
+Getting translation software: 23 packages
+Getting translation software: 24 packages
+Getting translation software: 25 packages
+Getting translation software: 26 packages
+Getting translation software: 27 packages
+Getting translation software: 28 packages
+Getting translation software: 29 packages
+Getting translation software: 30 packages
+Getting translation software: 31 packages
+Getting translation software: 32 packages
+Getting translation software: 33 packages
+Getting translation software: 34 packages
+Getting translation software: 35 packages
+Getting translation software: 36 packages
+Getting translation software: 37 packages
+Getting translation software: 38 packages
+Getting translation software: 39 packages
+Getting translation software: 40 packages
+Getting translation software: 41 packages
+Getting translation software: 42 packages
+Getting translation software: 43 packages
+Getting translation software: 44 packages
+Getting translation software: 45 packages
+Getting translation software: 46 packages
+Getting translation software: 47 packages
+Getting translation software: 48 packages
+Getting translation software: 49 packages
+Getting translation software: 50 packages
+Getting translation software: 51 packages
+Getting translation software: 52 packages
+Getting translation software: 53 packages
+Getting translation software: 54 packages
+Getting translation software: 55 packages
+Getting translation software: 56 packages
+Getting translation software: 57 packages
+Getting translation software: 58 packages
+Getting translation software: 59 packages
+Getting translation software: 60 packages
+Getting translation software: 61 packages
+Getting translation software: 62 packages
+Getting translation software: 63 packages
+Getting translation software: 64 packages
+Getting translation software: 65 packages
+Getting translation software: 66 packages
+Getting translation software: 67 packages
+Getting translation software: 68 packages
+Getting translation software: 69 packages
+Getting translation software: 70 packages
+Getting translation software: 71 packages
+Getting translation software: 72 packages
+Getting translation software: 73 packages
+Getting translation software: 74 packages
+Getting translation software: 75 packages
+Getting translation software: 76 packages
+Getting translation software: 77 packages
+Getting translation software: 78 packages
+Getting translation software: 79 packages
+Getting translation software: 80 packages
+Getting translation software: 81 packages
+Getting translation software: 82 packages
+Getting translation software: 83 packages
+Getting translation software: 84 packages
+Getting translation software: 85 packages
+Getting translation software: 86 packages
+Getting translation software: 87 packages
+Getting translation software: 88 packages
+Getting translation software: 89 packages
+Getting translation software: 90 packages
+Getting translation software: 91 packages
+Getting translation software: 92 packages
+Getting translation software: 93 packages
+Getting translation software: 94 packages
+Getting translation software: 95 packages
+Getting translation software: 96 packages
+Getting translation software: 97 packages
+Getting translation software: 98 packages
+Getting translation software: 99 packages
+Getting translation software: 100 packages
+Getting translation software: 101 packages
+Getting translation software: 102 packages
+Getting translation software: 103 packages
+Getting translation software: 104 packages
+Getting translation software: 105 packages
+Getting translation software: 106 packages
+Getting translation software: 107 packages
+Getting translation software: 108 packages
+Getting translation software: 109 packages
+Getting translation software: 110 packages
+Getting translation software: 111 packages
+Getting translation software: 112 packages
+Getting translation software: 113 packages
+Getting translation software: 114 packages
+Getting translation software: 115 packages
+Getting translation software: 115 packages, 32 kB downloaded
+Getting translation software: 115 packages, 175 kB downloaded
+Getting translation software: 115 packages, 191 kB downloaded
+Getting translation software: 115 packages, 256 kB downloaded
+Getting translation software: 115 packages, 14 MB downloaded
+Getting translation software: 115 packages, 88 MB downloaded
+Getting translation software: 115 packages, 89 MB downloaded
+Getting translation software: 115 packages, 91 MB downloaded
+Getting translation software: 115 packages, 96 MB downloaded
+Getting translation software: 115 packages, 97 MB downloaded
+Getting translation software: 115 packages, 99 MB downloaded
+Getting translation software: 115 packages, 100 MB downloaded
+Getting translation software: 115 packages, 101 MB downloaded
+Getting translation software: 115 packages, 114 MB downloaded
+Getting translation software: 115 packages, 118 MB downloaded
+Getting translation software: 115 packages, 120 MB downloaded
+Getting translation software: 115 packages, 137 MB downloaded
+Getting translation software: 115 packages, 177 MB downloaded
+Getting translation software: 115 packages, 179 MB downloaded
+Getting translation software: 115 packages, 180 MB downloaded
+Getting translation software: 115 packages, 181 MB downloaded
+Getting translation software: 115 packages, 182 MB downloaded
+Getting translation software: 115 packages, 183 MB downloaded
+Getting translation software: 115 packages, 193 MB downloaded
+Getting translation software: 115 packages, 217 MB downloaded
+Getting translation software: 115 packages, 220 MB downloaded
+Getting translation software: 115 packages, 224 MB downloaded
+Getting translation software: 115 packages, 225 MB downloaded
+Getting translation software: 115 packages, 268 MB downloaded
+Getting translation software: 115 packages, 269 MB downloaded
+Getting translation software: 115 packages, 270 MB downloaded
+Getting translation software: 115 packages, 271 MB downloaded
+Getting translation software: 115 packages, 464 MB downloaded
+Getting translation software: 115 packages, 466 MB downloaded
+Getting translation software: 115 packages, 467 MB downloaded
+Getting translation software: 115 packages, 472 MB downloaded
+Getting translation software: 115 packages, 473 MB downloaded
+Getting translation software: 115 packages, 478 MB downloaded
+Getting translation software: 115 packages, 483 MB downloaded
+Getting translation software: 115 packages, 484 MB downloaded
+Getting translation software: 115 packages, 485 MB downloaded
+Getting translation software: 115 packages, 520 MB downloaded
+Getting translation software: 115 packages, 524 MB downloaded
+Getting translation software: 115 packages, 526 MB downloaded
+Getting translation software: 115 packages, 527 MB downloaded
+Getting translation software: 115 packages, 531 MB downloaded
+Getting translation software: 115 packages, 533 MB downloaded
+Getting translation software: 115 packages, 534 MB downloaded
+Building translation software from source: 1 package built
+Building translation software from source: 2 packages built
+Building translation software from source: 3 packages built
+Building translation software from source: 4 packages built
+Installing translation software
+Checking the installed software
+Removing build tools
