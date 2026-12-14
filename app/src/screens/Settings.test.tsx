@@ -222,3 +222,107 @@ describe("Import from an existing setup (Advanced)", () => {
     );
   });
 });
+
+describe("Repair setup (Advanced)", () => {
+  const startRepair = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole("button", { name: "Repair setup" }));
+    await screen.findByRole("heading", { name: "Repairing Biboo" });
+  };
+  const backOnSettings = () => screen.findByRole("heading", { name: "Settings" });
+
+  it('says "Repair finished." only once the repair is done, not when it starts', async () => {
+    const { user, api } = await openAdvanced();
+    await startRepair(user);
+    expect(api.calls.filter((c) => c.command === "repair_setup")).toHaveLength(1);
+    expect(screen.queryByText("Repair finished.")).toBeNull();
+
+    act(() => api.finishRepair());
+    await backOnSettings();
+    expect((await screen.findByText("Repair finished.")).getAttribute("role")).toBe("status");
+
+    // The line belongs to that visit to Settings.
+    await user.click(screen.getByRole("button", { name: "Home" }));
+    await user.click(screen.getByRole("button", { name: "Settings" }));
+    await backOnSettings();
+    await user.click(screen.getByRole("button", { name: /^Advanced/ }));
+    await screen.findByRole("button", { name: "Repair setup" });
+    expect(screen.queryByText("Repair finished.")).toBeNull();
+  });
+
+  it("says nothing when the backend has accepted the repair but not reported progress yet", async () => {
+    const { user, api } = await openAdvanced();
+    api.repairSetup = async () => undefined; // returns at once; no progress event yet
+    await user.click(screen.getByRole("button", { name: "Repair setup" }));
+    await act(() => new Promise<void>((r) => setTimeout(r, 50)));
+    expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
+    expect(screen.queryByText("Repair finished.")).toBeNull();
+
+    act(() => api.emit("setup-progress", { phase: "checkingPc", steps: api.setup.steps }));
+    await screen.findByRole("heading", { name: "Repairing Biboo" });
+    act(() => api.finishRepair());
+    await screen.findByText("Repair finished.");
+  });
+
+  it("says nothing when the repair fails", async () => {
+    const { user, api } = await openAdvanced();
+    await startRepair(user);
+
+    act(() =>
+      api.emit("setup-progress", {
+        phase: "failed",
+        steps: api.setup.steps,
+        error: { code: "io", message: "The translator couldn't be downloaded." },
+      }),
+    );
+    await screen.findByRole("heading", { name: "Repair didn't finish" });
+
+    // Even if Biboo becomes ready later, that repair did not finish.
+    act(() => api.finishRepair());
+    await backOnSettings();
+    await user.click(screen.getByRole("button", { name: /^Advanced/ }));
+    await screen.findByRole("button", { name: "Repair setup" });
+    expect(screen.queryByText("Repair finished.")).toBeNull();
+  });
+
+  it("says nothing when the repair was rolled back and the previous setup runs again", async () => {
+    const { user, api } = await openAdvanced();
+    await startRepair(user);
+
+    act(() => api.rollBackRepair());
+    await backOnSettings();
+    expect(api.overview().problems[0].id).toBe("repair");
+    await user.click(screen.getByRole("button", { name: /^Advanced/ }));
+    await screen.findByRole("button", { name: "Repair setup" });
+    expect(screen.queryByText("Repair finished.")).toBeNull();
+  });
+
+  it("takes the line back when the rolled-back problem arrives after Biboo is ready", async () => {
+    const { user, api } = await openAdvanced();
+    await startRepair(user);
+
+    // The phase event first, the overview with the problem a moment later.
+    act(() => api.emit("setup-progress", { phase: "ready", steps: api.setup.steps }));
+    await backOnSettings();
+    await screen.findByText("Repair finished.");
+    // Recognised by its id; the same problem carries other messages too.
+    act(() => api.rollBackRepair("Repair couldn't start, so nothing was changed"));
+    await waitFor(() => expect(screen.queryByText("Repair finished.")).toBeNull());
+  });
+
+  it("shows the backend's message and no result when the repair can't start", async () => {
+    const { user, api } = await openAdvanced();
+    api.failNext("repair_setup", { code: "busy", message: "Your library is being moved. Try again after that." });
+    await user.click(screen.getByRole("button", { name: "Repair setup" }));
+    await screen.findByText("Your library is being moved. Try again after that.");
+    expect(screen.queryByText("Repair finished.")).toBeNull();
+
+    // A repair that runs later without being started here is not this page's to report.
+    act(() => api.emit("setup-progress", { phase: "checkingPc", steps: api.setup.steps }));
+    await screen.findByRole("heading", { name: "Repairing Biboo" });
+    act(() => api.finishRepair());
+    await backOnSettings();
+    await user.click(screen.getByRole("button", { name: /^Advanced/ }));
+    await screen.findByRole("button", { name: "Repair setup" });
+    expect(screen.queryByText("Repair finished.")).toBeNull();
+  });
+});

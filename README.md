@@ -1,18 +1,20 @@
 # Biboo Desktop
 
 Biboo is a Windows app that automatically translates the manga you download in
-Suwayomi. It sets up and runs Suwayomi, a translator and a watcher as Docker
-containers, starts with Windows, and works in the background from the system
-tray. Translated chapters appear in your Suwayomi library next to the originals.
+Suwayomi. The installer sets up Suwayomi, a translator and a watcher as Docker
+containers. The app runs them, starts with Windows, and works in the background
+from the system tray. Translated chapters appear in your Suwayomi library next
+to the originals.
 
 ## Requirements
 
 - Windows 10 or 11, 64-bit.
-- Docker Desktop, or Docker Engine with the Compose plugin.
-- About 20 GB of free disk space. Most of it is the translator image and its
-  models.
-- An internet connection on first run. The app builds the translator image on
-  your PC, which downloads several gigabytes.
+- Docker Desktop, or Docker Engine with the Compose plugin, installed and
+  running.
+- 25 GB of free disk space for a first install, 12 GB for an update. Most of it
+  is the translator image and its models.
+- An internet connection while installing. The installer builds the translator
+  image on your PC, which downloads several gigabytes.
 - Optional: an NVIDIA GPU. Translation uses it when Docker can see it and runs
   on the CPU otherwise, which is much slower.
 
@@ -23,6 +25,11 @@ tray. Translated chapters appear in your Suwayomi library next to the originals.
 2. Run it. It installs for the current user and does not need administrator
    rights.
 
+The installer does all the setup: it builds the translator image and starts the
+containers. Its window stays open and shows progress for that time. If Docker
+isn't installed and running, the installer stops with an error and changes
+nothing.
+
 The installer is not code-signed, so Windows SmartScreen may warn about it.
 Each release lists the installer's SHA-256 so you can check the download:
 
@@ -32,9 +39,14 @@ Get-FileHash .\Biboo_<version>_x64-setup.exe -Algorithm SHA256
 
 ## Upgrade
 
-Download a newer installer and run it over the existing install. Your library
-and settings are kept. There is no automatic updater, and installing an older
-version over a newer one is blocked.
+Download another installer and run it over the existing install. Your library
+and settings are kept. There is no automatic updater and no version check: any
+version can be installed over any other.
+
+## Uninstall
+
+Uninstalling also needs Docker running. If it isn't, the uninstaller removes
+nothing.
 
 ## Repository layout
 

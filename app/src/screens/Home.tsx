@@ -6,7 +6,7 @@ import type { Page, SeriesQuery } from "../App";
 import { Cover, InlineError, ProgressBar } from "../components/common";
 import { useContextMenu, type MenuItem } from "../components/ContextMenu";
 import { WarnMark } from "../components/Icons";
-import { chapterRangeLabel, chapters, formatWhen } from "../lib/format";
+import { chapterRangeLabel, chapters, formatWhen, problemLabel } from "../lib/format";
 
 interface Props {
   overview: Overview;
@@ -258,7 +258,7 @@ function StatusBlock({
 function ProblemRow({ problem: p, onRetry, busy }: { problem: Problem; onRetry: () => void; busy: boolean }) {
   const [open, setOpen] = useState(false);
   const id = useId();
-  const label = `${p.series} — ${p.message}`;
+  const label = problemLabel(p.series, p.message);
   return (
     <li>
       <Cover url={p.coverUrl} className="thumb" />

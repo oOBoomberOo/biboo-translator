@@ -26,7 +26,8 @@ import type {
   Unlisten,
 } from "./types";
 
-export type SetupScenario = "ready" | "progress" | "runtimeMissing" | "runtimeUnusable" | "failed";
+/** `repairing`: a repair is halfway. `notSetUp`: the installer never ran. `failed`: a repair was rolled back. */
+export type SetupScenario = "ready" | "repairing" | "notSetUp" | "failed";
 
 export interface MockOptions {
   setup?: SetupScenario;
@@ -44,8 +45,6 @@ export interface MockOptions {
   live?: boolean;
   /** Artificial latency per command in ms (0 = resolve on the next microtask). */
   latencyMs?: number;
-  /** How many `retry_setup` calls fail before Docker is "found". */
-  retriesUntilDocker?: number;
   /** Number of series in the library. */
   seriesCount?: number;
   /** Include an already-imported and a declined setup in the import history. */
@@ -233,7 +232,6 @@ export class MockApi implements BibooApi {
   private failures = new Map<string, AppError[]>();
   private handlers = new Map<EventName, Set<(p: never) => void>>();
   private timers = new Set<ReturnType<typeof setTimeout>>();
-  private retries = 0;
   private recent: RecentGroup[];
 
   constructor(options: MockOptions = {}) {
@@ -246,7 +244,6 @@ export class MockApi implements BibooApi {
       upToDate: false,
       live: false,
       latencyMs: 0,
-      retriesUntilDocker: 1,
       seriesCount: 200,
       handledCandidates: true,
       translationError: false,
@@ -373,42 +370,16 @@ export class MockApi implements BibooApi {
   }
 
   private makeRuntime(): RuntimeStatus {
-    const logPath = "%LOCALAPPDATA%\\BibooDesktop\\logs\\setup.log";
-    switch (this.opts.setup) {
-      case "runtimeMissing":
-        return {
-          kind: "none",
-          state: "missing",
-          logPath,
-          checks: [
-            { name: "docker command", result: "not found" },
-            { name: "Docker Desktop", result: "not installed" },
-            { name: "Docker in WSL", result: "not found" },
-          ],
-        };
-      case "runtimeUnusable":
-        return {
-          kind: "dockerDesktop",
-          state: "unusable",
-          logPath,
-          checks: [
-            { name: "docker command", result: "found" },
-            { name: "Docker Desktop", result: "installed, cannot start" },
-            { name: "WSL 2", result: "not enabled" },
-          ],
-        };
-      default:
-        return {
-          kind: "dockerDesktop",
-          state: this.opts.runtimeStopped ? "stopped" : "running",
-          logPath,
-          checks: [
-            { name: "docker command", result: "found" },
-            { name: "Docker Desktop", result: this.opts.runtimeStopped ? "stopped" : "running" },
-            { name: "docker compose", result: "v2.40.3" },
-          ],
-        };
-    }
+    return {
+      kind: "dockerDesktop",
+      state: this.opts.runtimeStopped ? "stopped" : "running",
+      logPath: "%LOCALAPPDATA%\\BibooDesktop\\logs\\setup.log",
+      checks: [
+        { name: "docker command", result: "found" },
+        { name: "Docker Desktop", result: this.opts.runtimeStopped ? "stopped" : "running" },
+        { name: "docker compose", result: "v2.40.3" },
+      ],
+    };
   }
 
   private steps(states: SetupStep["state"][], downloaded = 3.1 * GB): SetupStep[] {
@@ -429,26 +400,16 @@ export class MockApi implements BibooApi {
     switch (s) {
       case "ready":
         return { phase: "ready", steps: this.steps(["done", "done", "done", "done"]) };
-      case "progress":
+      case "repairing":
         return { phase: "preparingTranslator", steps: this.steps(["done", "done", "running", "pending"]) };
-      case "runtimeMissing":
+      case "notSetUp":
         return {
           phase: "failed",
-          steps: this.steps(["failed", "pending", "pending", "pending"]),
+          steps: this.steps(["pending", "pending", "pending", "pending"]),
           error: err(
-            "runtimeMissing",
-            "Biboo uses Docker to run its translator, and it isn't installed on this PC.",
-            "docker: command not found",
-          ),
-        };
-      case "runtimeUnusable":
-        return {
-          phase: "failed",
-          steps: this.steps(["failed", "pending", "pending", "pending"]),
-          error: err(
-            "runtimeUnusable",
-            "Docker is installed but can't run because Windows Subsystem for Linux (WSL 2) is turned off.",
-            "wsl --status: WSL 2 is not enabled",
+            "notSetUp",
+            "Biboo isn't set up on this PC. Run the installer again.",
+            "no install record under %LOCALAPPDATA%\\BibooDesktop",
           ),
         };
       case "failed":
@@ -596,7 +557,7 @@ export class MockApi implements BibooApi {
           coverUrl: i.coverUrl,
         })),
       },
-      problems: this.problems(),
+      problems: [...this.extraProblems, ...this.problems()],
       recent: this.recent.slice(0, 5),
       readerUrl: `http://localhost:${this.settings.advanced.readerPort}`,
       appVersion: "0.1.0",
@@ -617,11 +578,31 @@ export class MockApi implements BibooApi {
       this.later(2000, tick);
     };
     this.later(2000, tick);
-    if (this.opts.setup === "progress") this.advanceSetup(3.1 * GB);
+    if (this.opts.setup === "repairing") this.advanceSetup(3.1 * GB);
   }
 
-  /** Test helper: first-run setup finishes now. */
-  finishSetup() {
+  /** Problems that don't come from a series, e.g. a repair that was rolled back. */
+  extraProblems: Problem[] = [];
+
+  /** Test helper: the running repair is rolled back; the previous setup runs again and a problem says so. */
+  rollBackRepair(message = "Repair didn't work, so your previous setup is still running") {
+    this.extraProblems = [
+      {
+        id: "repair",
+        seriesId: 0,
+        series: "",
+        chapter: "",
+        message,
+        detail: "write models/sugoi/model.bin: no space left on device",
+        attempts: 1,
+        lastAttemptAt: iso(0),
+      },
+    ];
+    this.finishRepair();
+  }
+
+  /** Test helper: the running repair finishes now. */
+  finishRepair() {
     this.setup = this.makeSetup("ready");
     this.emit("setup-progress", this.setup);
     this.emit("overview-changed", this.overview());
@@ -981,10 +962,6 @@ export class MockApi implements BibooApi {
     return this.run("open_log_folder", undefined, () => undefined);
   }
 
-  openDockerDownload() {
-    return this.run("open_docker_download", undefined, () => undefined);
-  }
-
   startRuntime() {
     return this.run("start_runtime", undefined, () => {
       this.runtime = { ...this.runtime, state: "starting" };
@@ -998,29 +975,6 @@ export class MockApi implements BibooApi {
 
   getSetupState() {
     return this.run("get_setup_state", undefined, () => this.setup);
-  }
-
-  retrySetup() {
-    return this.run("retry_setup", undefined, () => {
-      if (this.setup.phase !== "failed") throw err("busy", "Setup is already running.");
-      this.retries++;
-      const previous = this.setup;
-      this.setup = { phase: "checkingPc", steps: this.steps(["running", "pending", "pending", "pending"]) };
-      this.emit("setup-progress", this.setup);
-      this.later(this.opts.live ? 1200 : 0, () => {
-        const fixed = this.retries >= this.opts.retriesUntilDocker || this.opts.setup === "failed";
-        if (!fixed) {
-          this.setup = previous;
-        } else {
-          this.runtime = { ...this.runtime, kind: "dockerDesktop", state: "running" };
-          this.opts.setup = "progress";
-          this.setup = { phase: "checkingGpu", steps: this.steps(["done", "running", "pending", "pending"]) };
-          this.later(this.opts.live ? 1000 : 0, () => this.advanceSetup(0));
-        }
-        this.emit("setup-progress", this.setup);
-        this.emit("overview-changed", this.overview());
-      });
-    });
   }
 
   scanImportCandidates(includeHandled: boolean) {
@@ -1099,9 +1053,18 @@ export class MockApi implements BibooApi {
     );
   }
 
+  /**
+   * Starts the four setup steps again and returns at once. With `live` the steps advance on timers
+   * until ready; in tests they stay at the translator step until `finishRepair()`.
+   */
   repairSetup() {
     return this.run("repair_setup", undefined, () => {
+      const running = this.setup.phase !== "ready" && this.setup.phase !== "failed";
+      if (running) throw err("busy", "Biboo is already being repaired.");
+      this.setup = { phase: "checkingPc", steps: this.steps(["running", "pending", "pending", "pending"]) };
+      this.emit("setup-progress", this.setup);
       this.emit("overview-changed", this.overview());
+      this.later(this.opts.live ? 1200 : 0, () => this.advanceSetup(0));
     });
   }
 
@@ -1129,7 +1092,7 @@ export class MockApi implements BibooApi {
   }
 }
 
-/** Reads a scenario from the dev URL, e.g. `?setup=runtimeMissing&import=1&stopped=1&error=1&movefail=1`. */
+/** Reads a scenario from the dev URL, e.g. `?setup=notSetUp&import=1&stopped=1&error=1&movefail=1`. */
 export function mockOptionsFromUrl(search: string): MockOptions {
   const q = new URLSearchParams(search);
   const setup = q.get("setup") as SetupScenario | null;

@@ -4,6 +4,7 @@ export type ErrorCode =
   | "runtimeMissing" // no docker found
   | "runtimeStopped" // installed but not running and could not be started
   | "runtimeUnusable" // found but unusable (e.g. WSL disabled, no compose v2)
+  | "notSetUp" // the installer has not set Biboo up on this PC
   | "portInUse"
   | "invalidSetting"
   | "notFound"
@@ -20,8 +21,7 @@ export interface AppError {
   field?: string;
 }
 
-export type SetupPhase =
-  "notStarted" | "checkingPc" | "checkingGpu" | "preparingTranslator" | "startingReader" | "ready" | "failed";
+export type SetupPhase = "checkingPc" | "checkingGpu" | "preparingTranslator" | "startingReader" | "ready" | "failed";
 
 export interface SetupStep {
   id: "checkingPc" | "checkingGpu" | "preparingTranslator" | "startingReader";
@@ -258,10 +258,8 @@ export interface BibooApi {
   /** Opens the series' translated copy in the reader (the original when nothing is translated). */
   openSeriesInReader(seriesId: number): Promise<void>;
   openLogFolder(): Promise<void>;
-  openDockerDownload(): Promise<void>;
   startRuntime(): Promise<void>;
   getSetupState(): Promise<SetupState>;
-  retrySetup(): Promise<void>;
   scanImportCandidates(includeHandled: boolean): Promise<ImportCandidate[]>;
   addImportFolder(path: string): Promise<ImportCandidate>;
   startImport(candidateId: string): Promise<void>;
@@ -269,6 +267,7 @@ export interface BibooApi {
   getImportProgress(): Promise<ImportProgress>;
   /** `state: "idle"` when no library move is running. */
   getLibraryMoveProgress(): Promise<ImportProgress>;
+  /** Runs the installer's setup steps again, in the app. Progress arrives as `setup-progress`. */
   repairSetup(): Promise<void>;
   /** Native folder picker run by the backend. Resolves null when cancelled. */
   chooseFolder(purpose: FolderPurpose): Promise<string | null>;

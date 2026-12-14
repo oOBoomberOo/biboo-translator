@@ -35,6 +35,11 @@ export const chapters = (n: number) => plural(n, "chapter", "chapters");
  * A group label for one chapter reads "Chapter 1", never "Chapters 1–1": a range whose two ends
  * are the same, or a group that holds a single chapter, is shown as that chapter.
  */
+/** Home problem row label. Problems that are not about a series (a repair, a reader update) have no series. */
+export function problemLabel(series: string, message: string): string {
+  return series.trim() ? `${series} — ${message}` : message;
+}
+
 export function chapterRangeLabel(label: string, count: number): string {
   const range = /^Chapters\s+(.+?)\s*[–—]\s*(.+)$/.exec(label.trim());
   if (!range) return label;

@@ -4,12 +4,24 @@ import { describe, expect, it } from "vitest";
 import { App } from "../App";
 import type { MockApi } from "../api/mock";
 import type { RecentGroup } from "../api/types";
-import { chapterRangeLabel } from "../lib/format";
+import { chapterRangeLabel, problemLabel } from "../lib/format";
 import { renderWithApi } from "../test/render";
 
 const callsTo = (api: MockApi, command: string) => api.calls.filter((c) => c.command === command).map((c) => c.args);
 const showRecent = (api: MockApi, recent: RecentGroup[]) =>
   act(() => api.emit("overview-changed", { ...api.overview(), recent }));
+
+describe("Home: Problems", () => {
+  it("labels a problem without a series by its message alone", () => {
+    expect(problemLabel("", "Repair couldn't run. Nothing was changed.")).toBe(
+      "Repair couldn't run. Nothing was changed.",
+    );
+    expect(problemLabel(" ", "x")).toBe("x");
+    expect(problemLabel("Chainsaw Man", "Chapter 1 couldn't be translated")).toBe(
+      "Chainsaw Man — Chapter 1 couldn't be translated",
+    );
+  });
+});
 
 describe("Home: Recently translated", () => {
   it('labels a group of one chapter "Chapter 1", not "Chapters 1–1"', async () => {

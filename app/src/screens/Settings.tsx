@@ -92,16 +92,32 @@ interface Props {
   /** Reads the current library move from the backend (App applies it). */
   onReadMove: () => Promise<void>;
   onStartImport: (c: ImportCandidate) => Promise<void>;
+  /** Starts a repair. The setup screen replaces this page while it runs. */
+  onRepair: () => Promise<void>;
+  /** A repair started from this page has finished and worked. */
+  repairFinished: boolean;
 }
 
-export function SettingsScreen({ overview, libraryMove, onDismissMove, onReadMove, onStartImport }: Props) {
+export function SettingsScreen({
+  overview,
+  libraryMove,
+  onDismissMove,
+  onReadMove,
+  onStartImport,
+  onRepair,
+  repairFinished,
+}: Props) {
   const api = useApi();
   const [saved, setSaved] = useState<Settings | null>(null);
   const [draft, setDraft] = useState<Settings | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
+  // Open when there is something to show in it: a library move, or the result of a repair.
   const [advancedOpen, setAdvancedOpen] = useState(libraryMove !== null && libraryMove.state !== "done");
+  useEffect(() => {
+    if (repairFinished) setAdvancedOpen(true);
+  }, [repairFinished]);
   const savedRef = useRef<Settings | null>(null);
   savedRef.current = saved;
 
@@ -246,6 +262,8 @@ export function SettingsScreen({ overview, libraryMove, onDismissMove, onReadMov
             libraryMove={libraryMove}
             onDismissMove={onDismissMove}
             onStartImport={onStartImport}
+            onRepair={onRepair}
+            repairFinished={repairFinished}
           />
         )}
       </div>
@@ -261,6 +279,8 @@ function Advanced({
   libraryMove,
   onDismissMove,
   onStartImport,
+  onRepair,
+  repairFinished,
 }: {
   overview: Overview;
   draft: Settings;
@@ -269,6 +289,8 @@ function Advanced({
   libraryMove: ImportProgress | null;
   onDismissMove: () => void;
   onStartImport: (c: ImportCandidate) => Promise<void>;
+  onRepair: () => Promise<void>;
+  repairFinished: boolean;
 }) {
   const api = useApi();
   const a = draft.advanced;
@@ -384,12 +406,7 @@ function Advanced({
         </li>
       </ul>
       <div className="btn-row advanced-actions">
-        <button
-          type="button"
-          className="btn"
-          disabled={busy !== null}
-          onClick={() => void act("repair", () => api.repairSetup(), "Repair finished.")}
-        >
+        <button type="button" className="btn" disabled={busy !== null} onClick={() => void act("repair", onRepair)}>
           {busy === "repair" ? "Repairing…" : "Repair setup"}
         </button>
         {imports.button}
@@ -404,7 +421,7 @@ function Advanced({
       </div>
       <InlineError message={error} />
       <p className="note action-note" role="status">
-        {note}
+        {note ?? (repairFinished ? "Repair finished." : null)}
       </p>
       {imports.section}
     </>

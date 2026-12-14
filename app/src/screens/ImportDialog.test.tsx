@@ -120,16 +120,16 @@ describe("Import dialog", () => {
     expect(screen.queryByText(/was stopped/)).toBeNull();
   });
 
-  it("waits for first-run setup to finish, then offers the existing setup", async () => {
-    const { api } = renderWithApi(<App />, { setup: "progress", importCandidate: true });
-    await screen.findByText("Setting up Biboo");
+  it("offers the existing setup only once Biboo is ready", async () => {
+    const { api } = renderWithApi(<App />, { setup: "repairing", importCandidate: true });
+    await screen.findByText("Repairing Biboo");
     await act(async () => {
       await new Promise((r) => setTimeout(r, 50));
     }); // let effects and pending calls run
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(api.calls.some((c) => c.command === "scan_import_candidates")).toBe(false);
 
-    act(() => api.finishSetup());
+    act(() => api.finishRepair());
     await screen.findByRole("dialog", { name: "Bring over your library from your existing setup?" });
   });
 

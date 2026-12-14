@@ -166,12 +166,43 @@ export function App() {
     void rescanImports();
   }, [refresh, rescanImports]);
 
-  // Existing setups are offered once Biboo itself is ready: a scan during first-run
-  // setup can fail or race the stack, and the offer would be lost.
+  // Existing setups are offered only while Biboo is ready: a scan during a repair, or on a
+  // PC that isn't set up, can fail or race the stack, and the offer would be lost.
   const phase = overview?.setup.phase;
   useEffect(() => {
     if (phase === "ready") void rescanImports();
   }, [phase, rescanImports]);
+
+  // A repair started from Settings: the setup screen shows it while it runs. "running" becomes
+  // "finished" when the phase comes back to ready, and is dropped when the repair fails.
+  const [repair, setRepair] = useState<"running" | "finished" | null>(null);
+  const repairLeftReady = useRef(false);
+  const startRepair = useCallback(async () => {
+    repairLeftReady.current = false;
+    setRepair("running");
+    try {
+      await api.repairSetup();
+    } catch (e) {
+      setRepair(null);
+      throw e;
+    }
+  }, [api]);
+  useEffect(() => {
+    if (repair !== "running" || !phase) return;
+    if (phase === "failed") setRepair(null);
+    else if (phase !== "ready") repairLeftReady.current = true;
+    else if (repairLeftReady.current) setRepair("finished");
+  }, [repair, phase]);
+  // The result belongs to the Settings page the repair was started from.
+  useEffect(() => {
+    if (page !== "settings") setRepair((r) => (r === "finished" ? null : r));
+  }, [page]);
+  // A repair that didn't work (rolled back, or never started) also ends at ready; the backend
+  // reports it as the problem with this id, whatever its message says.
+  const repairRolledBack = overview?.problems.some((p) => p.id === "repair") ?? false;
+  useEffect(() => {
+    if (repairRolledBack) setRepair((r) => (r === "finished" ? null : r));
+  }, [repairRolledBack]);
 
   if (!overview) {
     return (
@@ -220,6 +251,8 @@ export function App() {
                   onDismissMove={() => setLibraryMove(null)}
                   onReadMove={readLibraryMove}
                   onStartImport={startImport}
+                  onRepair={startRepair}
+                  repairFinished={repair === "finished" && !repairRolledBack}
                 />
               )}
             </main>
