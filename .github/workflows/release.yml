@@ -1,0 +1,160 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and release, for example v0.1.0
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+  NODE_VERSION: "26.13.0"
+  RUST_VERSION: "1.99.1"
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check the tag name
+        shell: pwsh
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^v\d+\.\d+\.\d+$') {
+            Write-Error "Tag '$env:RELEASE_TAG' is not of the form vX.Y.Z."
+            exit 1
+          }
+
+      # build.rs copies images/translator and services/biboo into the bundle,
+      # so the whole repository is needed.
+      - name: Check out the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          persist-credentials: false
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install Rust
+        shell: pwsh
+        run: |
+          rustup toolchain install $env:RUST_VERSION --profile minimal --component rustfmt --no-self-update
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default $env:RUST_VERSION
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustc --version
+          cargo --version
+
+      - name: Install app dependencies
+        working-directory: app
+        run: npm ci
+
+      - name: Check Rust formatting
+        working-directory: app/src-tauri
+        run: cargo fmt --all -- --check
+
+      - name: Check app formatting
+        working-directory: app
+        run: npm run format:check
+
+      # services/biboo is a Bun project with no node_modules here. Its script is
+      # `prettier --check .`; run it with the app's Prettier, which is the same
+      # pinned version.
+      - name: Check watcher formatting
+        working-directory: services/biboo
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:GITHUB_WORKSPACE\app\node_modules\.bin;$env:PATH"
+          npm run format:check
+
+      - name: Run Rust tests
+        working-directory: app/src-tauri
+        run: cargo test --lib --locked
+
+      - name: Run frontend tests
+        working-directory: app
+        run: npx vitest run
+
+      - name: Type-check the frontend
+        working-directory: app
+        run: npx tsc --noEmit
+
+      - name: Check that the tag matches the app version
+        shell: pwsh
+        run: |
+          $expected = $env:RELEASE_TAG -replace '^v', ''
+          $found = [ordered]@{
+            'app/src-tauri/tauri.conf.json' = (Get-Content -Raw -Encoding UTF8 app/src-tauri/tauri.conf.json | ConvertFrom-Json).version
+            'app/package.json'              = (Get-Content -Raw -Encoding UTF8 app/package.json | ConvertFrom-Json).version
+            'app/src-tauri/Cargo.toml'      = ([regex]::Match((Get-Content -Raw -Encoding UTF8 app/src-tauri/Cargo.toml), '(?ms)^\[package\].*?^version\s*=\s*"([^"]+)"')).Groups[1].Value
+          }
+          $bad = $false
+          foreach ($file in $found.Keys) {
+            if ($found[$file] -ne $expected) {
+              Write-Host "::error file=$file::Version is '$($found[$file])' but the tag $env:RELEASE_TAG needs '$expected'."
+              $bad = $true
+            }
+          }
+          if ($bad) { exit 1 }
+          Write-Host "All version fields are $expected."
+
+      - name: Build the installer
+        working-directory: app
+        run: npm run tauri -- build --bundles nsis
+
+      - name: Publish the GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $installers = @(Get-ChildItem app/src-tauri/target/release/bundle/nsis/*-setup.exe)
+          if ($installers.Count -ne 1) {
+            Write-Error "Expected one installer, found $($installers.Count)."
+            exit 1
+          }
+          $installer = $installers[0]
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $installer.FullName).Hash.ToLowerInvariant()
+          $version = $env:RELEASE_TAG -replace '^v', ''
+
+          $notes = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          $lines = @(
+            "Download ``$($installer.Name)`` and run it. To upgrade an existing install, run this installer over it."
+            ''
+            'Requires Windows and Docker Desktop, or Docker Engine with Compose. The installer is not code-signed, so Windows SmartScreen may show a warning.'
+            ''
+            'SHA-256:'
+            ''
+            '```'
+            "$hash  $($installer.Name)"
+            '```'
+          )
+          [IO.File]::WriteAllLines($notes, $lines, [Text.UTF8Encoding]::new($false))
+
+          gh release view $env:RELEASE_TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:RELEASE_TAG $installer.FullName --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            gh release edit $env:RELEASE_TAG --notes-file $notes
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } else {
+            gh release create $env:RELEASE_TAG $installer.FullName --verify-tag --title "Biboo $version" --notes-file $notes
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          Write-Host "Released $($installer.Name) ($hash)."
