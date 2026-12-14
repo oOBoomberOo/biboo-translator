@@ -8,8 +8,8 @@ modified form.
 | Project | manga-image-translator |
 | Source | https://github.com/zyddnys/manga-image-translator |
 | Licence | GNU General Public License v3.0 (GPL-3.0), see `/app/LICENSE` in the image |
-| Pinned commit | `89d7a8ead7fc6f9b21236a6c51d3854ccfe0acbf` |
-| Source archive | `https://github.com/zyddnys/manga-image-translator/archive/89d7a8ead7fc6f9b21236a6c51d3854ccfe0acbf.tar.gz`, sha256 `355a4512c64cd8884860b114088fc5937d28132dee84b3a48ff054249f72a5fe` |
+| Pinned commit | `d7ede06e605a52a8918929c13ae8b24a719ec3ba` |
+| Source archive | `https://github.com/zyddnys/manga-image-translator/archive/d7ede06e605a52a8918929c13ae8b24a719ec3ba.tar.gz`, sha256 `e06114530f3ea9fc98b96702eedad2982ea052fb50f270be5f16f45da74a3472` |
 
 ## Modifications
 
@@ -28,8 +28,8 @@ Each patched place in the source carries a comment starting with
 Files added by Biboo Desktop (not part of upstream) live in `/app/bd/`:
 `entrypoint.py`, `cuda_probe.py`, `healthcheck.py`, `verify_models.py`,
 `check_runtime.py`, `models-expected.json`, `base-constraints.txt`,
-`constraints.txt`, `requirements-pinned.txt`, `requirements-cublas12.txt`, this
-notice and `VERSIONS.md`.
+`constraints.txt`, `requirements-pinned.txt`, `requirements-cublas12.txt` and
+this notice.
 
 `requirements-pinned.txt` is upstream's `requirements.txt` with one line
 changed at build time: `pydensecrf` is installed from commit
@@ -57,6 +57,22 @@ authors.
 - Python packages pinned by upstream's `requirements.txt` and their
   dependencies, at the versions listed in `constraints.txt`, under their own
   licences. `pydensecrf` is built from source at the commit given above.
+
+## What the build pins
+
+The image is built on the user's PC, so the build has to produce the same thing
+each time.
+
+Pinned, and enforced by the build: the Dockerfile frontend and the base image
+(by digest), the translator source (by sha256), `pydensecrf` (by commit), every
+other Python package (exact versions in `constraints.txt`; the build fails if
+the installed set differs), `nvidia-cublas-cu12` (by version and sha256) and the
+default model files (by the sha256 values in upstream's source).
+
+Not pinned: Python packages are pinned by version, not by hash; the packages
+pip installs temporarily to build `pydensecrf` are not covered; Ubuntu packages
+are installed at whatever version the archive serves on the day of the build;
+optional models that cannot be downloaded are left out of the image.
 - System packages installed with `apt-get` from the Ubuntu archive, the same
   list as upstream's Dockerfile: `git`, `python3-venv`, `ffmpeg`, `libsm6`,
   `libxext6`, `gimp`, `libvulkan1` and their dependencies. GIMP and FFmpeg are

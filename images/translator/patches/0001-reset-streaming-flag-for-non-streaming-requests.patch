@@ -7,7 +7,7 @@ non-streaming request through /simple_execute/{method_name} (which is what
 /translate/image uses) then returns a 1x1 white placeholder image instead of
 the translated page. Clear the flag before running the method.
 
-Upstream: zyddnys/manga-image-translator 89d7a8ead7fc6f9b21236a6c51d3854ccfe0acbf
+Upstream: zyddnys/manga-image-translator d7ede06e605a52a8918929c13ae8b24a719ec3ba
 ---
 diff --git a/manga_translator/mode/share.py b/manga_translator/mode/share.py
 --- a/manga_translator/mode/share.py

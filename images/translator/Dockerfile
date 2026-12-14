@@ -8,12 +8,12 @@
 # pinned commit, on a CUDA 13 PyTorch base (RTX 50xx / sm_120 support), with
 # Biboo's patches and every model of the default pipeline baked in.
 # Build (from this folder):  docker build -t biboo-desktop/translator:0.1.0 .
-# See README.md, VERSIONS.md and NOTICE.md.
+# See NOTICE.md.
 
 # Base pinned by tag AND digest (pulled 2026-12-14, linux/amd64 single-arch manifest).
 FROM pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime@sha256:3c0b174a1339193a5bcc4b37d737c9f5ca3c4782a2293d3888e4271367eddf44 AS deps
 
-ARG MIT_COMMIT=89d7a8ead7fc6f9b21236a6c51d3854ccfe0acbf
+ARG MIT_COMMIT=d7ede06e605a52a8918929c13ae8b24a719ec3ba
 # The base image's exact torch build. The build fails if pip changes it.
 ARG BASE_TORCH=2.14.1+cu130
 # Upstream's requirements.txt takes pydensecrf from the moving branch
@@ -39,7 +39,7 @@ RUN apt-get -o Acquire::Retries=5 update \
     && rm -rf /var/lib/apt/lists/* /var/cache/apt
 
 # Upstream source at the pinned commit; the tarball is checked by sha256.
-ADD --checksum=sha256:355a4512c64cd8884860b114088fc5937d28132dee84b3a48ff054249f72a5fe \
+ADD --checksum=sha256:e06114530f3ea9fc98b96702eedad2982ea052fb50f270be5f16f45da74a3472 \
     https://github.com/zyddnys/manga-image-translator/archive/${MIT_COMMIT}.tar.gz /tmp/mit.tar.gz
 RUN mkdir -p /app \
     && tar -xzf /tmp/mit.tar.gz --strip-components=1 -C /app \
@@ -58,7 +58,7 @@ COPY check_runtime.py constraints.txt /app/bd/
 # found. constraints.txt holds the exact version of every other package in the
 # tested image, so dependencies upstream does not pin cannot drift either, and
 # `check_runtime.py --frozen` fails the build if what got installed differs from
-# it in either direction. Versions are pinned, hashes are not (see VERSIONS.md).
+# it in either direction. Versions are pinned, hashes are not (see NOTICE.md).
 RUN python -m venv --system-site-packages "${VIRTUAL_ENV}" \
     && /usr/bin/python -m pip freeze \
         | grep -iE '^(torch|torchvision|torchaudio|triton|nvidia-[a-z0-9-]+)==' > /app/bd/base-constraints.txt \
@@ -82,15 +82,15 @@ RUN python -m venv --system-site-packages "${VIRTUAL_ENV}" \
 
 FROM deps
 
-ARG MIT_COMMIT=89d7a8ead7fc6f9b21236a6c51d3854ccfe0acbf
+ARG MIT_COMMIT=d7ede06e605a52a8918929c13ae8b24a719ec3ba
 ARG BD_VERSION=0.1.0
 
 # The base image's WORKDIR is /workspace; upstream's scripts expect /app.
 WORKDIR /app
 
 # ctranslate2 4.8.2 (sugoi) dlopens libcublas.so.12; the CUDA 13 base only has
-# libcublas.so.13 and no dependency provides it (checked at build time, see
-# VERSIONS.md). Installed without its nvrtc dependency (not needed for this).
+# libcublas.so.13 and no dependency provides it (checked at build time by
+# check_runtime.py). Installed without its nvrtc dependency (not needed for this).
 COPY requirements-cublas12.txt /app/bd/requirements-cublas12.txt
 RUN pip install --no-cache-dir --no-deps --require-hashes -r /app/bd/requirements-cublas12.txt
 ENV LD_LIBRARY_PATH="/opt/venv/lib/python3.12/site-packages/nvidia/cublas/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
@@ -135,7 +135,7 @@ RUN cd /app \
     && python /app/bd/check_runtime.py --patches
 
 COPY entrypoint.py cuda_probe.py healthcheck.py /app/bd/
-COPY NOTICE.md VERSIONS.md /app/bd/
+COPY NOTICE.md /app/bd/
 
 LABEL org.opencontainers.image.title="biboo-desktop/translator" \
       org.opencontainers.image.version="${BD_VERSION}" \

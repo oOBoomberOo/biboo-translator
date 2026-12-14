@@ -9,7 +9,7 @@ fails with 401 from the instance and 500 to the caller. Publish the nonce in
 the server process's MT_WEB_NONCE and send it as X-Nonce from sent() and
 sent_stream(). The batch helpers are left as upstream wrote them.
 
-Upstream: zyddnys/manga-image-translator 89d7a8ead7fc6f9b21236a6c51d3854ccfe0acbf
+Upstream: zyddnys/manga-image-translator d7ede06e605a52a8918929c13ae8b24a719ec3ba
 ---
 diff --git a/server/instance.py b/server/instance.py
 --- a/server/instance.py
