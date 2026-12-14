@@ -1,0 +1,61 @@
+From: Biboo Desktop <biboo-desktop@localhost>
+Subject: [PATCH] server: send the nonce to the translator instance
+
+With --start-instance, server/main.py starts the translator instance with
+--nonce <nonce>, and the instance (manga_translator/mode/share.py) rejects any
+request whose X-Nonce header does not match. But server/instance.py calls
+fetch_data()/fetch_data_stream() without headers, so every /translate/* request
+fails with 401 from the instance and 500 to the caller. Publish the nonce in
+the server process's MT_WEB_NONCE and send it as X-Nonce from sent() and
+sent_stream(). The batch helpers are left as upstream wrote them.
+
+Upstream: zyddnys/manga-image-translator 89d7a8ead7fc6f9b21236a6c51d3854ccfe0acbf
+---
+diff --git a/server/instance.py b/server/instance.py
+--- a/server/instance.py
++++ b/server/instance.py
+@@ -1,3 +1,4 @@
++import os
+ from asyncio import Event, Lock
+ from typing import List
+ 
+@@ -7,6 +8,14 @@ from pydantic import BaseModel
+ from manga_translator import Config
+ from server.sent_data_internal import fetch_data_stream, NotifyType, fetch_data
+ 
++
++def _nonce_headers():
++    # Biboo Desktop patch 0002: the translator instance rejects requests
++    # without the X-Nonce header; server/main.py publishes the nonce here.
++    nonce = os.getenv('MT_WEB_NONCE')
++    return {'X-Nonce': nonce} if nonce else {}
++
++
+ class ExecutorInstance(BaseModel):
+     ip: str
+     port: int
+@@ -16,10 +25,10 @@ class ExecutorInstance(BaseModel):
+         self.busy = False
+ 
+     async def sent(self, image: Image, config: Config):
+-        return await fetch_data("http://"+self.ip+":"+str(self.port)+"/simple_execute/translate", image, config)
++        return await fetch_data("http://"+self.ip+":"+str(self.port)+"/simple_execute/translate", image, config, headers=_nonce_headers())
+ 
+     async def sent_stream(self, image: Image, config: Config, sender: NotifyType):
+-        await fetch_data_stream("http://"+self.ip+":"+str(self.port)+"/execute/translate", image, config, sender)
++        await fetch_data_stream("http://"+self.ip+":"+str(self.port)+"/execute/translate", image, config, sender, headers=_nonce_headers())
+ 
+     async def sent_batch(self, images: List[Image.Image], config: Config, batch_size: int):
+         """发送批量翻译请求"""
+diff --git a/server/main.py b/server/main.py
+--- a/server/main.py
++++ b/server/main.py
+@@ -284,6 +284,8 @@ def prepare(args):
+         nonce = os.getenv('MT_WEB_NONCE', generate_nonce())
+     else:
+         nonce = args.nonce
++    # Biboo Desktop patch 0002: let server/instance.py send the nonce.
++    os.environ['MT_WEB_NONCE'] = nonce
+     if args.start_instance:
+         return start_translator_client_proc(args.host, args.port + 1, nonce, args)
+     folder_name= "upload-cache"

@@ -1,0 +1,4 @@
+# CUDA 12 cuBLAS for ctranslate2 4.8.2 (sugoi translator). The CUDA 13 base
+# image only ships libcublas.so.13; ctranslate2's wheels dlopen libcublas.so.12.
+# Installed with --no-deps --require-hashes. Hash: PyPI, manylinux_2_27_x86_64 wheel.
+nvidia-cublas-cu12==12.9.3.13 --hash=sha256:d7d51055f161b317c7105ddaae90e71eda059026074ffef93cf7cde2886bfe72

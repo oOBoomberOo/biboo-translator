@@ -1,0 +1,30 @@
+# Development stack: the translator image only, on host port 8100.
+# Run from the repository root:
+#   docker compose -f images/translator/compose.dev.yaml up -d --build
+# Not used by the app; the app generates its own compose file.
+# Models are baked into the image: do not mount anything over /app/models.
+name: bd-dev
+
+services:
+  translator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BD_VERSION: ${BD_VERSION:-0.1.0}
+    image: biboo-desktop/translator:${BD_VERSION:-0.1.0}
+    container_name: bd-translator
+    environment:
+      MIT_USE_GPU: "1"
+      MIT_GPU_MODE: full
+    ports:
+      - "127.0.0.1:8100:8000"
+    volumes:
+      - ../../.agent/result:/app/result
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

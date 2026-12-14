@@ -1,0 +1,26 @@
+From: Biboo Desktop <biboo-desktop@localhost>
+Subject: [PATCH] mode/share.py: reset streaming flag for non-streaming requests
+
+The /execute/{method_name} handler (used by the web UI's streaming endpoints)
+sets MangaTranslator._is_streaming_mode and nothing ever resets it. Every later
+non-streaming request through /simple_execute/{method_name} (which is what
+/translate/image uses) then returns a 1x1 white placeholder image instead of
+the translated page. Clear the flag before running the method.
+
+Upstream: zyddnys/manga-image-translator 89d7a8ead7fc6f9b21236a6c51d3854ccfe0acbf
+---
+diff --git a/manga_translator/mode/share.py b/manga_translator/mode/share.py
+--- a/manga_translator/mode/share.py
++++ b/manga_translator/mode/share.py
+@@ -141,6 +141,11 @@ class MangaShare:
+             self.check_lock()
+             method = self.get_fn(method_name)
+             attr = restricted_loads(await request.body())
++            # Biboo Desktop patch 0001: /execute (used by the web UI) sets
++            # _is_streaming_mode and nothing resets it. A later non-streaming
++            # request (/translate/image) would then get a 1x1 white placeholder
++            # instead of the translated page, so always clear it here.
++            self.manga._is_streaming_mode = False
+             try:
+                 if asyncio.iscoroutinefunction(method):
+                     result = await method(**attr)
