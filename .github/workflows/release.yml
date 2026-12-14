@@ -20,8 +20,6 @@ concurrency:
 
 env:
   RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
-  NODE_VERSION: "26.13.0"
-  RUST_VERSION: "1.99.1"
 
 jobs:
   release:
@@ -44,57 +42,7 @@ jobs:
           ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
 
-      - name: Install Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-
-      - name: Install Rust
-        shell: pwsh
-        run: |
-          rustup toolchain install $env:RUST_VERSION --profile minimal --component rustfmt --no-self-update
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          rustup default $env:RUST_VERSION
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          rustc --version
-          cargo --version
-
-      - name: Install app dependencies
-        working-directory: app
-        run: npm ci
-
-      - name: Check Rust formatting
-        working-directory: app/src-tauri
-        run: cargo fmt --all -- --check
-
-      - name: Check app formatting
-        working-directory: app
-        run: npm run format:check
-
-      # services/biboo is a Bun project with no node_modules here. Its script is
-      # `prettier --check .`; run it with the app's Prettier, which is the same
-      # pinned version.
-      - name: Check watcher formatting
-        working-directory: services/biboo
-        shell: pwsh
-        run: |
-          $env:PATH = "$env:GITHUB_WORKSPACE\app\node_modules\.bin;$env:PATH"
-          npm run format:check
-
-      - name: Run Rust tests
-        working-directory: app/src-tauri
-        run: cargo test --lib --locked
-
-      - name: Run frontend tests
-        working-directory: app
-        run: npx vitest run
-
-      - name: Type-check the frontend
-        working-directory: app
-        run: npx tsc --noEmit
-
+      # Before the long steps: a wrong version fails in seconds.
       - name: Check that the tag matches the app version
         shell: pwsh
         run: |
@@ -114,9 +62,13 @@ jobs:
           if ($bad) { exit 1 }
           Write-Host "All version fields are $expected."
 
-      - name: Build the installer
-        working-directory: app
-        run: npm run tauri -- build --bundles nsis
+      # Same checks, tests and build as CI. The Rust build cache is restored from
+      # the last CI run on main and not saved here: a cache saved on a tag could
+      # not be read by any other tag.
+      - name: Check and build
+        uses: ./.github/actions/build
+        with:
+          save-cache: "false"
 
       - name: Publish the GitHub release
         shell: pwsh

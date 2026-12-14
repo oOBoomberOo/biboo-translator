@@ -1,0 +1,99 @@
+name: Check and build Biboo
+description: >
+  Installs the toolchains, restores the Rust build cache, runs the format checks
+  and tests, and builds the installer. Used by the CI and Release workflows so
+  both run exactly the same steps. The repository must already be checked out.
+
+inputs:
+  save-cache:
+    description: >
+      Save the Rust build cache at the end of the job. Only runs on the default
+      branch should save: a cache saved on a tag cannot be read by other tags.
+    required: false
+    default: "false"
+  node-version:
+    description: Node version to install.
+    required: false
+    default: "26.13.0"
+  rust-version:
+    description: Rust toolchain to install.
+    required: false
+    default: "1.99.1"
+
+runs:
+  using: composite
+  steps:
+    - name: Install Node
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: npm
+        cache-dependency-path: app/package-lock.json
+
+    - name: Install Rust
+      shell: pwsh
+      env:
+        RUST_VERSION: ${{ inputs.rust-version }}
+      run: |
+        rustup toolchain install $env:RUST_VERSION --profile minimal --component rustfmt --no-self-update
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        rustup default $env:RUST_VERSION
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        rustc --version
+        cargo --version
+
+    # Caches the Cargo registry and the compiled dependencies (test and release
+    # profiles). The key ignores Biboo's own version, so a version bump keeps the
+    # cache; a dependency change falls back to the previous cache and rebuilds
+    # only what changed. The same key is used by CI and Release.
+    - name: Restore the Rust build cache
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        workspaces: app/src-tauri -> target
+        shared-key: biboo
+        save-if: ${{ inputs.save-cache }}
+
+    - name: Install app dependencies
+      shell: pwsh
+      working-directory: app
+      run: npm ci
+
+    - name: Check Rust formatting
+      shell: pwsh
+      working-directory: app/src-tauri
+      run: cargo fmt --all -- --check
+
+    - name: Check app formatting
+      shell: pwsh
+      working-directory: app
+      run: npm run format:check
+
+    # services/biboo is a Bun project with no node_modules here. Its script is
+    # `prettier --check .`; run it with the app's Prettier, which is the same
+    # pinned version.
+    - name: Check watcher formatting
+      shell: pwsh
+      working-directory: services/biboo
+      run: |
+        $env:PATH = "$env:GITHUB_WORKSPACE\app\node_modules\.bin;$env:PATH"
+        npm run format:check
+
+    - name: Run Rust tests
+      shell: pwsh
+      working-directory: app/src-tauri
+      run: cargo test --lib --locked
+
+    - name: Run frontend tests
+      shell: pwsh
+      working-directory: app
+      run: npx vitest run
+
+    - name: Type-check the frontend
+      shell: pwsh
+      working-directory: app
+      run: npx tsc --noEmit
+
+    - name: Build the installer
+      shell: pwsh
+      working-directory: app
+      run: npm run tauri -- build --bundles nsis

@@ -69,7 +69,7 @@ file in its error message.
 | `app/src-tauri/` | Tauri 2 Rust backend, installer hooks and icons |
 | `services/biboo/` | The watcher: a Bun service that sends downloaded pages to the translator |
 | `images/translator/` | Dockerfile and patches for the translator image |
-| `.github/workflows/` | Release workflow |
+| `.github/` | CI and release workflows, and the build steps they share |
 
 `app/src-tauri/build.rs` copies `images/translator` and `services/biboo` into
 `app/src-tauri/resources/stack/` on every build so they ship inside the
@@ -135,6 +135,13 @@ runs the tests, fails if the tag does not match the version in the files above,
 builds the NSIS installer on a Windows runner, and creates the GitHub release
 with the installer attached and its SHA-256 in the notes. The same workflow can
 be started by hand for an existing tag from the Actions tab.
+
+Every push to `main` runs `.github/workflows/ci.yml`, which does the same checks
+and build without publishing, and saves the Rust build cache. Release builds
+restore that cache, so push to `main` and let CI finish before pushing a tag;
+otherwise the release compiles every dependency from scratch. Both workflows
+share their steps in `.github/actions/build/action.yml`, which is also where the
+Node and Rust versions are pinned.
 
 ## Licences
 
