@@ -11,6 +11,7 @@ import type {
 } from "../api/types";
 import { DetailsToggle, InlineError, ProgressBar } from "../components/common";
 import { ChevronIcon } from "../components/Icons";
+import { SaveErrorReport } from "../components/SaveErrorReport";
 import { formatCount, formatSize, formatSizeOf, formatWhen, lowerFirst, plural } from "../lib/format";
 import { hasRoomFor, sizeLine } from "./ImportDialog";
 
@@ -418,7 +419,11 @@ function Advanced({
         >
           Open log folder
         </button>
+        <SaveErrorReport />
       </div>
+      <p className="note action-note">
+        The report includes your settings, recent logs and the names of your series. Nothing is sent anywhere.
+      </p>
       <InlineError message={error} />
       <p className="note action-note" role="status">
         {note ?? (repairFinished ? "Repair finished." : null)}

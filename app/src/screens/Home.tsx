@@ -6,6 +6,7 @@ import type { Page, SeriesQuery } from "../App";
 import { Cover, InlineError, ProgressBar } from "../components/common";
 import { useContextMenu, type MenuItem } from "../components/ContextMenu";
 import { WarnMark } from "../components/Icons";
+import { SaveErrorReport } from "../components/SaveErrorReport";
 import { chapterRangeLabel, chapters, formatWhen, problemLabel } from "../lib/format";
 
 interface Props {
@@ -264,9 +265,10 @@ function ProblemRow({ problem: p, onRetry, busy }: { problem: Problem; onRetry: 
       <Cover url={p.coverUrl} className="thumb" />
       <div className="grow">
         <p className="title">{label}</p>
-        <p className="problem-details" id={id} hidden={!open}>
-          {p.detail}
-        </p>
+        <div className="problem-details" id={id} hidden={!open}>
+          <p>{p.detail}</p>
+          {open && <SaveErrorReport />}
+        </div>
       </div>
       <button type="button" className="btn" disabled={busy} onClick={onRetry}>
         Try again <span className="sr">— {label}</span>

@@ -216,6 +216,13 @@ export interface MatchingArgs {
 
 export type FolderPurpose = "library" | "import";
 
+export interface WindowErrorReport {
+  message: string;
+  stack?: string;
+  /** Where the window caught it. */
+  source?: "error" | "unhandledrejection" | "render";
+}
+
 export type NavigateTarget = "home" | "series" | "settings";
 
 export interface NavigatePayload {
@@ -269,6 +276,10 @@ export interface BibooApi {
   getLibraryMoveProgress(): Promise<ImportProgress>;
   /** Runs the installer's setup steps again, in the app. Progress arrives as `setup-progress`. */
   repairSetup(): Promise<void>;
+  /** Writes an error from the window to the log. Never rejects. */
+  logWindowError(report: WindowErrorReport): Promise<void>;
+  /** Saves a zip with settings and logs to the Desktop and shows it in Explorer. Can take half a minute. */
+  saveErrorReport(): Promise<{ path: string }>;
   /** Native folder picker run by the backend. Resolves null when cancelled. */
   chooseFolder(purpose: FolderPurpose): Promise<string | null>;
   listen<E extends EventName>(event: E, handler: (payload: EventMap[E]) => void): Promise<Unlisten>;

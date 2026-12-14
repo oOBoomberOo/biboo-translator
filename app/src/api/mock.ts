@@ -24,6 +24,7 @@ import type {
   SetupState,
   SetupStep,
   Unlisten,
+  WindowErrorReport,
 } from "./types";
 
 /** `repairing`: a repair is halfway. `notSetUp`: the installer never ran. `failed`: a repair was rolled back. */
@@ -1066,6 +1067,19 @@ export class MockApi implements BibooApi {
       this.emit("overview-changed", this.overview());
       this.later(this.opts.live ? 1200 : 0, () => this.advanceSetup(0));
     });
+  }
+
+  logWindowError(report: WindowErrorReport) {
+    return this.run("log_window_error", report, () => undefined).catch(() => undefined);
+  }
+
+  /** Collecting the logs takes a while in the real app; with `live` the mock waits a moment too. */
+  async saveErrorReport() {
+    const result = await this.run("save_error_report", undefined, () => ({
+      path: "C:\\Users\\you\\Desktop\\Biboo error report 2026-12-14 14-05.zip",
+    }));
+    if (this.opts.live) await new Promise<void>((resolve) => this.later(1500, resolve));
+    return result;
   }
 
   /** What the native picker "returns" per purpose; tests may change it (null = cancelled). */

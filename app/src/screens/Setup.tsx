@@ -4,6 +4,7 @@ import { toAppError } from "../api/client";
 import type { RuntimeStatus, SetupState, SetupStep } from "../api/types";
 import { DetailsToggle, InlineError, ProgressBar } from "../components/common";
 import { CheckMark, DoingMark, TodoMark, WarnMark } from "../components/Icons";
+import { SaveErrorReport } from "../components/SaveErrorReport";
 import { formatSizeOf, formatCount } from "../lib/format";
 
 /**
@@ -136,7 +137,10 @@ function NotReady({ setup, runtime }: { setup: SetupState; runtime: RuntimeStatu
             <InlineError message={error} />
           </>
         )}
-        <DetailsToggle>{details.join("\n")}</DetailsToggle>
+        <div className="btn-row">
+          <DetailsToggle>{details.join("\n")}</DetailsToggle>
+          <SaveErrorReport />
+        </div>
       </section>
     </div>
   );

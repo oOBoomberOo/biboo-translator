@@ -109,6 +109,13 @@ export const tauriApi: BibooApi = {
   getImportProgress: () => call<ImportProgress>("get_import_progress"),
   getLibraryMoveProgress: () => call<ImportProgress>("get_library_move_progress"),
   repairSetup: () => call<void>("repair_setup"),
+  // Reporting an error must never cause another one, so a failure here is dropped.
+  logWindowError: (report) =>
+    invoke<void>("log_window_error", { message: report.message, stack: report.stack, source: report.source }).then(
+      () => undefined,
+      () => undefined,
+    ),
+  saveErrorReport: () => call<{ path: string }>("save_error_report"),
   chooseFolder: (purpose: FolderPurpose) => call<string | null>("choose_folder", { purpose }),
 
   async listen<E extends EventName>(event: E, handler: (payload: EventMap[E]) => void): Promise<Unlisten> {

@@ -375,6 +375,28 @@ h2.section {
 .btn-row.actions {
   margin: 20px 0 16px;
 }
+/* Text that belongs to a button in the row (its result, its details) goes on its own line below the buttons. */
+.btn-row > .report-line,
+.btn-row > .inline-error,
+.btn-row > .details {
+  order: 1;
+  flex-basis: 100%;
+  margin: 0;
+}
+.btn-row > .btn.link {
+  align-self: center;
+  margin-right: 8px;
+}
+.report-line {
+  margin: 8px 0 0;
+  user-select: text;
+}
+.report-line:empty {
+  display: none;
+}
+.problem-details > p {
+  margin: 0 0 8px;
+}
 
 /* Switch */
 input[role="switch"] {

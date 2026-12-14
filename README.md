@@ -48,6 +48,19 @@ version can be installed over any other.
 Uninstalling also needs Docker running. If it isn't, the uninstaller removes
 nothing.
 
+## Reporting a problem
+
+Click "Save error report". The button is in Settings under Advanced, in the
+details of each problem on the Home page, and on the screen Biboo shows when it
+can't start or something went wrong. It saves a zip file to your Desktop and
+opens the folder. Send that file to the developer.
+
+The file contains your settings, recent logs and the names of your series.
+Nothing is uploaded; the file leaves your PC only if you send it.
+
+If the installer fails, it saves the same report to your Desktop and names the
+file in its error message.
+
 ## Repository layout
 
 | Path | Contents |
@@ -96,7 +109,8 @@ bun test
 bun run format:check
 ```
 
-The translator image has its own notes in `images/translator/README.md`.
+What the translator image contains, and what its build pins, is in
+`images/translator/NOTICE.md`.
 
 ## Releasing
 

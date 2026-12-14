@@ -15,9 +15,12 @@ describe("Biboo is not set up", () => {
 
     await screen.findByRole("heading", { name: "Biboo can't start" });
     expect(screen.getByText("Biboo isn't set up on this PC. Run the installer again.")).toBeTruthy();
-    // No main navigation, and the only control is the details toggle.
+    // No main navigation, and no control that tries to set up or repair.
     expect(screen.queryByRole("navigation")).toBeNull();
-    expect(screen.getAllByRole("button").map((b) => b.textContent?.trim())).toEqual(["Show details"]);
+    expect(screen.getAllByRole("button").map((b) => b.textContent?.trim())).toEqual([
+      "Show details",
+      "Save error report",
+    ]);
     expect(screen.queryByRole("list")).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Show details" }));
