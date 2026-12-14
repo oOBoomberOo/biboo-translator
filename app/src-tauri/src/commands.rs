@@ -1,4 +1,4 @@
-//! Every command in docs/CONTRACT.md. Thin wrappers over `Core`.
+//! Every command the window can call. Thin wrappers over `Core`.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

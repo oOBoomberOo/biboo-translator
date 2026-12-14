@@ -1,4 +1,4 @@
-// TypeScript mirror of docs/CONTRACT.md. Change the contract first, then this file.
+// TypeScript mirror of the backend's wire types (app/src-tauri/src/types.rs). Keep both in step.
 
 export type ErrorCode =
   | "runtimeMissing" // no docker found

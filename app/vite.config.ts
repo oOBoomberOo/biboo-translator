@@ -2,7 +2,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// Tauri expects a fixed dev port (see docs/CONTRACT.md) and reads ../dist.
+// Tauri expects a fixed dev port (devUrl in tauri.conf.json) and reads ../dist.
 export default defineConfig({
   plugins: [react()],
   clearScreen: false,

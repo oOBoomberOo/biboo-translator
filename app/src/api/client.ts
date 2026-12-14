@@ -1,4 +1,4 @@
-// Tauri implementation of BibooApi: one function per command in docs/CONTRACT.md.
+// Tauri implementation of BibooApi: one function per backend command.
 import { invoke } from "@tauri-apps/api/core";
 import { listen as tauriListen } from "@tauri-apps/api/event";
 import type {

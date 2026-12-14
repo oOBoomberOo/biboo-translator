@@ -1,4 +1,4 @@
-//! Wire types shared with the window. Mirrors `docs/CONTRACT.md` exactly.
+//! Wire types shared with the window. `app/src/api/types.ts` mirrors them exactly.
 
 use serde::{Deserialize, Serialize};
 

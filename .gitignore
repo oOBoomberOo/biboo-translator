@@ -27,7 +27,7 @@ data/
 temp/
 
 # Mockup placeholder covers are copyrighted: never commit
-docs/mockup/
+docs/
 
 # Scratch images dropped in the repository root
 /*.png

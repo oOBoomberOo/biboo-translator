@@ -44,7 +44,6 @@ version over a newer one is blocked.
 | `app/src-tauri/` | Tauri 2 Rust backend, installer hooks and icons |
 | `services/biboo/` | The watcher: a Bun service that sends downloaded pages to the translator |
 | `images/translator/` | Dockerfile and patches for the translator image |
-| `docs/` | Specification, frontend/backend contract, dependency notes, UI mockup |
 | `.github/workflows/` | Release workflow |
 
 `app/src-tauri/build.rs` copies `images/translator` and `services/biboo` into
