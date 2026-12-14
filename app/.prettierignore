@@ -1,0 +1,9 @@
+package-lock.json
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/resources/stack/
+src-tauri/icons/
+src-tauri/tests/fixtures/
+.agent/
