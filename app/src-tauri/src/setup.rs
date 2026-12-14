@@ -181,16 +181,20 @@ impl Engine {
         let cli = self.require_cli().await?;
         let stack = self.stack().await?;
         let res = self.resources.clone();
-        // Four units (watcher, translator, reader, helper) of 1000 each; within a unit the
-        // fraction comes from `Tracker`, which never goes back.
-        const UNIT: u64 = 1000;
-        let mut done_units = 0u64;
-        let total = 4 * UNIT;
+        // Shares of the whole (in thousandths) by the work each part really does: the
+        // translator's build is most of it. Within a part the fraction comes from
+        // `Tracker`, which never goes back.
+        const SHARE: [u64; 4] = [60, 800, 100, 40];
+        let total: u64 = SHARE.iter().sum();
+        let start_of = |part: usize| SHARE[..part].iter().sum::<u64>();
+        let mut part = 0usize;
         for (svc, dir, subject) in [
             ("biboo", res.join("biboo"), Subject::Watcher),
             ("translator", res.join("translator"), Subject::Translator),
         ] {
             let label = subject.label();
+            let (base, share) = (start_of(part), SHARE[part]);
+            part += 1;
             let tag = images.get(svc).cloned().unwrap_or_default();
             let hash = {
                 let d = dir.clone();
@@ -200,8 +204,7 @@ impl Engine {
             };
             let current = stack::image_label(cli, &tag, compose::CONTEXT_HASH_LABEL).await;
             if current.as_deref() == Some(hash.as_str()) {
-                done_units += 1;
-                progress(done_units * UNIT, total, label);
+                progress(base + share, total, label);
                 continue;
             }
             // Same build files under another version's tag: re-tag instead of rebuilding.
@@ -229,22 +232,21 @@ impl Engine {
                         dir.display()
                     )));
                 }
-                progress(done_units * UNIT, total, label);
-                let steps = std::fs::read_to_string(dir.join("Dockerfile"))
+                progress(base, total, label);
+                let plan = std::fs::read_to_string(dir.join("Dockerfile"))
                     .map(|t| crate::build_progress::dockerfile_steps(&t))
-                    .unwrap_or(0);
-                let mut tracker = Tracker::new(subject).with_steps(steps);
-                let base = done_units * UNIT;
+                    .unwrap_or_default();
+                let mut tracker = Tracker::new(subject).with_plan(&plan);
                 let mut on_line = |line: &str| {
                     let before = tracker.per_mille();
                     if tracker.feed(line).is_some() || tracker.per_mille() != before {
-                        progress(base + tracker.per_mille(), total, tracker.phrase());
+                        let f = base + share * tracker.per_mille() / 1000;
+                        progress(f, total, tracker.phrase());
                     }
                 };
-                stack.build(svc, &mut on_line).await?;
+                stack.build(svc, &mut on_line, &self.cancel).await?;
             }
-            done_units += 1;
-            progress(done_units * UNIT, total, label);
+            progress(base + share, total, label);
         }
         for svc in crate::reader_update::UPDATED_SERVICES {
             let subject = if svc == "suwayomi" {
@@ -252,24 +254,31 @@ impl Engine {
             } else {
                 Subject::Helper
             };
+            let (base, share) = (start_of(part), SHARE[part]);
+            part += 1;
             let image = images.get(svc).cloned().unwrap_or_default();
             // A channel tag (no digest yet) is pulled so a new stack starts on the
             // channel's current release; a recorded digest only when it is missing.
             if image.contains('@') && stack::image_exists(cli, &image).await {
-                done_units += 1;
+                progress(base + share, total, subject.label());
                 continue;
             }
-            progress(done_units * UNIT, total, subject.label());
+            progress(base, total, subject.label());
             let mut tracker = Tracker::new(subject);
-            let base = done_units * UNIT;
             let mut on_line = |line: &str| {
-                if tracker.feed(line).is_some() {
-                    progress(base, total, tracker.phrase());
+                let before = tracker.per_mille();
+                if tracker.feed(line).is_some() || tracker.per_mille() != before {
+                    progress(
+                        base + share * tracker.per_mille() / 1000,
+                        total,
+                        tracker.phrase(),
+                    );
                 }
             };
-            stack.pull_with_progress(svc, &mut on_line).await?;
-            done_units += 1;
-            progress(done_units * UNIT, total, subject.label());
+            stack
+                .pull_with_progress(svc, &mut on_line, &self.cancel)
+                .await?;
+            progress(base + share, total, subject.label());
         }
         Ok(())
     }

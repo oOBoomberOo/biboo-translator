@@ -1,6 +1,7 @@
 //! Biboo Desktop backend.
 
 pub mod build_progress;
+pub mod cancel;
 pub mod commands;
 pub mod compose;
 pub mod control;
@@ -15,6 +16,7 @@ pub mod fsutil;
 pub mod gpu;
 pub mod import;
 pub mod install_state;
+pub mod installer_ui;
 pub mod library;
 pub mod logging;
 pub mod net;
@@ -91,11 +93,20 @@ pub fn set_autostart(app: &AppHandle, on: bool) {
 /// Headless runs for the installer: no window, no WebView, no Tauri.
 fn run_headless(mode: LaunchMode, paths: AppPaths) -> i32 {
     match mode {
-        LaunchMode::Preflight => provision::run_preflight(&paths),
+        LaunchMode::Preflight { cancel_event } => {
+            provision::run_preflight(&paths, cancel_event.as_deref())
+        }
         LaunchMode::Provision {
             resources,
             install_dir,
-        } => provision::run_provision(paths, &resources, &install_dir),
+            ui,
+            cancel_event,
+        } => provision::run_provision(paths, &resources, &install_dir, ui, cancel_event.as_deref()),
+        LaunchMode::CancelProvision { cancel_event } => {
+            let reached = cancel_event.as_deref().is_some_and(cancel::signal);
+            tracing::info!(target: "setup", reached, "cancel requested by the installer");
+            0
+        }
         LaunchMode::Usage(msg) => {
             provision::say(&msg);
             provision::EXIT_USAGE

@@ -33,12 +33,24 @@ pub enum LaunchMode {
         purge: bool,
     },
     /// The installer's checks before it changes anything.
-    Preflight,
+    Preflight {
+        /// The installer's cancel event (interactive installs only).
+        cancel_event: Option<String>,
+    },
     /// The installer sets up (or switches) the stack, building from `resources` (its temp
     /// copy of `resources\stack`); the app will be installed in `install_dir`.
     Provision {
         resources: PathBuf,
         install_dir: PathBuf,
+        /// The installer's progress bar, status text and Cancel button (interactive
+        /// installs only); invalid ones are ignored.
+        ui: crate::installer_ui::Handles,
+        cancel_event: Option<String>,
+    },
+    /// The installer's Cancel button: sets the installer's cancel event, which the
+    /// running step (preflight or provisioning) waits on.
+    CancelProvision {
+        cancel_event: Option<String>,
     },
     /// Writes an error report to the Desktop and prints its path (the installer runs it
     /// when it fails).
@@ -54,8 +66,9 @@ impl LaunchMode {
             LaunchMode::Normal { .. } => "app",
             LaunchMode::QuitForUpdate => "quit-for-update",
             LaunchMode::StopStack { .. } => "stop-stack",
-            LaunchMode::Preflight => "preflight",
+            LaunchMode::Preflight { .. } => "preflight",
             LaunchMode::Provision { .. } => "provision",
+            LaunchMode::CancelProvision { .. } => "cancel-provision",
             LaunchMode::SaveReport => "save-report",
             LaunchMode::Usage(_) => "usage",
         }
@@ -72,18 +85,35 @@ pub fn parse_args<I: IntoIterator<Item = String>>(args: I) -> LaunchMode {
             .filter(|v| !v.trim().is_empty() && !v.starts_with("--"))
             .map(PathBuf::from)
     };
-    if has("--provision") {
+    // A window handle as the installer prints it (decimal); anything else is no handle.
+    let handle = |a: &str| {
+        args.iter()
+            .position(|x| x.eq_ignore_ascii_case(a))
+            .and_then(|i| args.get(i + 1))
+            .and_then(|v| v.trim().parse::<i64>().ok())
+            .filter(|h| *h != 0)
+    };
+    let cancel_event = value("--cancel-event").map(|v| v.to_string_lossy().into_owned());
+    if has("--cancel-provision") {
+        LaunchMode::CancelProvision { cancel_event }
+    } else if has("--provision") {
         match (value("--resources"), value("--install-dir")) {
             (Some(resources), Some(install_dir)) => LaunchMode::Provision {
                 resources,
                 install_dir,
+                ui: crate::installer_ui::Handles {
+                    progress: handle("--ui-progress"),
+                    status: handle("--ui-status"),
+                    cancel: handle("--ui-cancel"),
+                },
+                cancel_event,
             },
             _ => LaunchMode::Usage(
                 "--provision needs --resources <stack folder> and --install-dir <folder>".into(),
             ),
         }
     } else if has("--preflight") {
-        LaunchMode::Preflight
+        LaunchMode::Preflight { cancel_event }
     } else if has("--save-report") {
         LaunchMode::SaveReport
     } else if has("--quit-for-update") {
@@ -232,7 +262,14 @@ mod tests {
         );
         assert_eq!(
             parse_args(s(&["Biboo.exe", "--preflight"])),
-            LaunchMode::Preflight
+            LaunchMode::Preflight { cancel_event: None }
+        );
+        let event = "Local\\app.biboo.desktop.setup.cancel.4312";
+        assert_eq!(
+            parse_args(s(&["Biboo.exe", "--preflight", "--cancel-event", event])),
+            LaunchMode::Preflight {
+                cancel_event: Some(event.into())
+            }
         );
         assert_eq!(
             parse_args(s(&["Biboo.exe", "--save-report"])),
@@ -260,6 +297,46 @@ mod tests {
             LaunchMode::Provision {
                 resources: "C:\\Temp\\nsis1.tmp\\provision\\resources\\stack".into(),
                 install_dir: "C:\\Program Files\\Biboo".into(),
+                ui: Default::default(),
+                cancel_event: None,
+            }
+        );
+        // The interactive installer's controls, as NSIS prints window handles.
+        let with_ui = parse_args(s(&[
+            "Biboo.exe",
+            "--provision",
+            "--resources",
+            "C:\\r",
+            "--install-dir",
+            "C:\\i",
+            "--ui-progress",
+            "1311204",
+            "--ui-status",
+            "656112",
+            "--ui-cancel",
+            "x7",
+            "--cancel-event",
+            "Local\\e.1",
+        ]));
+        let LaunchMode::Provision {
+            ui, cancel_event, ..
+        } = with_ui
+        else {
+            panic!("{with_ui:?}");
+        };
+        assert_eq!(ui.progress, Some(1_311_204));
+        assert_eq!(ui.status, Some(656_112));
+        assert_eq!(ui.cancel, None, "not a handle: ignored, not an error");
+        assert_eq!(cancel_event.as_deref(), Some("Local\\e.1"));
+        assert_eq!(
+            parse_args(s(&[
+                "Biboo.exe",
+                "--cancel-provision",
+                "--cancel-event",
+                "Local\\e.1"
+            ])),
+            LaunchMode::CancelProvision {
+                cancel_event: Some("Local\\e.1".into())
             }
         );
         for bad in [

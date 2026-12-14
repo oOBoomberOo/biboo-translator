@@ -28,6 +28,15 @@
 ;    written. On any failure the installer stops with a message and an exit code,
 ;    nothing of the installation is changed, and a Biboo that was running is started
 ;    again.
+; 5. While Biboo.exe --provision runs, it drives the install page's progress bar and
+;    status text itself: an interactive installer passes it the handles of those
+;    controls (BibooFindUi). Silent and passive installs pass none.
+; 6. Cancel works during --preflight and --provision, the two long steps before
+;    anything is installed (BibooAllowCancel, BibooOnCancel, BibooCancelled). The
+;    installer owns a named event and passes its name to both steps; a confirmed click
+;    sets it through Biboo.exe --cancel-provision. The step stops, removes what it
+;    created and exits with 17; the installer then says so and closes, without an
+;    error report. --provision turns Cancel off itself once stopping is no longer safe.
 Target {{installer_target}}
 Unicode {{unicode}}
 ManifestDPIAware true
@@ -159,6 +168,20 @@ Var BibooReportPath
 Var BibooReportName
 Var BibooReportDir
 Var BibooText
+; Biboo: the install page's controls and the cancel event of an interactive install
+; (BibooFindUi), as arguments for Biboo.exe; empty for silent and passive installs.
+Var BibooPage
+Var BibooBar
+Var BibooStatus
+Var BibooCancelButton
+Var BibooCancelEvent
+Var BibooCancelHandle
+Var BibooCancelArg
+Var BibooUiArgs
+; Biboo: 1 while a step that can be stopped runs, 2 once the installation itself has
+; begun, 3 after a confirmed click, otherwise 0; and 1 once the user confirmed a Cancel.
+Var BibooCancelable
+Var BibooCancelRequested
 
 ; Macros and variables only, with no instructions and no dependency on installer
 ; state, so that they stay safe to include from anywhere in a template
@@ -254,6 +277,9 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
     !define MUI_UNICON "${UNINSTALLERICON}"
   !endif
 !endif
+
+; Biboo: Cancel and the window's X button go through BibooOnCancel (.onUserAbort).
+!define MUI_CUSTOMFUNCTION_ABORT BibooOnCancel
 
 ; Define registry key to store installer language
 !define MUI_LANGDLL_REGISTRY_ROOT "HKCU"
@@ -453,6 +479,89 @@ FunctionEnd
   Abort "${message}"
 !macroend
 
+; Biboo: an interactive install finds its install page's progress bar (1004) and status
+; text (1006) and the window's Cancel button (2), and creates the cancel event (manual
+; reset, kept until the installer exits, named after this process so that two
+; installers never share one). $BibooUiArgs and $BibooCancelArg carry them to Biboo.exe.
+!macro BibooFindUi
+  StrCpy $BibooUiArgs ""
+  StrCpy $BibooCancelArg ""
+  StrCpy $BibooCancelButton 0
+  StrCpy $BibooCancelable 0
+  StrCpy $BibooCancelRequested 0
+  ${IfNot} ${Silent}
+  ${AndIf} $PassiveMode <> 1
+    FindWindow $BibooPage "#32770" "" $HWNDPARENT
+    GetDlgItem $BibooBar $BibooPage 1004
+    GetDlgItem $BibooStatus $BibooPage 1006
+    GetDlgItem $BibooCancelButton $HWNDPARENT 2
+    System::Call 'kernel32::GetCurrentProcessId() i .s'
+    Pop $BibooCancelEvent
+    StrCpy $BibooCancelEvent "Local\app.biboo.desktop.setup.cancel.$BibooCancelEvent"
+    System::Call 'kernel32::CreateEventW(p 0, i 1, i 0, w "$BibooCancelEvent") p .s'
+    Pop $BibooCancelHandle
+    StrCpy $BibooCancelArg '--cancel-event "$BibooCancelEvent"'
+    StrCpy $BibooUiArgs "--ui-progress $BibooBar --ui-status $BibooStatus --ui-cancel $BibooCancelButton $BibooCancelArg"
+  ${EndIf}
+!macroend
+
+; Biboo: turns the Cancel button on (1) for a step that can be stopped, or off (0).
+!macro BibooAllowCancel on
+  ${If} $BibooCancelButton <> 0
+    StrCpy $BibooCancelable ${on}
+    EnableWindow $BibooCancelButton ${on}
+  ${EndIf}
+!macroend
+
+; Biboo: the step was cancelled and has put everything back. No error report; the
+; message, exit code 17, and a Biboo that was stopped for the install runs again.
+!macro BibooCancelled
+  StrCpy $BibooCancelable 0
+  DetailPrint "$(bibooCancelled)"
+  ${If} ${Silent}
+  ${OrIf} $PassiveMode = 1
+    !insertmacro WriteErrorToConsole "$(bibooCancelled)$\n"
+  ${Else}
+    MessageBox MB_OK|MB_ICONINFORMATION "$(bibooCancelled)"
+  ${EndIf}
+  ${If} $BibooWasRunning = 1
+  ${AndIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+    nsis_tauri_utils::RunAsUser "$INSTDIR\${MAINBINARYNAME}.exe" "--hidden"
+  ${EndIf}
+  SetErrorLevel 17
+  Quit
+!macroend
+
+; Biboo: a click on Cancel or the window's X (.onUserAbort, through
+; MUI_CUSTOMFUNCTION_ABORT). Outside the steps that can be stopped it does what the
+; stock installer does: close. During one it asks once and then sets the cancel event;
+; the installer stays open until the step has stopped and reported it (BibooCancelled).
+;
+; This runs on the window's thread while the install thread waits for Biboo.exe, so it
+; uses only its own variables and built-in instructions: no plugin call and nothing on
+; the stack, which the install thread is using.
+Function BibooOnCancel
+  ${If} $BibooCancelable = 0
+    Return
+  ${EndIf}
+  ${If} $BibooCancelable = 1
+    MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "$(bibooCancelAsk)" IDYES biboo_cancel_confirmed
+    Abort
+    biboo_cancel_confirmed:
+  ${EndIf}
+  ; The step may have ended while the question was open.
+  ${If} $BibooCancelable = 1
+    StrCpy $BibooCancelRequested 1
+    StrCpy $BibooCancelable 3
+    EnableWindow $BibooCancelButton 0
+    SendMessage $BibooStatus ${WM_SETTEXT} 0 "STR:$(bibooCancelling)"
+    Exec '"$BibooExe" --cancel-provision $BibooCancelArg'
+  ${ElseIf} $BibooCancelable = 2
+    MessageBox MB_OK|MB_ICONINFORMATION "$(bibooCancelTooLate)"
+  ${EndIf}
+  Abort
+FunctionEnd
+
 ; Sections run in the order they are declared,
 ; so this has to stay above `Section Install`
 !include "webview2.nsh"
@@ -478,18 +587,27 @@ Section Install
     File /a "/oname={{this.[1]}}" "{{no-escape @key}}"
   {{/each}}
   StrCpy $BibooExe "$PLUGINSDIR\provision\${MAINBINARYNAME}.exe"
+  !insertmacro BibooFindUi
 
   ; Docker installed and running (started and waited for if it is stopped), Compose
-  ; v2 and free disk space. Changes nothing.
+  ; v2 and free disk space. Changes nothing. Can be cancelled.
   DetailPrint "$(bibooChecking)"
-  nsExec::ExecToLog '"$BibooExe" --preflight'
+  !insertmacro BibooAllowCancel 1
+  nsExec::ExecToLog '"$BibooExe" --preflight $BibooCancelArg'
   Pop $R0
-  ${If} $R0 == 10
+  !insertmacro BibooAllowCancel 0
+  ${If} $R0 == 17
+    !insertmacro BibooCancelled
+  ${ElseIf} $R0 == 10
     !insertmacro BibooStop "$(bibooDockerUnavailable)" 10
   ${ElseIf} $R0 == 11
     !insertmacro BibooStop "$(bibooNotEnoughDisk)" 11
   ${ElseIf} $R0 != 0
     !insertmacro BibooStop "$(bibooFailed)" 12
+  ${EndIf}
+  ; A click confirmed just as the checks finished still counts: nothing has changed.
+  ${If} $BibooCancelRequested = 1
+    !insertmacro BibooCancelled
   ${EndIf}
 
   ; A running Biboo pauses translation after the current page and exits (the new
@@ -507,11 +625,17 @@ Section Install
 
   ; First install: configure, build and pull images, start, health check, record.
   ; Existing setup: back up, build what changed, switch, health check, and go back to
-  ; the previous containers if anything fails. Progress lines go to the details list.
+  ; the previous containers if anything fails. Progress lines go to the details list,
+  ; and the progress bar and status text are driven by Biboo.exe. Can be cancelled
+  ; until Biboo.exe turns Cancel off (an update's switch, a first install's last step).
   DetailPrint "$(bibooProvisioning)"
-  nsExec::ExecToLog '"$BibooExe" --provision --resources "$PLUGINSDIR\provision\resources\stack" --install-dir "$INSTDIR"'
+  !insertmacro BibooAllowCancel 1
+  nsExec::ExecToLog '"$BibooExe" --provision --resources "$PLUGINSDIR\provision\resources\stack" --install-dir "$INSTDIR" $BibooUiArgs'
   Pop $R0
-  ${If} $R0 == 10
+  !insertmacro BibooAllowCancel 0
+  ${If} $R0 == 17
+    !insertmacro BibooCancelled
+  ${ElseIf} $R0 == 10
     !insertmacro BibooStop "$(bibooDockerUnavailable)" 10
   ${ElseIf} $R0 == 11
     !insertmacro BibooStop "$(bibooNotEnoughDisk)" 11
@@ -525,6 +649,12 @@ Section Install
     !insertmacro BibooStop "$(bibooStillRunning)" 15
   ${ElseIf} $R0 != 0
     !insertmacro BibooStop "$(bibooFailed)" 12
+  ${EndIf}
+  ; Biboo is set up. A click that came too late to stop it is answered, not obeyed:
+  ; the installation has to match what now runs.
+  StrCpy $BibooCancelable 2
+  ${If} $BibooCancelRequested = 1
+    DetailPrint "$(bibooCancelTooLate)"
   ${EndIf}
 
   SetOutPath $INSTDIR
@@ -626,6 +756,9 @@ Section Install
   !ifmacrodef NSIS_HOOK_POSTINSTALL
     !insertmacro NSIS_HOOK_POSTINSTALL
   !endif
+
+  ; Biboo: from here the window closes the stock way again.
+  StrCpy $BibooCancelable 0
 
   ; Auto close this page for passive mode
   ${If} $PassiveMode = 1

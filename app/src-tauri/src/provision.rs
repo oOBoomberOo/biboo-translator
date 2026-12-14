@@ -14,13 +14,15 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
-use crate::build_progress::{self, LineGate};
+use crate::build_progress::LineGate;
+use crate::cancel::Cancel;
 use crate::control;
 use crate::engine::{Engine, Sink};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::fsutil;
 use crate::gpu;
 use crate::install_state::{self, InstallInfo, Record};
+use crate::installer_ui::{Handles, InstallerUi};
 use crate::paths::AppPaths;
 use crate::runtime;
 use crate::stack;
@@ -40,6 +42,8 @@ pub const EXIT_ROLLBACK_FAILED: i32 = 14;
 pub const EXIT_APP_RUNNING: i32 = 15;
 /// Missing or wrong command-line arguments.
 pub const EXIT_USAGE: i32 = 16;
+/// The user cancelled; nothing was changed (what this run created was removed).
+pub const EXIT_CANCELLED: i32 = 17;
 
 const GB: u64 = 1024 * 1024 * 1024;
 /// Free space needed on the drive of Biboo's data folder (Docker's disk is on the system
@@ -90,12 +94,16 @@ pub enum Outcome {
     Failed(AppError),
     RolledBack(String),
     RollbackFailed(String),
+    /// The user stopped it before anything that runs was switched; what this run
+    /// created is gone again.
+    Cancelled,
 }
 
 impl Outcome {
     pub fn exit_code(&self) -> i32 {
         match self {
             Outcome::Ok => EXIT_OK,
+            Outcome::Cancelled => EXIT_CANCELLED,
             Outcome::DockerUnavailable(_) => EXIT_DOCKER_UNAVAILABLE,
             Outcome::NotEnoughDisk { .. } => EXIT_NOT_ENOUGH_DISK,
             Outcome::Failed(_) => EXIT_FAILED,
@@ -108,6 +116,10 @@ impl Outcome {
     pub fn error(&self) -> Option<AppError> {
         match self {
             Outcome::Ok => None,
+            Outcome::Cancelled => Some(AppError::new(
+                ErrorCode::Cancelled,
+                "Setup was cancelled. Nothing was changed.",
+            )),
             Outcome::DockerUnavailable(e) | Outcome::Failed(e) => Some(e.clone()),
             Outcome::NotEnoughDisk { need, free } => Some(AppError::new(
                 ErrorCode::DiskFull,
@@ -224,6 +236,15 @@ pub trait ProvisionOps {
     async fn roll_back(&mut self) -> AppResult<()>;
     /// First install that failed after starting: remove what was started.
     async fn take_down(&mut self);
+    /// The user asked to stop.
+    fn cancelled(&self) -> bool;
+    /// First install that was cancelled: remove its containers and network, the images it
+    /// built or downloaded and the folders it created, so the PC is as before.
+    async fn clean_up(&mut self);
+    /// From here on stopping isn't safe (an existing setup is about to be switched over,
+    /// a first install is about to be recorded): the Cancel button goes off and later
+    /// requests are ignored. False when a request got in first: the run stops instead.
+    fn lock_cancel(&mut self) -> bool;
 }
 
 fn text(e: &AppError) -> String {
@@ -233,14 +254,34 @@ fn text(e: &AppError) -> String {
     }
 }
 
+/// Stops a run that was cancelled before anything running changed: an existing setup gets
+/// its backed-up files back; a first install loses what it created.
+async fn stop_cancelled(ops: &mut impl ProvisionOps, switch: bool) -> Outcome {
+    tracing::warn!(target: "setup", switch, "provisioning cancelled");
+    if switch {
+        if let Err(r) = ops.restore_files().await {
+            return Outcome::RollbackFailed(format!("cancelled; restoring files: {}", text(&r)));
+        }
+    } else {
+        ops.clean_up().await;
+    }
+    Outcome::Cancelled
+}
+
 pub async fn run(ops: &mut impl ProvisionOps, plan: &Plan) -> Outcome {
     let switch = matches!(plan, Plan::Switch(_));
+    if ops.cancelled() {
+        return stop_cancelled(ops, switch).await;
+    }
     if switch {
         if let Err(e) = ops.snapshot(plan).await {
             return Outcome::Failed(e);
         }
     }
     if let Err(e) = ops.prepare(plan).await {
+        if ops.cancelled() || e.code == ErrorCode::Cancelled {
+            return stop_cancelled(ops, switch).await;
+        }
         if switch {
             if let Err(r) = ops.restore_files().await {
                 tracing::error!(target: "setup", error = ?r, "restoring the backed-up files failed");
@@ -253,17 +294,35 @@ pub async fn run(ops: &mut impl ProvisionOps, plan: &Plan) -> Outcome {
         }
         return Outcome::Failed(e);
     }
+    // An existing setup: the last point where it can stop with nothing changed. Its
+    // switch is never stopped halfway.
+    if switch && !ops.lock_cancel() {
+        return stop_cancelled(ops, true).await;
+    }
+    // A first install can still stop while it starts and is checked: what it started is
+    // removed. Once it is being recorded it is too late.
+    let mut stoppable = !switch;
     let failure = match ops.start(plan).await {
         Err(e) => Some(format!("starting: {}", text(&e))),
         Ok(()) => match ops.health().await {
             Err(r) => Some(format!("health check: {r}")),
-            Ok(()) => ops
-                .commit(plan)
-                .await
-                .err()
-                .map(|e| format!("recording the setup: {}", text(&e))),
+            Ok(()) => {
+                if stoppable {
+                    if !ops.lock_cancel() {
+                        return stop_cancelled(ops, false).await;
+                    }
+                    stoppable = false;
+                }
+                ops.commit(plan)
+                    .await
+                    .err()
+                    .map(|e| format!("recording the setup: {}", text(&e)))
+            }
         },
     };
+    if stoppable && ops.cancelled() {
+        return stop_cancelled(ops, false).await;
+    }
     let Some(reason) = failure else {
         return Outcome::Ok;
     };
@@ -292,7 +351,10 @@ impl Outcome {
     pub fn nothing_changed(&self) -> bool {
         matches!(
             self,
-            Outcome::DockerUnavailable(_) | Outcome::NotEnoughDisk { .. } | Outcome::Failed(_)
+            Outcome::DockerUnavailable(_)
+                | Outcome::NotEnoughDisk { .. }
+                | Outcome::Failed(_)
+                | Outcome::Cancelled
         )
     }
 }
@@ -362,11 +424,72 @@ pub fn repair_problem(outcome: &Outcome, logs: &Path, at: String) -> Option<Prob
     })
 }
 
+/// The folders a first install creates (the stack's files, Biboo's state, the default
+/// library), and which of them did not exist before this run. Recorded before anything
+/// is written, so a cancelled first install removes exactly what it created.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CreatedPaths {
+    new_dirs: Vec<PathBuf>,
+}
+
+impl CreatedPaths {
+    pub fn before(paths: &AppPaths) -> CreatedPaths {
+        CreatedPaths {
+            new_dirs: [
+                paths.stack.clone(),
+                paths.state.clone(),
+                paths.default_library(),
+            ]
+            .into_iter()
+            .filter(|d| !d.exists())
+            .collect(),
+        }
+    }
+
+    /// Removes the folders this run created; folders that existed before stay.
+    pub fn remove(&self) {
+        for d in &self.new_dirs {
+            if d.exists() {
+                match std::fs::remove_dir_all(d) {
+                    Ok(()) => {
+                        tracing::info!(target: "setup", dir = %d.display(), "removed what the cancelled setup created")
+                    }
+                    Err(e) => {
+                        tracing::error!(target: "setup", dir = %d.display(), %e, "could not remove what the cancelled setup created")
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// The real steps.
 struct EngineSteps {
     engine: Arc<Engine>,
     backup: Option<PathBuf>,
     new: Option<InstallInfo>,
+    fresh: bool,
+    created: CreatedPaths,
+    /// First install: the images that were not on this PC before this run.
+    new_images: Vec<String>,
+}
+
+impl EngineSteps {
+    /// A first install's start and health check stop when cancelled; an existing setup's
+    /// switch is never interrupted.
+    async fn unless_cancelled<T>(
+        &self,
+        work: impl std::future::Future<Output = T>,
+        cancelled: T,
+    ) -> T {
+        if !self.fresh {
+            return work.await;
+        }
+        tokio::select! {
+            r = work => r,
+            _ = self.engine.cancel.requested() => cancelled,
+        }
+    }
 }
 
 impl ProvisionOps for EngineSteps {
@@ -415,6 +538,15 @@ impl ProvisionOps for EngineSteps {
         .await;
         e.write_stack_files_with(&new.image_tags, &e.resources)
             .await?;
+        if self.fresh {
+            if let Some(cli) = e.cli().await {
+                for image in new.image_tags.values() {
+                    if !stack::image_exists(cli, image).await {
+                        self.new_images.push(image.clone());
+                    }
+                }
+            }
+        }
         // Updates are applied in the order they happen, by one consumer: a task per
         // update (as before) finished in any order, so the percentage jumped back.
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<(u64, u64, String)>();
@@ -475,7 +607,10 @@ impl ProvisionOps for EngineSteps {
             .await;
         e.carry_settings_of_earlier_import().await;
         // compose recreates only the services whose image or configuration changed.
-        e.start_stack().await
+        let cancelled = Err(AppError::new(ErrorCode::Cancelled, "Setup was cancelled."));
+        let engine = self.engine.clone();
+        self.unless_cancelled(async move { engine.start_stack().await }, cancelled)
+            .await
     }
 
     async fn health(&mut self) -> Result<(), String> {
@@ -487,7 +622,12 @@ impl ProvisionOps for EngineSteps {
                 None,
             )
             .await;
-        self.engine.health_check().await
+        let engine = self.engine.clone();
+        self.unless_cancelled(
+            async move { engine.health_check().await },
+            Err("cancelled".into()),
+        )
+        .await
     }
 
     async fn commit(&mut self, plan: &Plan) -> AppResult<()> {
@@ -540,12 +680,43 @@ impl ProvisionOps for EngineSteps {
             }
         }
     }
+
+    fn cancelled(&self) -> bool {
+        self.engine.cancel.is_requested()
+    }
+
+    async fn clean_up(&mut self) {
+        // Containers and network first (compose needs its file), then the images that
+        // weren't here before (one that something else uses by now stays: no force),
+        // then the folders. Docker's build cache is shared with the PC's other projects
+        // and is left alone.
+        self.take_down().await;
+        if let Some(cli) = self.engine.cli().await {
+            for image in &self.new_images {
+                stack::remove_image(cli, image).await;
+            }
+        }
+        self.created.remove();
+    }
+
+    fn lock_cancel(&mut self) -> bool {
+        let locked = self.engine.cancel.lock();
+        if locked {
+            self.engine.allow_cancel(false);
+        }
+        locked
+    }
 }
 
 /// Preflight and provisioning on `engine`, reporting progress through its sink.
 /// `before`: the app's setup state when a Repair started, given back when the run
-/// changed nothing (the installer's run has none).
-pub async fn provision(engine: &Arc<Engine>, before: Option<&SetupState>) -> Outcome {
+/// changed nothing (the installer's run has none). `created`: what didn't exist before
+/// this run (removed again when a first install is cancelled).
+pub async fn provision(
+    engine: &Arc<Engine>,
+    before: Option<&SetupState>,
+    created: CreatedPaths,
+) -> Outcome {
     let gpu_before = engine.gpu.read().await.clone();
     engine.set_setup(|s| *s = SetupState::initial()).await;
     engine
@@ -577,6 +748,9 @@ pub async fn provision(engine: &Arc<Engine>, before: Option<&SetupState>) -> Out
                 engine: engine.clone(),
                 backup: None,
                 new: None,
+                fresh: plan == Plan::Fresh,
+                created,
+                new_images: Vec::new(),
             };
             run(&mut steps, &plan).await
         }
@@ -624,32 +798,135 @@ pub fn progress_line(state: &SetupState) -> Option<String> {
     Some(line)
 }
 
-/// Writes progress lines to stdout (the installer streams them into its log), paced by
-/// a `LineGate`; `tick` (about once a second) writes held-back lines and heartbeats.
+/// What the installer's status text says: the running step's detail, or its label.
+pub fn status_text(state: &SetupState) -> String {
+    let running = state
+        .steps
+        .iter()
+        .find(|s| s.state == StepState::Running || s.state == StepState::Failed);
+    match running {
+        Some(st) => st.detail.clone().unwrap_or_else(|| st.label.clone()),
+        None => state
+            .steps
+            .iter()
+            .rev()
+            .find(|s| s.state == StepState::Done)
+            .map(|s| s.detail.clone().unwrap_or_else(|| s.label.clone()))
+            .unwrap_or_default(),
+    }
+}
+
+/// Provisioning's progress for the installer's bar, 0..=1, by the real work of each step:
+/// checks are quick, preparing the images is most of it (its own fraction comes from the
+/// builds and downloads), starting and the test page are the rest.
+pub fn overall_fraction(state: &SetupState) -> f64 {
+    if state.phase == SetupPhase::Ready {
+        return 1.0;
+    }
+    let weight = |id: SetupStepId| match id {
+        SetupStepId::CheckingPc => 0.02,
+        SetupStepId::CheckingGpu => 0.01,
+        SetupStepId::PreparingTranslator => 0.87,
+        SetupStepId::StartingReader => 0.10,
+    };
+    state
+        .steps
+        .iter()
+        .map(|st| {
+            let w = weight(st.id);
+            match st.state {
+                StepState::Done => w,
+                StepState::Running => {
+                    let inner = match (&st.progress, st.id) {
+                        (Some(p), _) if p.total > 0 => p.done as f64 / p.total as f64,
+                        // The test page comes after the start: a real boundary.
+                        (_, SetupStepId::StartingReader)
+                            if st.detail.as_deref() == Some("Translating a test page") =>
+                        {
+                            0.5
+                        }
+                        _ => 0.0,
+                    };
+                    w * inner.clamp(0.0, 1.0)
+                }
+                _ => 0.0,
+            }
+        })
+        .sum::<f64>()
+        .min(1.0)
+}
+
+/// Writes progress lines to stdout (the installer streams them into its details list),
+/// paced by a `LineGate`, and drives the installer's bar and status text when it passed
+/// their handles. `tick` (four times a second) writes what was held back.
 #[derive(Clone)]
 pub struct PrintSink {
     gate: Arc<std::sync::Mutex<LineGate>>,
+    ui: Arc<std::sync::Mutex<Option<InstallerUi>>>,
+    /// Cancel was requested: the status stays `STOPPING` and no more progress is written.
+    stopping: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl Default for PrintSink {
     fn default() -> Self {
-        PrintSink {
-            gate: Arc::new(std::sync::Mutex::new(LineGate::new(Instant::now()))),
-        }
+        PrintSink::new(None)
     }
 }
 
 impl PrintSink {
+    pub fn new(ui: Option<InstallerUi>) -> Self {
+        PrintSink {
+            gate: Arc::new(std::sync::Mutex::new(LineGate::new(Instant::now()))),
+            ui: Arc::new(std::sync::Mutex::new(ui)),
+            stopping: Arc::default(),
+        }
+    }
+
+    fn with_ui(&self, f: impl FnOnce(&mut InstallerUi)) {
+        let mut ui = self.ui.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some(ui) = ui.as_mut() {
+            f(ui);
+        }
+    }
+
+    fn is_stopping(&self) -> bool {
+        self.stopping.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
     pub fn tick(&self) {
+        if self.is_stopping() {
+            return;
+        }
+        let now = Instant::now();
         let line = {
             let mut g = self.gate.lock().unwrap_or_else(|p| p.into_inner());
-            g.tick(Instant::now())
+            g.tick(now)
         };
         if let Some(l) = line {
             say(&l);
         }
+        self.with_ui(|ui| ui.tick(now));
+    }
+
+    /// Cancel was requested: the Cancel button goes off and the status says so.
+    pub fn stopping(&self) {
+        self.stopping
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        say(STOPPING);
+        self.with_ui(|ui| {
+            ui.allow_cancel(false);
+            ui.say_now(STOPPING);
+        });
+    }
+
+    /// Provisioning succeeded: the installer's own bar positions carry on from here.
+    pub fn hand_back(&self) {
+        self.with_ui(|ui| ui.hand_back());
     }
 }
+
+/// The same words as `bibooCancelling` in English.nsh (the installer writes them first).
+pub const STOPPING: &str = "Stopping...";
 
 pub fn say(line: &str) {
     let mut out = std::io::stdout().lock();
@@ -660,17 +937,38 @@ pub fn say(line: &str) {
 
 impl Sink for PrintSink {
     fn setup_changed(&self, state: &SetupState) {
+        if self.is_stopping() {
+            return;
+        }
+        let now = Instant::now();
+        let (text, f) = (status_text(state), overall_fraction(state));
+        self.with_ui(|ui| ui.update(&text, f, now));
         let Some(line) = progress_line(state) else {
             return;
         };
         let out = {
             let mut g = self.gate.lock().unwrap_or_else(|p| p.into_inner());
-            g.offer(line, Instant::now())
+            g.offer(line, now)
         };
         if let Some(l) = out {
             say(&l);
         }
     }
+
+    fn cancel_allowed(&self, allowed: bool) {
+        self.with_ui(|ui| ui.allow_cancel(allowed));
+    }
+}
+
+/// Listens for the installer's Cancel (its event, when it passed one) and for the
+/// installer going away.
+fn watch_for_cancel(event: Option<&str>) -> Cancel {
+    let cancel = Cancel::new();
+    if let Some(event) = event {
+        crate::cancel::watch_event(&cancel, event);
+    }
+    crate::cancel::watch_parent(&cancel);
+    cancel
 }
 
 fn block_on<F: std::future::Future<Output = i32>>(f: F) -> i32 {
@@ -697,23 +995,36 @@ fn report(outcome: &Outcome) -> i32 {
     outcome.exit_code()
 }
 
-/// `Biboo.exe --preflight`: the checks only. Writes nothing.
-pub fn run_preflight(paths: &AppPaths) -> i32 {
+/// `Biboo.exe --preflight`: the checks only. Writes nothing. Stops when cancelled (it can
+/// wait minutes for Docker Desktop to start).
+pub fn run_preflight(paths: &AppPaths, cancel_event: Option<&str>) -> i32 {
     block_on(async {
+        let cancel = watch_for_cancel(cancel_event);
         say("Checking Docker");
-        match preflight(&mut SystemProbe { paths }).await {
-            Ok(_) => {
-                say("Docker is ready and there is enough free space.");
-                EXIT_OK
-            }
-            Err(o) => report(&o),
+        let mut probe = SystemProbe { paths };
+        tokio::select! {
+            r = preflight(&mut probe) => match r {
+                Ok(_) => {
+                    say("Docker is ready and there is enough free space.");
+                    EXIT_OK
+                }
+                Err(o) => report(&o),
+            },
+            _ = cancel.requested() => report(&Outcome::Cancelled),
         }
     })
 }
 
-/// `Biboo.exe --provision --resources <stack dir> --install-dir <dir>`, run by the
-/// installer from its temp folder before it writes any file.
-pub fn run_provision(paths: AppPaths, resources: &Path, install_dir: &Path) -> i32 {
+/// `Biboo.exe --provision --resources <stack dir> --install-dir <dir> [--ui-progress <h>
+/// --ui-status <h> --ui-cancel <h>]`, run by the installer from its temp folder before it
+/// writes any file.
+pub fn run_provision(
+    paths: AppPaths,
+    resources: &Path,
+    install_dir: &Path,
+    handles: Handles,
+    cancel_event: Option<&str>,
+) -> i32 {
     if control::instance_running() {
         say("Biboo is still running. Close it from the tray, then try again.");
         return EXIT_APP_RUNNING;
@@ -728,27 +1039,44 @@ pub fn run_provision(paths: AppPaths, resources: &Path, install_dir: &Path) -> i
         }
     }
     let installed = install_dir.join("resources").join("stack");
+    // Before anything is written: what a cancelled first install has to remove again.
+    let created = CreatedPaths::before(&paths);
+    let cancel_event = cancel_event.map(str::to_string);
     block_on(async move {
-        let sink = PrintSink::default();
-        let engine = match Engine::new(
+        let cancel = watch_for_cancel(cancel_event.as_deref());
+        let sink = PrintSink::new(InstallerUi::new(handles));
+        let mut engine = match Engine::new(
             paths,
             VERSION.to_string(),
             resources.to_path_buf(),
             installed,
             Box::new(sink.clone()),
         ) {
-            Ok(e) => Arc::new(e),
+            Ok(e) => e,
             Err(e) => return report(&Outcome::Failed(e)),
         };
-        // Held-back updates and the heartbeat of a step that prints nothing for a while.
+        engine.cancel = cancel.clone();
+        let engine = Arc::new(engine);
+        // Held-back lines and status updates.
+        let ticking = sink.clone();
         let ticker = tokio::spawn(async move {
             loop {
-                tokio::time::sleep(build_progress::PACE).await;
-                sink.tick();
+                tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+                ticking.tick();
             }
         });
-        let outcome = provision(&engine, None).await;
+        let stopping = sink.clone();
+        let on_cancel = tokio::spawn(async move {
+            cancel.requested().await;
+            stopping.stopping();
+        });
+        let outcome = provision(&engine, None, created).await;
         ticker.abort();
+        on_cancel.abort();
+        sink.tick();
+        if outcome == Outcome::Ok {
+            sink.hand_back();
+        }
         report(&outcome)
     })
 }
@@ -800,6 +1128,7 @@ mod tests {
             (Outcome::Failed(e()), EXIT_FAILED),
             (Outcome::RolledBack("r".into()), EXIT_ROLLED_BACK),
             (Outcome::RollbackFailed("r".into()), EXIT_ROLLBACK_FAILED),
+            (Outcome::Cancelled, EXIT_CANCELLED),
         ];
         let mut codes: Vec<i32> = all.iter().map(|(o, _)| o.exit_code()).collect();
         for (o, code) in &all {
@@ -899,6 +1228,10 @@ mod tests {
     struct Fake {
         log: Vec<String>,
         fail: Vec<&'static str>,
+        /// The user clicks Cancel while this step runs (a build that is being cancelled
+        /// ends with an error, like the real one).
+        cancel_during: Option<&'static str>,
+        cancel: Cancel,
     }
 
     impl Fake {
@@ -908,9 +1241,21 @@ mod tests {
                 ..Default::default()
             }
         }
+        fn cancelled_during(step: &'static str) -> Fake {
+            Fake {
+                cancel_during: Some(step),
+                ..Default::default()
+            }
+        }
         /// Each entry of `fail` fails one call of that step.
         fn step(&mut self, s: &'static str) -> AppResult<()> {
             self.log.push(s.into());
+            if self.cancel_during == Some(s) {
+                self.cancel.request();
+                if self.cancel.is_requested() && matches!(s, "prepare" | "start" | "health") {
+                    return Err(AppError::new(ErrorCode::Cancelled, "Setup was cancelled."));
+                }
+            }
             if let Some(i) = self.fail.iter().position(|f| *f == s) {
                 self.fail.remove(i);
                 return Err(AppError::internal(format!("{s} failed")));
@@ -945,6 +1290,165 @@ mod tests {
         async fn take_down(&mut self) {
             let _ = self.step("take_down");
         }
+        fn cancelled(&self) -> bool {
+            self.cancel.is_requested()
+        }
+        async fn clean_up(&mut self) {
+            let _ = self.step("clean_up");
+        }
+        fn lock_cancel(&mut self) -> bool {
+            let _ = self.step("lock_cancel");
+            self.cancel.lock()
+        }
+    }
+
+    #[tokio::test]
+    async fn cancelling_a_first_install_removes_what_it_created() {
+        // While the images are built or downloaded, while it starts, during its check.
+        for (during, log) in [
+            ("prepare", &["prepare", "clean_up"][..]),
+            ("start", &["prepare", "start", "clean_up"]),
+            ("health", &["prepare", "start", "health", "clean_up"]),
+        ] {
+            let mut f = Fake::cancelled_during(during);
+            let out = run(&mut f, &Plan::Fresh).await;
+            assert_eq!(out, Outcome::Cancelled, "{during}");
+            assert_eq!(out.exit_code(), EXIT_CANCELLED);
+            assert_eq!(f.log, log, "{during}");
+        }
+        // Clicked before anything started.
+        let mut f = Fake::default();
+        f.cancel.request();
+        assert_eq!(run(&mut f, &Plan::Fresh).await, Outcome::Cancelled);
+        assert_eq!(f.log, ["clean_up"]);
+        // Too late: it is being recorded, so it is finished and the installer goes on.
+        let mut f = Fake::cancelled_during("commit");
+        assert_eq!(run(&mut f, &Plan::Fresh).await, Outcome::Ok);
+        assert_eq!(
+            f.log,
+            ["prepare", "start", "health", "lock_cancel", "commit"]
+        );
+    }
+
+    #[tokio::test]
+    async fn cancelling_an_update_leaves_the_running_setup_alone() {
+        // Before the switch: the backed-up files go back, nothing is started or stopped.
+        let mut f = Fake::cancelled_during("prepare");
+        assert_eq!(run(&mut f, &switch()).await, Outcome::Cancelled);
+        assert_eq!(f.log, ["snapshot", "prepare", "restore_files"]);
+        let mut f = Fake::cancelled_during("snapshot");
+        assert_eq!(run(&mut f, &switch()).await, Outcome::Cancelled);
+        assert_eq!(
+            f.log,
+            ["snapshot", "prepare", "lock_cancel", "restore_files"]
+        );
+        // During the switch a click is ignored: the switch is never left halfway.
+        for during in ["start", "health", "commit"] {
+            let mut f = Fake::cancelled_during(during);
+            assert_eq!(run(&mut f, &switch()).await, Outcome::Ok, "{during}");
+            assert_eq!(
+                f.log,
+                [
+                    "snapshot",
+                    "prepare",
+                    "lock_cancel",
+                    "start",
+                    "health",
+                    "commit"
+                ]
+            );
+        }
+        // If the files can't be put back, that is said, not "nothing was changed".
+        let mut f = Fake::cancelled_during("prepare");
+        f.fail = vec!["restore_files"];
+        assert!(matches!(
+            run(&mut f, &switch()).await,
+            Outcome::RollbackFailed(_)
+        ));
+    }
+
+    #[test]
+    fn a_cancel_is_not_a_failure_for_the_installer() {
+        let out = Outcome::Cancelled;
+        assert!(out.nothing_changed());
+        assert_eq!(
+            out.error().unwrap().message,
+            "Setup was cancelled. Nothing was changed."
+        );
+        let nsi = include_str!("../windows/installer.nsi");
+        // Both steps that can be cancelled end the installer through BibooCancelled,
+        // which saves no report and starts a Biboo that was stopped again.
+        assert_eq!(
+            nsi.matches(&format!("$R0 == {EXIT_CANCELLED}")).count(),
+            2,
+            "preflight and provision"
+        );
+        let cancelled = macro_body(nsi, "BibooCancelled");
+        assert!(!cancelled.contains("BibooSaveReport"));
+        assert!(!cancelled.contains("--save-report"));
+        assert!(cancelled.contains("$(bibooCancelled)"));
+        assert!(cancelled.contains("RunAsUser"));
+        assert!(cancelled.contains(&format!("SetErrorLevel {EXIT_CANCELLED}")));
+        let strings = include_str!("../windows/English.nsh");
+        assert!(strings.contains(
+            "LangString bibooCancelled ${LANG_ENGLISH} \"Setup was cancelled. Nothing was changed.\""
+        ));
+        assert!(strings.contains(&format!(
+            "LangString bibooCancelling ${{LANG_ENGLISH}} \"{STOPPING}\""
+        )));
+    }
+
+    #[test]
+    fn the_installer_hands_over_its_bar_and_cancel_only_when_interactive() {
+        let nsi = include_str!("../windows/installer.nsi");
+        let lines = install_section(nsi);
+        let provision = lines
+            .iter()
+            .find(|l| l.contains("--provision"))
+            .expect("--provision");
+        // The handles and the event are in a variable that is empty for silent and
+        // passive installs.
+        assert!(provision.contains("$BibooUiArgs"), "{provision}");
+        let ui = macro_body(nsi, "BibooFindUi");
+        for needle in [
+            "${IfNot} ${Silent}",
+            "${AndIf} $PassiveMode <> 1",
+            "GetDlgItem $BibooBar $BibooPage 1004",
+            "GetDlgItem $BibooStatus $BibooPage 1006",
+            "GetDlgItem $BibooCancelButton $HWNDPARENT 2",
+            "--ui-progress $BibooBar --ui-status $BibooStatus --ui-cancel $BibooCancelButton",
+            "--cancel-event",
+        ] {
+            assert!(ui.contains(needle), "BibooFindUi: {needle}");
+        }
+        // Cancel is on only around the two steps that can be stopped, and off again
+        // before any file of the installation is written.
+        let at = |needle: &str| {
+            lines
+                .iter()
+                .position(|l| l.contains(needle))
+                .unwrap_or_else(|| panic!("Section Install has no line with {needle}"))
+        };
+        let last_off = lines
+            .iter()
+            .rposition(|l| l.contains("!insertmacro BibooAllowCancel 0"))
+            .expect("Cancel goes off");
+        assert!(at("--provision") < last_off && last_off < at("SetOutPath $INSTDIR"));
+        assert!(at("!insertmacro BibooAllowCancel 1") < at("--preflight"));
+        // The click: one question, then the event; never closes the installer itself.
+        let click = nsi
+            .split("Function BibooOnCancel")
+            .nth(1)
+            .and_then(|f| f.split("FunctionEnd").next())
+            .expect("BibooOnCancel");
+        assert!(nsi.contains("!define MUI_CUSTOMFUNCTION_ABORT BibooOnCancel"));
+        assert_eq!(click.matches("MessageBox MB_YESNO").count(), 1);
+        assert!(click.contains("$(bibooCancelAsk)"));
+        assert!(click.contains("--cancel-provision $BibooCancelArg"));
+        // It runs beside the install thread: no plugin call and no stack use in it.
+        for forbidden in ["::", "Push ", "Pop ", "$R0", "$0"] {
+            assert!(!click.contains(forbidden), "BibooOnCancel uses {forbidden}");
+        }
     }
 
     fn switch() -> Plan {
@@ -955,10 +1459,25 @@ mod tests {
     async fn first_install_and_switch_succeed() {
         let mut f = Fake::default();
         assert_eq!(run(&mut f, &Plan::Fresh).await, Outcome::Ok);
-        assert_eq!(f.log, ["prepare", "start", "health", "commit"]);
+        // Cancel goes off before a first install is recorded, and before an update's
+        // switch begins.
+        assert_eq!(
+            f.log,
+            ["prepare", "start", "health", "lock_cancel", "commit"]
+        );
         let mut f = Fake::default();
         assert_eq!(run(&mut f, &switch()).await, Outcome::Ok);
-        assert_eq!(f.log, ["snapshot", "prepare", "start", "health", "commit"]);
+        assert_eq!(
+            f.log,
+            [
+                "snapshot",
+                "prepare",
+                "lock_cancel",
+                "start",
+                "health",
+                "commit"
+            ]
+        );
     }
 
     #[tokio::test]
@@ -1292,6 +1811,9 @@ mod tests {
                 let next = steps[i + 1];
                 if next.starts_with("StrCpy $BibooWasRunning") {
                     continue; // --quit-for-update succeeded
+                }
+                if next == "!insertmacro BibooCancelled" {
+                    continue; // the user's own Cancel is not a failure
                 }
                 assert!(next.starts_with("!insertmacro BibooStop "), "{l} -> {next}");
                 branches += 1;

@@ -18,6 +18,8 @@ pub enum ErrorCode {
     Internal,
     /// No provisioned stack on this PC: only the installer (or Repair) sets one up.
     NotSetUp,
+    /// The user stopped the setup; nothing was changed.
+    Cancelled,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, thiserror::Error)]
@@ -151,6 +153,7 @@ mod tests {
             (ErrorCode::Io, "io"),
             (ErrorCode::Internal, "internal"),
             (ErrorCode::NotSetUp, "notSetUp"),
+            (ErrorCode::Cancelled, "cancelled"),
         ];
         for (code, s) in codes {
             assert_eq!(serde_json::to_value(code).unwrap(), s);

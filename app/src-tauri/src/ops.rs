@@ -476,7 +476,8 @@ impl Core {
             let guard = core.long_op.lock().await;
             // A Repair that changes nothing leaves the app as it was.
             let before = core.setup.read().await.clone();
-            let outcome = crate::provision::provision(&core.engine, Some(&before)).await;
+            let created = crate::provision::CreatedPaths::before(&core.paths);
+            let outcome = crate::provision::provision(&core.engine, Some(&before), created).await;
             tracing::info!(target: "setup", code = outcome.exit_code(), "repair");
             if let Some(p) =
                 crate::provision::repair_problem(&outcome, &core.paths.logs, fsutil::now_iso())

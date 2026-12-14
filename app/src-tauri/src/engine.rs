@@ -53,6 +53,8 @@ pub const DEFAULT_WATCHER_PORT: u16 = 4590;
 /// Where setup progress goes: the window (`setup-progress`) or the installer's log.
 pub trait Sink: Send + Sync {
     fn setup_changed(&self, state: &SetupState);
+    /// Whether stopping is safe right now (the installer's Cancel button).
+    fn cancel_allowed(&self, _allowed: bool) {}
 }
 
 /// No progress output (tests, tools).
@@ -81,6 +83,8 @@ pub struct Engine {
     pub notified: Mutex<HashSet<String>>,
     pub overview_dirty: Arc<AtomicBool>,
     pub settings_backup_before_migration: Option<PathBuf>,
+    /// Stops a provisioning run (the installer's Cancel; reusable for Repair).
+    pub cancel: crate::cancel::Cancel,
     sink: Box<dyn Sink>,
 }
 
@@ -161,6 +165,7 @@ impl Engine {
             notified: Mutex::new(HashSet::new()),
             overview_dirty: Arc::new(AtomicBool::new(true)),
             settings_backup_before_migration: backup,
+            cancel: crate::cancel::Cancel::new(),
             sink,
             paths,
         })
@@ -250,6 +255,10 @@ impl Engine {
         };
         self.sink.setup_changed(&snapshot);
         self.mark_dirty();
+    }
+
+    pub fn allow_cancel(&self, allowed: bool) {
+        self.sink.cancel_allowed(allowed);
     }
 
     pub async fn clear_notified(&self, key: &str) {

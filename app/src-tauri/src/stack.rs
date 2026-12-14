@@ -5,8 +5,9 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
+use crate::cancel::Cancel;
 use crate::error::{AppError, AppResult, ErrorCode};
-use crate::process::{self, CmdError, CmdOutput};
+use crate::process::{CmdError, CmdOutput};
 use crate::runtime::DockerCli;
 
 #[derive(Debug, Clone)]
@@ -202,6 +203,7 @@ impl Stack {
         &self,
         service: &str,
         on_line: &mut (dyn FnMut(&str) + Send),
+        cancel: &Cancel,
     ) -> AppResult<()> {
         let mut a = self.base_args();
         a.extend([
@@ -211,12 +213,16 @@ impl Stack {
             service.to_string(),
         ]);
         let cmd = self.cli.command(&a);
-        let r = process::run_streaming(cmd, Duration::from_secs(4 * 3600), |line| {
+        let r = crate::cancel::run_streaming(cmd, Duration::from_secs(4 * 3600), cancel, |line| {
             tracing::info!(target: "setup", "[build {service}] {line}");
             on_line(line);
         })
         .await;
-        check(&format!("docker compose build {service}"), r).map(|_| ())
+        match r {
+            Ok(None) => Err(cancelled()),
+            Ok(Some(out)) => check(&format!("docker compose build {service}"), Ok(out)).map(|_| ()),
+            Err(e) => check(&format!("docker compose build {service}"), Err(e)).map(|_| ()),
+        }
     }
 
     /// Downloads one service's image with per-layer progress lines (to the setup log
@@ -225,6 +231,7 @@ impl Stack {
         &self,
         service: &str,
         on_line: &mut (dyn FnMut(&str) + Send),
+        cancel: &Cancel,
     ) -> AppResult<()> {
         let mut a = self.base_args();
         a.extend([
@@ -234,15 +241,24 @@ impl Stack {
             service.to_string(),
         ]);
         let cmd = self.cli.command(&a);
-        let r = process::run_streaming(cmd, Duration::from_secs(3600), |line| {
+        let r = crate::cancel::run_streaming(cmd, Duration::from_secs(3600), cancel, |line| {
             tracing::info!(target: "setup", "[pull {service}] {line}");
             on_line(line);
         })
         .await;
-        check(&format!("docker compose pull {service}"), r)
-            .map(|_| ())
-            .map_err(|e| pull_error(&[service], e))
+        let ctx = format!("docker compose pull {service}");
+        match r {
+            Ok(None) => Err(cancelled()),
+            Ok(Some(out)) => check(&ctx, Ok(out)),
+            Err(e) => check(&ctx, Err(e)),
+        }
+        .map(|_| ())
+        .map_err(|e| pull_error(&[service], e))
     }
+}
+
+fn cancelled() -> AppError {
+    AppError::new(ErrorCode::Cancelled, "Setup was cancelled.")
 }
 
 /// A failed download names what could not be downloaded (disk-full and port errors keep
