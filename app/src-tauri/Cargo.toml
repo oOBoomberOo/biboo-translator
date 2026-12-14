@@ -1,0 +1,54 @@
+[package]
+name = "biboo-desktop"
+version = "0.1.0"
+description = "Biboo Desktop: automatic manga translation for Suwayomi"
+authors = ["Biboo"]
+edition = "2021"
+rust-version = "1.85"
+publish = false
+
+[lib]
+name = "biboo_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "=2.8.1", features = [] }
+
+[dependencies]
+tauri = { version = "=2.13.1", features = ["tray-icon", "image-png"] }
+tauri-plugin-opener = "=2.7.3"
+tauri-plugin-dialog = "=2.9.0"
+tauri-plugin-autostart = "=2.7.0"
+tauri-plugin-single-instance = "=2.5.5"
+
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = { version = "=1.0.157", features = ["preserve_order"] }
+tokio = { version = "=1.54.2", features = ["rt-multi-thread", "macros", "process", "time", "sync", "fs", "io-util"] }
+reqwest = { version = "=0.13.5", default-features = false, features = ["json"] }
+thiserror = "=2.0.21"
+tracing = "=0.1.44"
+tracing-subscriber = { version = "=0.3.23", features = ["env-filter", "fmt"] }
+tracing-appender = "=0.2.5"
+sha2 = "=0.11.3"
+hex = "=0.4.3"
+uuid = { version = "=1.29.3", features = ["v4"] }
+chrono = { version = "=0.4.46", default-features = false, features = ["clock", "std", "serde"] }
+imagesize = "=0.15.0"
+url = "=2.5.9"
+percent-encoding = "=2.3.2"
+semver = "=1.0.28"
+dirs = "=7.0.0"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Storage_FileSystem", "Win32_System_Threading"] }
+tauri-winrt-notification = "=0.8.1"
+
+[dev-dependencies]
+tempfile = "=3.27.0"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

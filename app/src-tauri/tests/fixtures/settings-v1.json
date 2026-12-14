@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "targetLanguage": "ENG",
+  "textStyle": "large",
+  "translateNewSeriesByDefault": false,
+  "startWithWindows": true,
+  "notifyChapterTranslated": false,
+  "advanced": {
+    "readerPort": 4570,
+    "translatorPort": 8002,
+    "libraryDir": "C:\\Users\\someone\\AppData\\Local\\BibooDesktop\\library",
+    "gpu": "auto",
+    "translator": "sugoi",
+    "detectionSensitivity": 60,
+    "futureAdvanced": "keep me"
+  },
+  "futureTopLevel": { "x": 1 }
+}
