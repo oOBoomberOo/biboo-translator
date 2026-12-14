@@ -1,7 +1,7 @@
 ; Tauri 2.13.1 NSIS English strings (crates/tauri-bundler/src/bundle/windows/nsis/languages/English.nsh
 ; at tag tauri-v2.13.1), with deleteAppData reworded: in Biboo that box also deletes the library,
-; and newerVersionInstalledAbort added for windows/installer.nsi (the strings of the stock
-; reinstall page are kept but unused).
+; and the biboo* strings added for windows/installer.nsi and hooks.nsh (the strings of the
+; stock reinstall page and downgrade check are kept but unused).
 LangString addOrReinstall ${LANG_ENGLISH} "Add/Reinstall components"
 LangString alreadyInstalled ${LANG_ENGLISH} "Already Installed"
 LangString alreadyInstalledLong ${LANG_ENGLISH} "${PRODUCTNAME} ${VERSION} is already installed. Select the operation you want to perform and click Next to continue."
@@ -16,7 +16,6 @@ LangString dontUninstallDowngrade ${LANG_ENGLISH} "Do not uninstall (Downgrading
 LangString failedToKillApp ${LANG_ENGLISH} "Failed to kill {{product_name}}. Please close it first then try again"
 LangString installingWebview2 ${LANG_ENGLISH} "Installing WebView2..."
 LangString newerVersionInstalled ${LANG_ENGLISH} "A newer version of ${PRODUCTNAME} is already installed! It is not recommended that you install an older version. If you really want to install this older version, it's better to uninstall the current version first. Select the operation you want to perform and click Next to continue."
-LangString newerVersionInstalledAbort ${LANG_ENGLISH} "A newer version of ${PRODUCTNAME} is already installed. Nothing was changed."
 LangString older ${LANG_ENGLISH} "older"
 LangString olderOrUnknownVersionInstalled ${LANG_ENGLISH} "An $ExistingVersionKind version of ${PRODUCTNAME} is installed on your system. It's recommended that you uninstall the current version before installing. Select the operation you want to perform and click Next to continue."
 LangString silentDowngrades ${LANG_ENGLISH} "Downgrades are disabled for this installer, can't proceed with the silent installer, please use the graphical interface installer instead.$\n"
@@ -31,3 +30,16 @@ LangString webview2Downloading ${LANG_ENGLISH} "Downloading WebView2 bootstrappe
 LangString webview2InstallError ${LANG_ENGLISH} "Error: Installing WebView2 failed with exit code $Webview2InstallExitCode"
 LangString webview2InstallSuccess ${LANG_ENGLISH} "WebView2 installed successfully"
 LangString deleteAppData ${LANG_ENGLISH} "Also delete my library (downloaded and translated manga)"
+LangString bibooChecking ${LANG_ENGLISH} "Checking Docker and free disk space..."
+LangString bibooStopping ${LANG_ENGLISH} "Closing ${PRODUCTNAME} if it is running..."
+LangString bibooProvisioning ${LANG_ENGLISH} "Setting up ${PRODUCTNAME}'s translation services. This can take a long time the first time..."
+LangString bibooDockerUnavailable ${LANG_ENGLISH} "${PRODUCTNAME} needs Docker Desktop, and it isn't installed or didn't start. Install or start Docker Desktop, then run this installer again. Nothing was changed."
+LangString bibooNotEnoughDisk ${LANG_ENGLISH} "There isn't enough free disk space to set up ${PRODUCTNAME}. Free up some space, then run this installer again. Nothing was changed."
+LangString bibooFailed ${LANG_ENGLISH} "${PRODUCTNAME} couldn't be set up. Nothing was changed."
+LangString bibooRolledBack ${LANG_ENGLISH} "The new version of ${PRODUCTNAME} didn't pass its checks, so the previous version was restored and runs again."
+LangString bibooRollbackFailed ${LANG_ENGLISH} "The new version of ${PRODUCTNAME} didn't pass its checks, and restoring the previous version didn't work either. Run this installer again."
+LangString bibooStillRunning ${LANG_ENGLISH} "${PRODUCTNAME} is still running and didn't close. Close it from the tray, then run this installer again. Nothing was changed."
+LangString bibooUninstallDockerUnavailable ${LANG_ENGLISH} "${PRODUCTNAME}'s translation services can't be removed because Docker isn't available. Start Docker Desktop, then uninstall again. Nothing was removed."
+LangString bibooUninstallStillRunning ${LANG_ENGLISH} "${PRODUCTNAME} is still running and didn't close. Close it from the tray, then uninstall again. Nothing was removed."
+LangString bibooUninstallFailed ${LANG_ENGLISH} "${PRODUCTNAME} couldn't be stopped. Nothing was removed."
+LangString bibooLogs ${LANG_ENGLISH} "Details are in the log folder: $LOCALAPPDATA\BibooDesktop\logs"

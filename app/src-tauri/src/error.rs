@@ -16,6 +16,8 @@ pub enum ErrorCode {
     DiskFull,
     Io,
     Internal,
+    /// No provisioned stack on this PC: only the installer (or Repair) sets one up.
+    NotSetUp,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, thiserror::Error)]
@@ -148,6 +150,7 @@ mod tests {
             (ErrorCode::DiskFull, "diskFull"),
             (ErrorCode::Io, "io"),
             (ErrorCode::Internal, "internal"),
+            (ErrorCode::NotSetUp, "notSetUp"),
         ];
         for (code, s) in codes {
             assert_eq!(serde_json::to_value(code).unwrap(), s);

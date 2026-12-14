@@ -7,6 +7,7 @@ pub mod copy;
 pub mod core;
 pub mod cover;
 pub mod downloads;
+pub mod engine;
 pub mod error;
 pub mod fsutil;
 pub mod gpu;
@@ -21,6 +22,7 @@ pub mod pages;
 pub mod paths;
 pub mod ports;
 pub mod process;
+pub mod provision;
 pub mod reader_update;
 pub mod runtime;
 pub mod series;
@@ -82,8 +84,60 @@ pub fn set_autostart(app: &AppHandle, on: bool) {
     }
 }
 
-/// `--quit-for-update` / `--stop-stack`: run headless, used by the installer hooks.
+/// Headless runs for the installer: no window, no WebView, no Tauri.
 fn run_headless(mode: LaunchMode, paths: AppPaths) -> i32 {
+    match mode {
+        LaunchMode::Preflight => provision::run_preflight(&paths),
+        LaunchMode::Provision {
+            resources,
+            install_dir,
+        } => provision::run_provision(paths, &resources, &install_dir),
+        LaunchMode::Usage(msg) => {
+            provision::say(&msg);
+            provision::EXIT_USAGE
+        }
+        LaunchMode::QuitForUpdate => quit_for_update(&paths),
+        LaunchMode::StopStack { purge } => stop_stack(paths, purge),
+        LaunchMode::Normal { .. } => 0,
+    }
+}
+
+/// `--quit-for-update`: stops a running Biboo before the installer provisions. The
+/// watcher holds after the current page; the next app start resumes it.
+fn quit_for_update(paths: &AppPaths) -> i32 {
+    let was_running = control::instance_running();
+    // First let the tray app exit, so it cannot overwrite the state written below.
+    if !control::stop_running_instance(Duration::from_secs(60)) {
+        tracing::error!(target: "setup", "the running Biboo didn't exit");
+        return control::EXIT_STILL_RUNNING;
+    }
+    let mut persisted: Persisted = fsutil::read_json(&paths.app_state_file())
+        .ok()
+        .flatten()
+        .unwrap_or_default();
+    if persisted.watcher_port != 0 {
+        if let Ok(rt) = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        {
+            let client = watcher::WatcherClient::new(persisted.watcher_port);
+            if rt.block_on(client.pause()).is_ok() {
+                persisted.paused_for_update = true;
+                let _ = fsutil::atomic_write_json(&paths.app_state_file(), &persisted);
+            }
+        }
+    }
+    tracing::info!(target: "setup", was_running, "stopped for the installer");
+    if was_running {
+        control::EXIT_STOPPED
+    } else {
+        control::EXIT_NOT_RUNNING
+    }
+}
+
+/// `--stop-stack [--purge]`: the uninstaller takes the stack down before removing files.
+/// 0 done, 2 Biboo didn't exit, 3 the stack couldn't be taken down (Docker unavailable).
+fn stop_stack(paths: AppPaths, purge: bool) -> i32 {
     let rt = match tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()
@@ -91,64 +145,54 @@ fn run_headless(mode: LaunchMode, paths: AppPaths) -> i32 {
         Ok(rt) => rt,
         Err(_) => return 1,
     };
-    // First let the tray app exit, so it cannot overwrite the state written below.
     let stopped = control::stop_running_instance(Duration::from_secs(60));
-    tracing::info!(target: "setup", ?mode, stopped, "installer hook");
-    let stack_down = rt.block_on(async move {
-        let mut stack_down = true;
-        let mut persisted: Persisted = fsutil::read_json(&paths.app_state_file()).ok().flatten().unwrap_or_default();
-        match mode {
-            LaunchMode::QuitForUpdate => {
-                if persisted.watcher_port != 0 {
-                    let client = watcher::WatcherClient::new(persisted.watcher_port);
-                    // The watcher holds after the current page; the new version resumes it.
-                    if client.pause().await.is_ok() {
-                        persisted.paused_for_update = true;
-                        let _ = fsutil::atomic_write_json(&paths.app_state_file(), &persisted);
-                    }
-                }
-            }
-            LaunchMode::StopStack { purge } => {
-                if paths.compose_file().exists() {
-                    // Containers restart with Docker (`restart: unless-stopped`), so a
-                    // stopped Docker is started to take them down (bounded wait).
-                    let noop = |_s: types::RuntimeStatus| {};
-                    let d = runtime::detect(&paths.logs.to_string_lossy(), true, &noop).await;
-                    match d.cli {
-                        Some(cli) => {
-                            let stack = stack::Stack::new(cli, compose::PROJECT, &paths.compose_file());
-                            if let Err(e) = stack.down(purge).await {
-                                tracing::error!(target: "setup", error = ?e, "stopping the stack failed");
-                                stack_down = false;
-                            }
-                        }
-                        None => {
-                            tracing::error!(target: "setup", "Docker isn't available; the stack could not be taken down");
-                            stack_down = false;
-                        }
-                    }
-                }
-                // "Also delete my library": the uninstaller removes %LOCALAPPDATA%\BibooDesktop;
-                // a library the user moved elsewhere loses only what Biboo put there.
-                if purge {
-                    if let Ok(settings::Loaded::Existing { settings, .. }) = settings::load(&paths.settings_file()) {
-                        let lib = std::path::PathBuf::from(&settings.advanced.library_dir);
-                        if !ops::is_inside(&lib, &paths.root) {
-                            let deleted = library::purge(&lib);
-                            tracing::info!(target: "setup", library = %lib.display(), deleted, "uninstall with delete: library");
-                        }
-                    }
-                }
-            }
-            LaunchMode::Normal { .. } => {}
-        }
-        stack_down
-    });
-    match (stopped, stack_down) {
-        (true, true) => 0,
-        (false, _) => 2,
-        (true, false) => 3,
+    tracing::info!(target: "setup", purge, stopped, "uninstall: stopping the stack");
+    if !stopped {
+        return 2;
     }
+    let stack_down = rt.block_on(async {
+        if !paths.compose_file().exists() {
+            return true;
+        }
+        // Containers restart with Docker (`restart: unless-stopped`), so a stopped Docker
+        // is started to take them down (bounded wait).
+        let noop = |_s: types::RuntimeStatus| {};
+        let d = runtime::detect(&paths.logs.to_string_lossy(), true, &noop).await;
+        match d.cli {
+            Some(cli) => {
+                let stack = stack::Stack::new(cli, compose::PROJECT, &paths.compose_file());
+                match stack.down(purge).await {
+                    Ok(()) => true,
+                    Err(e) => {
+                        tracing::error!(target: "setup", error = ?e, "stopping the stack failed");
+                        false
+                    }
+                }
+            }
+            None => {
+                tracing::error!(target: "setup", "Docker isn't available; the stack could not be taken down");
+                false
+            }
+        }
+    });
+    if !stack_down {
+        // The uninstaller stops here and removes nothing.
+        return 3;
+    }
+    // "Also delete my library": the uninstaller removes %LOCALAPPDATA%\BibooDesktop;
+    // a library the user moved elsewhere loses only what Biboo put there.
+    if purge {
+        if let Ok(settings::Loaded::Existing { settings, .. }) =
+            settings::load(&paths.settings_file())
+        {
+            let lib = std::path::PathBuf::from(&settings.advanced.library_dir);
+            if !ops::is_inside(&lib, &paths.root) {
+                let deleted = library::purge(&lib);
+                tracing::info!(target: "setup", library = %lib.display(), deleted, "uninstall with delete: library");
+            }
+        }
+    }
+    0
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -198,10 +242,8 @@ pub fn run() {
             commands::open_reader,
             commands::open_series_in_reader,
             commands::open_log_folder,
-            commands::open_docker_download,
             commands::start_runtime,
             commands::get_setup_state,
-            commands::retry_setup,
             commands::scan_import_candidates,
             commands::add_import_folder,
             commands::start_import,
@@ -231,7 +273,7 @@ pub fn run() {
             core.spawn_overview_emitter();
             core.spawn_status_poller();
             watchdog::spawn(&core);
-            setup::spawn_startup(&core);
+            setup::spawn_start(&core);
             core.spawn_update_checker();
             core.spawn_download_watcher();
             Ok(())

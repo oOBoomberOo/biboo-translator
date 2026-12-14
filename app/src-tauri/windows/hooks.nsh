@@ -1,23 +1,17 @@
 ; Biboo Desktop installer hooks (Tauri 2.13.1 NSIS template, see installer.nsi).
 ;
 ; These macros are expanded inside the template's sections, where UNINSTKEY,
-; MAINBINARYNAME and the template's variables ($UpdateMode,
+; MAINBINARYNAME and the template's variables ($UpdateMode, $PassiveMode,
 ; $DeleteAppDataCheckboxState) are defined.
-
-!macro NSIS_HOOK_PREINSTALL
-  ; Ask a running Biboo to pause translation after the current page and exit.
-  ; The app waits for the tray instance itself (at most 60 s), so the template's
-  ; force-close that follows finds nothing to kill.
-  ${If} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
-    DetailPrint "Stopping ${PRODUCTNAME}..."
-    ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --quit-for-update' $R2
-  ${EndIf}
-!macroend
+;
+; There is no PREINSTALL or POSTINSTALL hook: stopping Biboo and setting up its stack
+; happen in installer.nsi's install section, before any file is written.
 
 !macro NSIS_HOOK_PREUNINSTALL
-  ; A real uninstall (not the uninstall step of an update) stops the stack.
+  ; A real uninstall stops Biboo and takes the stack down before any file is removed.
   ; Containers are removed, data folders are kept. With "Also delete my library"
-  ; ticked, images and the library folder go too.
+  ; ticked, images and the library folder go too. If the stack can't be taken down
+  ; (Docker unavailable) or Biboo doesn't exit, nothing is removed.
   ${If} $UpdateMode <> 1
   ${AndIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
     ${If} $DeleteAppDataCheckboxState = 1
@@ -26,6 +20,25 @@
     ${Else}
       DetailPrint "Stopping ${PRODUCTNAME}..."
       ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --stop-stack' $R2
+    ${EndIf}
+    ${If} $R2 <> 0
+      ${If} $R2 = 2
+        StrCpy $R3 "$(bibooUninstallStillRunning)"
+      ${ElseIf} $R2 = 3
+        StrCpy $R3 "$(bibooUninstallDockerUnavailable)"
+      ${Else}
+        StrCpy $R3 "$(bibooUninstallFailed)"
+      ${EndIf}
+      DetailPrint "$R3"
+      DetailPrint "$(bibooLogs)"
+      ${If} ${Silent}
+      ${OrIf} $PassiveMode = 1
+        !insertmacro WriteErrorToConsole "$R3$\n$(bibooLogs)$\n"
+      ${Else}
+        MessageBox MB_OK|MB_ICONSTOP "$R3$\n$\n$(bibooLogs)"
+      ${EndIf}
+      SetErrorLevel $R2
+      Abort "$R3"
     ${EndIf}
   ${EndIf}
 !macroend

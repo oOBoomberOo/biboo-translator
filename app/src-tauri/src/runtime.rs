@@ -14,8 +14,6 @@ use crate::error::{AppError, ErrorCode};
 use crate::process::{self, CmdError, CmdOutput};
 use crate::types::{Check, RuntimeKind, RuntimeState, RuntimeStatus};
 
-pub const DOCKER_DOWNLOAD_URL: &str = "https://www.docker.com/products/docker-desktop/";
-
 const PROBE_TIMEOUT: Duration = Duration::from_secs(30);
 const START_WAIT: Duration = Duration::from_secs(240);
 

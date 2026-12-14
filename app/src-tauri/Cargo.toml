@@ -36,7 +36,6 @@ chrono = { version = "=0.4.46", default-features = false, features = ["clock", "
 imagesize = "=0.15.0"
 url = "=2.5.9"
 percent-encoding = "=2.3.2"
-semver = "=1.0.28"
 dirs = "=7.0.0"
 
 [target.'cfg(windows)'.dependencies]

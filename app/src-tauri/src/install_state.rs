@@ -4,7 +4,6 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use semver::Version;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{AppError, AppResult};
@@ -66,27 +65,10 @@ pub fn save(path: &Path, info: &InstallInfo) -> AppResult<()> {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StartupAction {
-    /// Nothing installed yet: run the first-run assistant.
-    Fresh,
-    /// Same version: re-check and repair, keep everything.
-    Repair,
-    /// A different Biboo version set this up (older or newer): switch the stack to this
-    /// version in place, with the same backup, health check and rollback either way.
-    Upgrade { from: String },
-}
-
-pub fn decide(installed: Option<&InstallInfo>, running: &str) -> StartupAction {
-    let Some(info) = installed else {
-        return StartupAction::Fresh;
-    };
-    let parse = |s: &str| Version::parse(s.trim_start_matches('v')).ok();
-    match (parse(&info.app_version), parse(running)) {
-        (Some(old), Some(new)) if new == old => StartupAction::Repair,
-        // Any other version, or an unreadable one: switch the stack to this version.
-        _ => StartupAction::Upgrade {
-            from: info.app_version.clone(),
-        },
-    }
+    /// The installer provisioned a stack: bring it up. Nothing is compared or switched.
+    Start,
+    /// No provisioned stack: the app reports it and does nothing else.
+    NotSetUp,
 }
 
 /// install.json as read at start-up.
@@ -106,14 +88,12 @@ pub fn load_record(path: &Path) -> Record {
     }
 }
 
-/// Start-up decision with the library in view: without a readable record, an existing
-/// library (`has_library`: Suwayomi's database is there) is repaired, never set up again
-/// as if new.
-pub fn decide_startup(record: &Record, has_library: bool, running: &str) -> StartupAction {
+/// The app's start: a readable install record and the compose file the installer wrote,
+/// or "not set up". Which version wrote the record plays no part.
+pub fn decide_startup(record: &Record, compose_file_exists: bool) -> StartupAction {
     match record {
-        Record::Found(info) => decide(Some(info), running),
-        Record::Missing | Record::Corrupt(_) if has_library => StartupAction::Repair,
-        _ => StartupAction::Fresh,
+        Record::Found(_) if compose_file_exists => StartupAction::Start,
+        _ => StartupAction::NotSetUp,
     }
 }
 
@@ -127,37 +107,6 @@ pub fn changed_services(
         .filter(|(svc, tag)| old.get(*svc) != Some(*tag))
         .map(|(svc, _)| svc.clone())
         .collect()
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum HealthOutcome {
-    Healthy,
-    Failed(String),
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum UpgradeResolution {
-    /// Keep the new stack and write the new install.json (old one becomes `previous`).
-    Commit(InstallInfo),
-    /// Restore the snapshot: the old install.json comes back unchanged.
-    RollBack {
-        restore: InstallInfo,
-        reason: String,
-    },
-}
-
-pub fn resolve_upgrade(
-    old: &InstallInfo,
-    new: InstallInfo,
-    health: HealthOutcome,
-) -> UpgradeResolution {
-    match health {
-        HealthOutcome::Healthy => UpgradeResolution::Commit(old.upgraded(new)),
-        HealthOutcome::Failed(reason) => UpgradeResolution::RollBack {
-            restore: old.clone(),
-            reason,
-        },
-    }
 }
 
 /// Image references that may be deleted after a successful upgrade: everything of ours
@@ -197,56 +146,32 @@ mod tests {
     }
 
     #[test]
-    fn startup_decisions() {
-        assert_eq!(decide(None, "0.2.0"), StartupAction::Fresh);
-        assert_eq!(decide(Some(&info("0.2.0")), "0.2.0"), StartupAction::Repair);
-        assert_eq!(
-            decide(Some(&info("0.1.9")), "0.2.0"),
-            StartupAction::Upgrade {
-                from: "0.1.9".into()
-            }
-        );
-        assert_eq!(
-            decide(Some(&info("0.10.0")), "0.9.0"),
-            StartupAction::Upgrade {
-                from: "0.10.0".into()
-            }
-        );
-        // Pre-release ordering follows semver.
-        assert_eq!(
-            decide(Some(&info("0.2.0-beta.1")), "0.2.0"),
-            StartupAction::Upgrade {
-                from: "0.2.0-beta.1".into()
-            }
-        );
+    fn a_start_never_depends_on_the_recorded_version() {
+        // Whatever version wrote the record (older, same or newer than the app, or not
+        // a version at all), the app just starts the stack.
+        for recorded in ["0.0.1", "0.1.0", "0.10.0", "9.9.9", "not-a-version", ""] {
+            let found = Record::Found(info(recorded));
+            assert_eq!(
+                decide_startup(&found, true),
+                StartupAction::Start,
+                "{recorded}"
+            );
+        }
     }
 
     #[test]
-    fn a_broken_record_with_a_library_is_repaired() {
+    fn without_a_readable_record_and_compose_file_the_app_is_not_set_up() {
         let dir = tempfile::tempdir().unwrap();
         let p = dir.path().join("install.json");
         std::fs::write(&p, b"{\"appVersion\": \"0.1.0\", trunc").unwrap();
         let rec = load_record(&p);
         assert!(matches!(rec, Record::Corrupt(_)), "{rec:?}");
-        assert_eq!(decide_startup(&rec, true, "0.1.0"), StartupAction::Repair);
-        assert_eq!(decide_startup(&rec, false, "0.1.0"), StartupAction::Fresh);
+        assert_eq!(decide_startup(&rec, true), StartupAction::NotSetUp);
         let missing = load_record(&dir.path().join("none.json"));
         assert_eq!(missing, Record::Missing);
-        assert_eq!(
-            decide_startup(&missing, true, "0.1.0"),
-            StartupAction::Repair
-        );
-        assert_eq!(
-            decide_startup(&missing, false, "0.1.0"),
-            StartupAction::Fresh
-        );
+        assert_eq!(decide_startup(&missing, true), StartupAction::NotSetUp);
         let found = Record::Found(info("0.1.0"));
-        assert_eq!(
-            decide_startup(&found, false, "0.2.0"),
-            StartupAction::Upgrade {
-                from: "0.1.0".into()
-            }
-        );
+        assert_eq!(decide_startup(&found, false), StartupAction::NotSetUp);
     }
 
     #[test]
@@ -257,35 +182,6 @@ mod tests {
         assert_eq!(changed, vec!["biboo".to_string(), "translator".to_string()]);
         new.image_tags = old.image_tags.clone();
         assert!(changed_services(&old.image_tags, &new.image_tags).is_empty());
-    }
-
-    #[test]
-    fn healthy_upgrade_commits_with_previous() {
-        let old = info("0.1.0");
-        match resolve_upgrade(&old, info("0.2.0"), HealthOutcome::Healthy) {
-            UpgradeResolution::Commit(n) => {
-                assert_eq!(n.app_version, "0.2.0");
-                assert_eq!(n.previous.unwrap().app_version, "0.1.0");
-            }
-            other => panic!("{other:?}"),
-        }
-    }
-
-    #[test]
-    fn failed_upgrade_restores_old_record() {
-        let mut old = info("0.1.0");
-        old.previous = Some(info("0.0.9").as_previous());
-        match resolve_upgrade(
-            &old,
-            info("0.2.0"),
-            HealthOutcome::Failed("test page 1x1".into()),
-        ) {
-            UpgradeResolution::RollBack { restore, reason } => {
-                assert_eq!(restore, old);
-                assert!(reason.contains("1x1"));
-            }
-            other => panic!("{other:?}"),
-        }
     }
 
     #[test]

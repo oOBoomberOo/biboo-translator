@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use crate::compose;
 use crate::core::{Core, CoreRef};
+use crate::engine::Engine;
 use crate::error::AppResult;
 use crate::fsutil;
 use crate::gpu;
@@ -34,16 +35,16 @@ pub fn spawn(core: &CoreRef) {
 }
 
 /// Which service owns which host port.
-async fn published(core: &Core) -> Vec<(&'static str, u16)> {
-    let s = core.settings.read().await;
+async fn published(engine: &Engine) -> Vec<(&'static str, u16)> {
+    let s = engine.settings.read().await;
     vec![
         ("suwayomi", s.advanced.reader_port),
         ("translator", s.advanced.translator_port),
-        ("biboo", core.persisted.lock().await.watcher_port),
+        ("biboo", engine.persisted.lock().await.watcher_port),
     ]
 }
 
-impl Core {
+impl Engine {
     pub async fn published_port(&self, svc: &str) -> Option<u16> {
         published(self)
             .await
@@ -52,6 +53,41 @@ impl Core {
             .map(|(_, p)| p)
     }
 
+    /// Moves a service to the next free port, regenerates the stack file and recreates
+    /// only that service.
+    pub async fn move_port(&self, svc: &str, old: u16) -> AppResult<()> {
+        let taken: HashSet<u16> = published(self).await.into_iter().map(|(_, p)| p).collect();
+        let Some(new) = ports::pick_free_port(old.saturating_add(1), &taken, &ports::is_port_free)
+        else {
+            return Ok(());
+        };
+        tracing::warn!(
+            service = svc,
+            old,
+            new,
+            "port taken by another program; moving"
+        );
+        match svc {
+            "suwayomi" | "translator" => {
+                let mut s = self.settings.write().await;
+                if svc == "suwayomi" {
+                    s.advanced.reader_port = new;
+                } else {
+                    s.advanced.translator_port = new;
+                }
+                settings::save(&self.paths.settings_file(), &s)?;
+            }
+            _ => self.update_persisted(|p| p.watcher_port = new).await,
+        }
+        let images = self.active_images().await;
+        self.write_stack_files(&images).await?;
+        self.stack().await?.up(&[svc], false).await?;
+        self.mark_dirty();
+        Ok(())
+    }
+}
+
+impl Core {
     pub async fn watchdog_pass(self: &Arc<Self>) {
         // 1. Runtime.
         let runtime_ok = self.ensure_runtime(true).await.is_ok();
@@ -69,23 +105,8 @@ impl Core {
             self.mark_dirty();
             return;
         }
-        let phase = self.setup.read().await.phase;
-        if phase == SetupPhase::Failed {
-            // A setup that failed only because Docker was missing continues by itself.
-            let code = self.setup.read().await.error.as_ref().map(|e| e.code);
-            if matches!(
-                code,
-                Some(
-                    crate::error::ErrorCode::RuntimeMissing
-                        | crate::error::ErrorCode::RuntimeStopped
-                )
-            ) {
-                let core = self.clone();
-                tauri::async_runtime::spawn(async move { core.run_setup().await });
-            }
-            return;
-        }
-        if phase != SetupPhase::Ready {
+        // Not set up, or a Repair that failed: shown to the user, never retried here.
+        if self.setup.read().await.phase != SetupPhase::Ready {
             return;
         }
         let Ok(_guard) = self.long_op.try_lock() else {
@@ -174,39 +195,6 @@ impl Core {
             }
         }
         *self.service_problems.write().await = problems;
-        Ok(())
-    }
-
-    /// Moves a service to the next free port, regenerates the stack file and recreates
-    /// only that service.
-    pub async fn move_port(&self, svc: &str, old: u16) -> AppResult<()> {
-        let taken: HashSet<u16> = published(self).await.into_iter().map(|(_, p)| p).collect();
-        let Some(new) = ports::pick_free_port(old.saturating_add(1), &taken, &ports::is_port_free)
-        else {
-            return Ok(());
-        };
-        tracing::warn!(
-            service = svc,
-            old,
-            new,
-            "port taken by another program; moving"
-        );
-        match svc {
-            "suwayomi" | "translator" => {
-                let mut s = self.settings.write().await;
-                if svc == "suwayomi" {
-                    s.advanced.reader_port = new;
-                } else {
-                    s.advanced.translator_port = new;
-                }
-                settings::save(&self.paths.settings_file(), &s)?;
-            }
-            _ => self.update_persisted(|p| p.watcher_port = new).await,
-        }
-        let images = self.active_images().await;
-        self.write_stack_files(&images).await?;
-        self.stack().await?.up(&[svc], false).await?;
-        self.mark_dirty();
         Ok(())
     }
 

@@ -457,12 +457,52 @@ impl Core {
         Ok(())
     }
 
+    /// Repair: the installer's provisioning, in-process. Progress goes to the window as
+    /// `setup-progress`. A rollback whose previous setup works, or a run that stopped
+    /// before changing anything, leaves Biboo as usable as before with a Problem in the
+    /// overview; nothing is retried automatically.
+    pub async fn start_repair(self: &Arc<Self>) -> AppResult<()> {
+        if self.long_op.try_lock().is_err() {
+            return Err(AppError::busy());
+        }
+        self.service_failures.lock().await.clear();
+        self.service_problems.write().await.clear();
+        self.update_problems
+            .write()
+            .await
+            .retain(|p| p.id != crate::provision::REPAIR_PROBLEM_ID);
+        let core = self.clone();
+        tauri::async_runtime::spawn(async move {
+            let guard = core.long_op.lock().await;
+            // A Repair that changes nothing leaves the app as it was.
+            let before = core.setup.read().await.clone();
+            let outcome = crate::provision::provision(&core.engine, Some(&before)).await;
+            tracing::info!(target: "setup", code = outcome.exit_code(), "repair");
+            if let Some(p) =
+                crate::provision::repair_problem(&outcome, &core.paths.logs, fsutil::now_iso())
+            {
+                core.update_problems.write().await.push(p);
+            }
+            drop(guard);
+            core.mark_dirty();
+            core.started.store(true, Ordering::Relaxed);
+            core.refresh_kick.notify_one();
+            core.watchdog_kick.notify_one();
+        });
+        Ok(())
+    }
+
     pub async fn retry_problem(self: &Arc<Self>, id: &str) -> AppResult<()> {
+        if id == crate::provision::REPAIR_PROBLEM_ID {
+            return self.start_repair().await;
+        }
         if id.starts_with("update:") {
-            // install.json still names the previous image: repair brings it back.
+            // install.json still names the previous image: bringing the recorded stack up
+            // again puts it back.
+            let _guard = self.long_op.try_lock().map_err(|_| AppError::busy())?;
             self.update_problems.write().await.retain(|p| p.id != id);
             self.mark_dirty();
-            return self.repair_stack().await;
+            return self.bring_up().await;
         }
         if let Some(svc) = id.strip_prefix("service:") {
             self.service_failures.lock().await.remove(svc);
@@ -650,36 +690,6 @@ impl Core {
             p.clone()
         };
         let _ = self.app.emit("import-progress", &snap);
-    }
-
-    /// Writes an old setup's Suwayomi environment into `<library>/server.conf` and takes
-    /// its TZ. The reader must be stopped (it rewrites server.conf).
-    pub async fn carry_reader_settings(
-        &self,
-        env: &crate::suwayomi_conf::Env,
-        library: &Path,
-    ) -> AppResult<()> {
-        let (e, l) = (env.clone(), library.to_path_buf());
-        let written =
-            tokio::task::spawn_blocking(move || crate::suwayomi_conf::apply_to_file(&l, &e))
-                .await
-                .map_err(|e| AppError::internal(e.to_string()))?
-                .map_err(|e| AppError::io("writing the reader's settings", e))?;
-        let tz = env
-            .get("TZ")
-            .map(|t| t.trim().to_string())
-            .filter(|t| !t.is_empty());
-        if let Some(tz) = &tz {
-            let mut s = self.settings.write().await;
-            if s.advanced.time_zone.as_deref() != Some(tz.as_str()) {
-                s.advanced.time_zone = Some(tz.clone());
-                settings::save(&self.paths.settings_file(), &s)?;
-            }
-        }
-        tracing::info!(target: "setup", ?written, time_zone = ?tz, "carried the old setup's reader settings over");
-        self.update_persisted(|p| p.import_settings_carried = true)
-            .await;
-        Ok(())
     }
 
     pub async fn start_import(self: &Arc<Self>, id: &str) -> AppResult<()> {

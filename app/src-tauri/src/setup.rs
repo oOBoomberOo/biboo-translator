@@ -1,7 +1,10 @@
-//! First run, start-up, upgrade and rollback.
+//! Stack operations of the engine (runtime, generated files, images, start, health,
+//! backup), used by provisioning and by the running app; and the app's start, which only
+//! brings up the stack the installer provisioned.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -9,10 +12,11 @@ use serde_json::Value;
 
 use crate::compose::{self, ComposeInput};
 use crate::core::{Core, CoreRef};
+use crate::engine::{self, Engine};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::fsutil;
 use crate::gpu::{self, GpuVerification};
-use crate::install_state::{self, HealthOutcome, InstallInfo, StartupAction, UpgradeResolution};
+use crate::install_state::{self, InstallInfo, StartupAction};
 use crate::notify;
 use crate::runtime;
 use crate::settings::{self, CURRENT_SCHEMA};
@@ -20,7 +24,7 @@ use crate::stack::{self, Stack};
 use crate::types::*;
 use crate::watcher;
 
-const TEST_PAGE: &[u8] = include_bytes!("../assets/test-page.png");
+pub const TEST_PAGE: &[u8] = include_bytes!("../assets/test-page.png");
 
 /// SHA-256 over every file (path + bytes) of a build context.
 pub fn context_hash(dir: &Path) -> AppResult<String> {
@@ -38,21 +42,18 @@ pub fn context_hash(dir: &Path) -> AppResult<String> {
     Ok(fsutil::sha256_hex(text.as_bytes()))
 }
 
-impl Core {
+impl Engine {
     // ------------------------------------------------------------- runtime
 
-    /// Detects (and starts) the runtime, updating the cached status. Returns the CLI.
-    pub async fn ensure_runtime(
-        self: &Arc<Self>,
-        try_start: bool,
-    ) -> AppResult<runtime::DockerCli> {
+    /// Detects (and, with `try_start`, starts) the runtime, updating the cached status.
+    pub async fn ensure_runtime(&self, try_start: bool) -> AppResult<runtime::DockerCli> {
         let log_path = self.paths.logs.to_string_lossy().into_owned();
-        let core = self.clone();
+        let (status, dirty) = (self.runtime.clone(), self.overview_dirty.clone());
         let on_state = move |s: RuntimeStatus| {
-            let core = core.clone();
-            tauri::async_runtime::spawn(async move {
-                *core.runtime.write().await = s;
-                core.mark_dirty();
+            let (status, dirty) = (status.clone(), dirty.clone());
+            tokio::spawn(async move {
+                *status.write().await = s;
+                dirty.store(true, Ordering::Relaxed);
             });
         };
         let d = runtime::detect(&log_path, try_start, &on_state).await;
@@ -82,8 +83,19 @@ impl Core {
     // ------------------------------------------------------------- generated files
 
     /// Writes translator config, the watcher's selection file (if missing) and the compose
-    /// file for `images`, in the engine's path style.
+    /// file for `images`, naming the installed build contexts.
     pub async fn write_stack_files(&self, images: &BTreeMap<String, String>) -> AppResult<()> {
+        let contexts = self.installed_resources.clone();
+        self.write_stack_files_with(images, &contexts).await
+    }
+
+    /// As `write_stack_files`, with the build contexts at `contexts` (the installer builds
+    /// from its temp folder before the app's files are in place).
+    pub async fn write_stack_files_with(
+        &self,
+        images: &BTreeMap<String, String>,
+        contexts: &Path,
+    ) -> AppResult<()> {
         let cli = self.require_cli().await?;
         let settings = self.settings.read().await.clone();
         let library = PathBuf::from(&settings.advanced.library_dir);
@@ -110,10 +122,12 @@ impl Core {
             };
             watcher::save_rules(&self.paths.watcher_settings(), &rules)?;
         }
-        let res = self.resource_stack_dir();
-        let (tctx, bctx) = (res.join("translator"), res.join("biboo"));
+        // Hashes come from the contexts actually built (identical content either way).
         let (th, bh) = {
-            let (t, b) = (tctx.clone(), bctx.clone());
+            let (t, b) = (
+                self.resources.join("translator"),
+                self.resources.join("biboo"),
+            );
             tokio::task::spawn_blocking(move || {
                 (
                     context_hash(&t).unwrap_or_default(),
@@ -135,8 +149,8 @@ impl Core {
             config_dir: cli.host_path(&self.paths.stack_config()),
             watcher_state_dir: cli.host_path(&self.paths.watcher_state_dir()),
             translator_result_dir: cli.host_path(&self.paths.translator_result()),
-            translator_context: cli.host_path(&tctx),
-            biboo_context: cli.host_path(&bctx),
+            translator_context: cli.host_path(&contexts.join("translator")),
+            biboo_context: cli.host_path(&contexts.join("biboo")),
             translator_context_hash: th,
             biboo_context_hash: bh,
             time_zone: settings
@@ -155,8 +169,9 @@ impl Core {
     // ------------------------------------------------------------- images
 
     /// Makes sure every image exists: local builds are skipped when an image with the same
-    /// build-context hash exists (re-tagged if it has another version's tag), pinned
-    /// third-party images are pulled when missing. `progress(done, total, detail)`.
+    /// build-context hash exists (re-tagged if it has another version's tag); the reader
+    /// and FlareSolverr are pulled (a channel tag always, a recorded digest when missing).
+    /// `progress(done, total, detail)`.
     pub async fn ensure_images(
         &self,
         images: &BTreeMap<String, String>,
@@ -164,7 +179,7 @@ impl Core {
     ) -> AppResult<()> {
         let cli = self.require_cli().await?;
         let stack = self.stack().await?;
-        let res = self.resource_stack_dir();
+        let res = self.resources.clone();
         let mut done_units = 0u64;
         let total_units = 4u64;
         for (svc, dir, label) in [
@@ -185,7 +200,7 @@ impl Core {
             let current = stack::image_label(cli, &tag, compose::CONTEXT_HASH_LABEL).await;
             if current.as_deref() == Some(hash.as_str()) {
                 done_units += 1;
-                progress(done_units, total_units, label);
+                progress(done_units * 100, total_units * 100, label);
                 continue;
             }
             // Same build files under another version's tag: re-tag instead of rebuilding.
@@ -213,7 +228,7 @@ impl Core {
                         dir.display()
                     )));
                 }
-                progress(done_units, total_units, label);
+                progress(done_units * 100, total_units * 100, label);
                 let mut on_step = |d: u64, t: u64| {
                     // Map build steps into this unit for a smooth bar.
                     let frac = (d * 100).checked_div(t).unwrap_or(0);
@@ -226,24 +241,18 @@ impl Core {
         }
         for svc in crate::reader_update::UPDATED_SERVICES {
             let image = images.get(svc).cloned().unwrap_or_default();
-            let exists = stack::image_exists(cli, &image).await;
             // A channel tag (no digest yet) is pulled so a new stack starts on the
             // channel's current release; a recorded digest only when it is missing.
-            let channel_tag = !image.contains('@');
-            if !exists || channel_tag {
-                progress(
-                    done_units * 100,
-                    total_units * 100,
-                    "Downloading the reader",
-                );
-                match stack.pull(&[svc]).await {
-                    Ok(()) => {}
-                    Err(e) if exists => {
-                        tracing::warn!(target: "setup", service = svc, error = ?e, "pull failed; using the local image")
-                    }
-                    Err(e) => return Err(e),
-                }
+            if image.contains('@') && stack::image_exists(cli, &image).await {
+                done_units += 1;
+                continue;
             }
+            progress(
+                done_units * 100,
+                total_units * 100,
+                "Downloading the reader",
+            );
+            stack.pull(&[svc]).await?;
             done_units += 1;
             progress(
                 done_units * 100,
@@ -363,6 +372,16 @@ impl Core {
         Ok(())
     }
 
+    /// The app's start: the recorded images, current settings, compose up. Nothing is
+    /// built, pulled or compared.
+    pub async fn bring_up(&self) -> AppResult<()> {
+        let images = self.installed_images().await?;
+        let translator = images.get("translator").cloned().unwrap_or_default();
+        self.decide_gpu(&translator, false).await;
+        self.write_stack_files(&images).await?;
+        self.start_stack().await
+    }
+
     /// Sends the bundled test page through the translator; healthy when the result has
     /// the same size (the 1x1 placeholder bug would fail here).
     pub async fn translate_test_page(&self) -> Result<(), String> {
@@ -407,31 +426,28 @@ impl Core {
         }
     }
 
-    pub async fn health_check(&self) -> HealthOutcome {
-        let stack = match self.stack().await {
-            Ok(s) => s,
-            Err(e) => return HealthOutcome::Failed(e.to_string()),
-        };
-        if let Err(e) = self.wait_for_reader(Duration::from_secs(300)).await {
-            return HealthOutcome::Failed(format!("reader: {}", e.detail.unwrap_or(e.message)));
-        }
-        if let Err(e) = self.wait_for_watcher(Duration::from_secs(240)).await {
-            return HealthOutcome::Failed(format!("watcher: {}", e.detail.unwrap_or(e.message)));
-        }
-        match stack.ps().await {
-            Ok(ps) => {
-                for svc in compose::SERVICES {
-                    if !ps.iter().any(|s| s.service == svc && s.running()) {
-                        return HealthOutcome::Failed(format!("{svc} is not running"));
-                    }
-                }
+    /// Every service runs, the reader answers and its library queries work, the watcher
+    /// answers, and the translator returns the test page at full size.
+    pub async fn health_check(&self) -> Result<(), String> {
+        let stack = self.stack().await.map_err(|e| e.to_string())?;
+        self.wait_for_reader(Duration::from_secs(300))
+            .await
+            .map_err(|e| format!("reader: {}", e.detail.unwrap_or(e.message)))?;
+        self.suwayomi()
+            .await
+            .health()
+            .await
+            .map_err(|e| format!("reader: {}", e.detail.unwrap_or(e.message)))?;
+        self.wait_for_watcher(Duration::from_secs(240))
+            .await
+            .map_err(|e| format!("watcher: {}", e.detail.unwrap_or(e.message)))?;
+        let ps = stack.ps().await.map_err(|e| e.to_string())?;
+        for svc in compose::SERVICES {
+            if !ps.iter().any(|s| s.service == svc && s.running()) {
+                return Err(format!("{svc} is not running"));
             }
-            Err(e) => return HealthOutcome::Failed(e.to_string()),
         }
-        match self.translate_test_page().await {
-            Ok(()) => HealthOutcome::Healthy,
-            Err(e) => HealthOutcome::Failed(e),
-        }
+        self.translate_test_page().await
     }
 
     pub async fn new_install_info(&self) -> InstallInfo {
@@ -463,9 +479,9 @@ impl Core {
         }
     }
 
-    // ------------------------------------------------------------- first run
+    // ------------------------------------------------------------- setup progress
 
-    async fn step(
+    pub async fn step(
         &self,
         id: SetupStepId,
         state: StepState,
@@ -487,224 +503,87 @@ impl Core {
         .await;
     }
 
-    async fn fail_setup(&self, id: SetupStepId, err: AppError) {
-        tracing::error!(target: "setup", step = ?id, error = ?err, "setup failed");
-        self.set_setup(|s| {
-            s.phase = SetupPhase::Failed;
-            s.step_mut(id).state = StepState::Failed;
-            s.error = Some(err);
+    // ------------------------------------------------------------- backup
+
+    /// Copies install.json, settings, compose file, translator config, the selection file
+    /// and the reader's database into `state\backups\<from>-<time>\`.
+    pub async fn snapshot(&self, from: &str) -> AppResult<PathBuf> {
+        let dir = self.paths.backups().join(format!(
+            "{from}-{}",
+            chrono::Utc::now().format("%Y%m%d-%H%M%S")
+        ));
+        std::fs::create_dir_all(&dir).map_err(|e| AppError::io("creating backup", e))?;
+        let settings_src = self
+            .settings_backup_before_migration
+            .clone()
+            .unwrap_or_else(|| self.paths.settings_file());
+        for (src, name) in [
+            (self.paths.install_file(), "install.json"),
+            (settings_src, "settings.json"),
+            (self.paths.compose_file(), "docker-compose.yaml"),
+            (self.paths.translator_config(), "translator-config.json"),
+            (self.paths.watcher_settings(), "biboo-settings.json"),
+        ] {
+            if src.exists() {
+                std::fs::copy(&src, dir.join(name)).map_err(|e| AppError::io("backing up", e))?;
+            }
+        }
+        let (library, reader) = (self.library_dir().await, dir.join("reader"));
+        tokio::task::spawn_blocking(move || {
+            crate::reader_update::backup_reader_state(&library, &reader)
         })
-        .await;
+        .await
+        .map_err(|e| AppError::internal(e.to_string()))?
+        .map_err(|e| AppError::io("backing up the reader's database", e))?;
+        Ok(dir)
     }
 
-    /// The first-run assistant. Every step is idempotent, so a restart simply runs it
-    /// again and finished work (images, files) is reused.
-    pub async fn run_setup(self: &Arc<Self>) {
-        let Ok(_guard) = self.long_op.try_lock() else {
-            return;
-        };
-        self.set_setup(|s| *s = SetupState::initial()).await;
-
-        // 1. Checking your PC
-        self.step(SetupStepId::CheckingPc, StepState::Running, None, None)
-            .await;
-        let cli = match self.ensure_runtime(true).await {
-            Ok(c) => c,
-            Err(e) => return self.fail_setup(SetupStepId::CheckingPc, e).await,
-        };
-        let images = compose::image_tags(
-            &self.app_version,
-            self.settings.read().await.reader_channel(),
-        );
-        let translator = images["translator"].clone();
-        if !stack::image_exists(cli, &translator).await {
-            let free = fsutil::free_space(&self.paths.root).unwrap_or(u64::MAX);
-            const NEED: u64 = 25 * 1024 * 1024 * 1024;
-            if free < NEED {
-                let e = AppError::new(
-                    ErrorCode::DiskFull,
-                    format!("Biboo needs about 25 GB of free space to set up, and {} is free. Free up some space, then click Try again.", fsutil::human_bytes(free)),
-                );
-                return self.fail_setup(SetupStepId::CheckingPc, e).await;
+    /// Puts the backed-up files back (install.json, settings, compose file, configs).
+    /// Containers are not touched.
+    pub async fn restore_snapshot_files(&self, dir: &Path) -> AppResult<()> {
+        for (name, dst) in [
+            ("install.json", self.paths.install_file()),
+            ("settings.json", self.paths.settings_file()),
+            ("docker-compose.yaml", self.paths.compose_file()),
+            ("translator-config.json", self.paths.translator_config()),
+            ("biboo-settings.json", self.paths.watcher_settings()),
+        ] {
+            let src = dir.join(name);
+            if src.exists() {
+                let bytes = std::fs::read(&src).map_err(|e| AppError::io("reading backup", e))?;
+                fsutil::atomic_write(&dst, &bytes)
+                    .map_err(|e| AppError::io("restoring backup", e))?;
             }
         }
-        let kind = match self.runtime.read().await.kind {
-            RuntimeKind::DockerDesktop => "Docker Desktop is running",
-            RuntimeKind::DockerInWsl => "Docker (in WSL) is running",
-            _ => "Docker is running",
-        };
-        self.step(
-            SetupStepId::CheckingPc,
-            StepState::Done,
-            Some(kind.into()),
-            None,
-        )
-        .await;
-
-        // 2. Checking your graphics card
-        self.step(SetupStepId::CheckingGpu, StepState::Running, None, None)
-            .await;
-        let g = self.decide_gpu(&translator, false).await;
-        self.step(
-            SetupStepId::CheckingGpu,
-            StepState::Done,
-            Some(gpu::step_detail(&g)),
-            None,
-        )
-        .await;
-
-        // 3. Preparing the translator
-        self.step(
-            SetupStepId::PreparingTranslator,
-            StepState::Running,
-            None,
-            None,
-        )
-        .await;
-        if let Err(e) = self.write_stack_files(&images).await {
-            return self.fail_setup(SetupStepId::PreparingTranslator, e).await;
+        if let Ok(settings::Loaded::Existing { settings, .. }) =
+            settings::load(&self.paths.settings_file())
+        {
+            *self.settings.write().await = settings;
         }
-        let core = self.clone();
-        let progress = move |done: u64, total: u64, detail: &str| {
-            let core = core.clone();
-            let detail = detail.to_string();
-            tauri::async_runtime::spawn(async move {
-                core.set_setup(|s| {
-                    let st = s.step_mut(SetupStepId::PreparingTranslator);
-                    st.detail = Some(detail);
-                    st.progress = Some(Progress {
-                        done,
-                        total,
-                        unit: ProgressUnit::Steps,
-                    });
-                })
-                .await;
-            });
-        };
-        if let Err(e) = self.ensure_images(&images, &progress).await {
-            return self.fail_setup(SetupStepId::PreparingTranslator, e).await;
-        }
-        // Now that the image exists, confirm the GPU really works inside Docker.
-        let before = self.gpu.read().await.mode;
-        let g = self.decide_gpu(&translator, true).await;
-        if g.mode != before {
-            if let Err(e) = self.write_stack_files(&images).await {
-                return self.fail_setup(SetupStepId::PreparingTranslator, e).await;
-            }
-            self.step(
-                SetupStepId::CheckingGpu,
-                StepState::Done,
-                Some(gpu::step_detail(&g)),
-                None,
-            )
-            .await;
-        }
-        self.step(
-            SetupStepId::PreparingTranslator,
-            StepState::Done,
-            Some("Ready".into()),
-            None,
-        )
-        .await;
-
-        // 4. Starting the reader
-        self.step(SetupStepId::StartingReader, StepState::Running, None, None)
-            .await;
-        if let Err(e) = self.start_stack().await {
-            return self.fail_setup(SetupStepId::StartingReader, e).await;
-        }
-        let mut info = self.new_install_info().await;
-        self.pin_running_images(&mut info.image_tags).await;
-        if let Ok(Some(old)) = install_state::load(&self.paths.install_file()) {
-            info.previous = Some(old.as_previous());
-        }
-        if let Err(e) = install_state::save(&self.paths.install_file(), &info) {
-            return self.fail_setup(SetupStepId::StartingReader, e).await;
-        }
-        self.update_persisted(|p| p.setup_completed = true).await;
-        self.step(SetupStepId::StartingReader, StepState::Done, None, None)
-            .await;
-        self.set_setup(|s| s.phase = SetupPhase::Ready).await;
-        tracing::info!(target: "setup", "setup finished");
-        self.refresh_kick.notify_one();
+        Ok(())
     }
 
-    // ------------------------------------------------------------- start-up
-
-    /// Runs on every launch: wait for the runtime, then fresh setup, upgrade, or repair.
-    pub async fn startup(self: &Arc<Self>) {
-        let record = install_state::load_record(&self.paths.install_file());
-        let has_library = self.library_dir().await.join("database.mv.db").is_file();
-        let action = install_state::decide_startup(&record, has_library, &self.app_version);
-        tracing::info!(target: "setup", ?action, version = %self.app_version, "start-up");
-        let corrupt = matches!(record, install_state::Record::Corrupt(_));
-        if let install_state::Record::Corrupt(why) = &record {
-            let aside = self.paths.install_file().with_extension(format!(
-                "json.broken-{}",
-                chrono::Utc::now().format("%Y%m%d-%H%M%S")
-            ));
-            tracing::warn!(target: "setup", %why, aside = %aside.display(), "install.json unreadable; repairing with the library kept");
-            let _ = std::fs::rename(self.paths.install_file(), &aside);
-        }
-        let completed = self.persisted.lock().await.setup_completed;
-        if !completed || action == StartupAction::Fresh {
-            self.run_setup().await;
-            return;
-        }
-        // Set up before: wait for the runtime with backoff (Docker Desktop may still be
-        // starting after login).
-        let mut delay = 10u64;
-        loop {
-            match self.ensure_runtime(true).await {
-                Ok(_) => break,
-                Err(e) => {
-                    tracing::warn!(error = ?e, "runtime not available at start-up");
-                    self.notify_once(
-                        "runtime",
-                        "Docker isn't running",
-                        "Translation is paused until Docker runs. Open Biboo to start it.",
-                        notify::home(),
-                    )
-                    .await;
-                    tokio::time::sleep(Duration::from_secs(delay)).await;
-                    delay = (delay * 2).min(300);
-                }
-            }
-        }
-        match action {
-            StartupAction::Upgrade { from } => self.run_upgrade(&from).await,
-            _ => match self.repair_stack().await {
-                Ok(()) if corrupt || !self.paths.install_file().exists() => {
-                    // Write a fresh record of what now runs.
-                    let mut info = self.new_install_info().await;
-                    self.pin_running_images(&mut info.image_tags).await;
-                    if let Err(e) = install_state::save(&self.paths.install_file(), &info) {
-                        tracing::error!(target: "setup", error = ?e, "could not write install.json");
-                    }
-                }
-                Ok(()) => {}
-                Err(e) => tracing::error!(target: "setup", error = ?e, "repair at start-up failed"),
-            },
-        }
-        self.refresh_kick.notify_one();
-        self.watchdog_kick.notify_one();
-    }
-
-    /// Same version: regenerate files, make sure images exist, bring everything up.
-    pub async fn repair_stack(self: &Arc<Self>) -> AppResult<()> {
-        let _guard = self.long_op.lock().await;
-        self.carry_settings_of_earlier_import().await;
-        let images = self.active_images().await;
-        let translator = images.get("translator").cloned().unwrap_or_default();
-        self.decide_gpu(&translator, true).await;
-        self.write_stack_files(&images).await?;
-        self.ensure_images(&images, &|_, _, _| {}).await?;
-        self.start_stack().await
+    /// Back to the snapshot: files, the reader's database, and the previous containers.
+    pub async fn roll_back(&self, dir: &Path) -> AppResult<()> {
+        self.restore_snapshot_files(dir).await?;
+        let stack = self.stack().await?;
+        stack.stop(&["suwayomi"]).await?;
+        let (backup, library) = (dir.join("reader"), self.library_dir().await);
+        tokio::task::spawn_blocking(move || {
+            crate::reader_update::restore_reader_state(&backup, &library)
+        })
+        .await
+        .map_err(|e| AppError::internal(e.to_string()))?
+        .map_err(|e| AppError::io("restoring the reader's database", e))?;
+        // The previous images are kept until the next successful provisioning.
+        stack.up(&[], false).await?;
+        self.wait_for_reader(Duration::from_secs(300)).await
     }
 
     /// Installs that imported before settings were carried over: read the old setup's
     /// compose file again (its containers may be gone) and carry its reader settings once.
-    async fn carry_settings_of_earlier_import(&self) {
+    /// Part of provisioning only.
+    pub async fn carry_settings_of_earlier_import(&self) {
         let (done, source) = {
             let p = self.persisted.lock().await;
             (p.import_settings_carried, p.imported.last().cloned())
@@ -731,155 +610,76 @@ impl Core {
             }
         }
     }
+}
 
-    // ------------------------------------------------------------- upgrade
-
-    pub async fn run_upgrade(self: &Arc<Self>, from: &str) {
-        if self.persisted.lock().await.failed_upgrade_to.as_deref()
-            == Some(self.app_version.as_str())
-        {
-            tracing::info!(target: "setup", "upgrade to this version was rolled back before; keeping the previous stack");
-            if let Err(e) = self.repair_stack().await {
-                tracing::error!(target: "setup", error = ?e, "repair of rolled-back stack failed");
-            }
-            return;
-        }
-        let _guard = self.long_op.lock().await;
-        let Ok(Some(old)) = install_state::load(&self.paths.install_file()) else {
-            return;
-        };
-        tracing::info!(target: "setup", %from, to = %self.app_version, "upgrading");
-        let backup = match self.snapshot(from) {
-            Ok(b) => b,
-            Err(e) => {
-                tracing::error!(target: "setup", error = ?e, "snapshot failed; not upgrading");
-                return;
-            }
-        };
-        let mut new = self.new_install_info().await;
-        // The reader and FlareSolverr are not tied to Biboo versions: keep what runs.
-        for svc in crate::reader_update::UPDATED_SERVICES {
-            if let Some(running) = old.image_tags.get(svc) {
-                new.image_tags.insert(svc.into(), running.clone());
-            }
-        }
-        let changed = install_state::changed_services(&old.image_tags, &new.image_tags);
-        tracing::info!(target: "setup", ?changed, "services with new images");
-
-        let attempt = async {
-            let translator = new.image_tags["translator"].clone();
-            self.decide_gpu(&translator, false).await;
-            self.write_stack_files(&new.image_tags).await?;
-            self.ensure_images(&new.image_tags, &|_, _, _| {}).await?;
-            self.decide_gpu(&translator, true).await;
-            self.write_stack_files(&new.image_tags).await?;
-            // compose recreates only services whose image or configuration changed.
-            self.stack().await?.up(&[], false).await?;
-            AppResult::Ok(())
-        };
-        let health = match attempt.await {
-            Ok(()) => self.health_check().await,
-            Err(e) => {
-                HealthOutcome::Failed(format!("{}: {}", e.message, e.detail.unwrap_or_default()))
-            }
-        };
-        match install_state::resolve_upgrade(&old, new, health) {
-            UpgradeResolution::Commit(info) => {
-                if let Err(e) = install_state::save(&self.paths.install_file(), &info) {
-                    tracing::error!(error = ?e, "could not write install.json");
-                }
-                if let Some(cli) = self.cli().await {
-                    let local = stack::list_our_images(cli).await;
-                    for img in install_state::removable_images(&info, &local) {
-                        stack::remove_image(cli, &img).await;
-                    }
-                }
-                self.update_persisted(|p| p.failed_upgrade_to = None).await;
-                tracing::info!(target: "setup", "upgrade committed");
-                notify::show(
-                    &self.app,
-                    &format!("Updated to version {}", self.app_version),
-                    "Everything was kept and translation continues.",
-                    notify::home(),
-                );
-            }
-            UpgradeResolution::RollBack { restore, reason } => {
-                tracing::error!(target: "setup", %reason, "upgrade failed its health check; rolling back");
-                if let Err(e) = self.restore_snapshot(&backup, &restore).await {
-                    tracing::error!(target: "setup", error = ?e, "rollback failed");
-                }
-                let v = self.app_version.clone();
-                self.update_persisted(|p| p.failed_upgrade_to = Some(v))
-                    .await;
-                notify::show(
-                    &self.app,
-                    "The update didn't work, so we kept your previous version.",
-                    "Your library and settings are unchanged.",
-                    notify::home(),
-                );
-            }
-        }
-    }
-
-    /// Copies install.json, settings, compose file, translator config and the selection
-    /// file into `state\backups\<from>-<time>\`.
-    fn snapshot(&self, from: &str) -> AppResult<PathBuf> {
-        let dir = self.paths.backups().join(format!(
-            "{from}-{}",
-            chrono::Utc::now().format("%Y%m%d-%H%M%S")
-        ));
-        std::fs::create_dir_all(&dir).map_err(|e| AppError::io("creating backup", e))?;
-        let settings_src = self
-            .settings_backup_before_migration
-            .clone()
-            .unwrap_or_else(|| self.paths.settings_file());
-        for (src, name) in [
-            (self.paths.install_file(), "install.json"),
-            (settings_src, "settings.json"),
-            (self.paths.compose_file(), "docker-compose.yaml"),
-            (self.paths.translator_config(), "translator-config.json"),
-            (self.paths.watcher_settings(), "biboo-settings.json"),
-        ] {
-            if src.exists() {
-                std::fs::copy(&src, dir.join(name)).map_err(|e| AppError::io("backing up", e))?;
-            }
-        }
-        Ok(dir)
-    }
-
-    async fn restore_snapshot(&self, dir: &Path, restore: &InstallInfo) -> AppResult<()> {
-        install_state::save(&self.paths.install_file(), restore)?;
-        for (name, dst) in [
-            ("settings.json", self.paths.settings_file()),
-            ("docker-compose.yaml", self.paths.compose_file()),
-            ("translator-config.json", self.paths.translator_config()),
-            ("biboo-settings.json", self.paths.watcher_settings()),
-        ] {
-            let src = dir.join(name);
-            if src.exists() {
-                let bytes = std::fs::read(&src).map_err(|e| AppError::io("reading backup", e))?;
-                fsutil::atomic_write(&dst, &bytes)
-                    .map_err(|e| AppError::io("restoring backup", e))?;
-            }
-        }
-        if let Ok(settings::Loaded::Existing { settings, .. }) =
-            settings::load(&self.paths.settings_file())
-        {
-            *self.settings.write().await = settings;
-        }
-        // The previous images are kept until the next successful upgrade.
-        let stack = self.stack().await?;
-        stack.up(&[], false).await?;
-        self.wait_for_reader(Duration::from_secs(300)).await
+impl SetupState {
+    /// The app found no provisioned stack.
+    pub fn not_set_up() -> Self {
+        let mut s = SetupState::initial();
+        s.phase = SetupPhase::Failed;
+        s.error = Some(engine::not_set_up());
+        s
     }
 }
 
-pub fn spawn_startup(core: &CoreRef) {
+impl Core {
+    /// The setup state the app starts with: ready when the installer provisioned a stack.
+    pub fn initial_setup(&self) -> SetupState {
+        match start_action(&self.paths) {
+            StartupAction::Start => SetupState::ready(),
+            StartupAction::NotSetUp => SetupState::not_set_up(),
+        }
+    }
+
+    /// Runs on every launch: bring up the stack the installer provisioned, waiting for
+    /// Docker if it is still starting. No setup, upgrade or migration happens here.
+    pub async fn start(self: &Arc<Self>) {
+        if start_action(&self.paths) == StartupAction::NotSetUp {
+            tracing::error!(target: "setup", "no provisioned stack; run the installer");
+            self.set_setup(|s| *s = SetupState::not_set_up()).await;
+            return;
+        }
+        let mut delay = 10u64;
+        loop {
+            match self.ensure_runtime(true).await {
+                Ok(_) => break,
+                Err(e) => {
+                    tracing::warn!(error = ?e, "runtime not available at start-up");
+                    self.notify_once(
+                        "runtime",
+                        "Docker isn't running",
+                        "Translation is paused until Docker runs. Open Biboo to start it.",
+                        notify::home(),
+                    )
+                    .await;
+                    tokio::time::sleep(Duration::from_secs(delay)).await;
+                    delay = (delay * 2).min(300);
+                }
+            }
+        }
+        {
+            let _guard = self.long_op.lock().await;
+            if let Err(e) = self.bring_up().await {
+                tracing::error!(target: "setup", error = ?e, "start-up failed");
+            }
+        }
+        self.refresh_kick.notify_one();
+        self.watchdog_kick.notify_one();
+    }
+}
+
+/// Start or "not set up", from what the installer left: a readable install record and
+/// the compose file. The recorded version is never read.
+fn start_action(paths: &crate::paths::AppPaths) -> StartupAction {
+    let record = install_state::load_record(&paths.install_file());
+    install_state::decide_startup(&record, paths.compose_file().exists())
+}
+
+pub fn spawn_start(core: &CoreRef) {
     let core = core.clone();
     tauri::async_runtime::spawn(async move {
-        core.startup().await;
-        core.started
-            .store(true, std::sync::atomic::Ordering::Relaxed);
+        core.start().await;
+        core.started.store(true, Ordering::Relaxed);
     });
 }
 
@@ -927,5 +727,35 @@ mod tests {
     #[test]
     fn test_page_is_full_size() {
         assert_eq!(crate::pages::dimensions_of(TEST_PAGE), Some((764, 1200)));
+    }
+
+    #[test]
+    fn the_app_never_starts_without_a_provisioned_stack() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = crate::paths::AppPaths::new(dir.path());
+        assert_eq!(start_action(&paths), StartupAction::NotSetUp);
+        // Nothing was created by looking.
+        assert!(std::fs::read_dir(dir.path()).unwrap().next().is_none());
+        std::fs::create_dir_all(paths.install_file().parent().unwrap()).unwrap();
+        std::fs::create_dir_all(paths.compose_file().parent().unwrap()).unwrap();
+        let info = install_state::InstallInfo {
+            app_version: "0.0.1".into(),
+            stack_version: 1,
+            settings_schema: 1,
+            image_tags: BTreeMap::new(),
+            installed_at: "2026-12-14T00:00:00Z".into(),
+            previous: None,
+        };
+        install_state::save(&paths.install_file(), &info).unwrap();
+        assert_eq!(
+            start_action(&paths),
+            StartupAction::NotSetUp,
+            "no compose file"
+        );
+        std::fs::write(paths.compose_file(), b"name: x\n").unwrap();
+        assert_eq!(start_action(&paths), StartupAction::Start);
+        let s = SetupState::not_set_up();
+        assert_eq!(s.phase, SetupPhase::Failed);
+        assert_eq!(s.error.unwrap().code, ErrorCode::NotSetUp);
     }
 }

@@ -528,6 +528,21 @@ pub struct ImportReader {
     pub image: Option<String>,
 }
 
+impl crate::engine::Engine {
+    /// Records the release of a running reader: shown in Advanced, and the newest one is
+    /// remembered as the release that has opened this library's database.
+    pub async fn note_reader_release(&self, version: &str) {
+        if crate::import::parse_suwayomi_version(version).is_none() {
+            return;
+        }
+        self.update_persisted(|p| {
+            p.reader_version = Some(version.to_string());
+            p.reader_db_release = Some(newest_release(p.reader_db_release.as_deref(), version));
+        })
+        .await;
+    }
+}
+
 impl Core {
     /// Decided before anything is copied. Refuses only when even the newest image of the
     /// setup's channel is older than the setup's server.
@@ -579,19 +594,6 @@ impl Core {
             channel,
             image: Some(image),
         })
-    }
-
-    /// Records the release of a running reader: shown in Advanced, and the newest one is
-    /// remembered as the release that has opened this library's database.
-    pub async fn note_reader_release(&self, version: &str) {
-        if crate::import::parse_suwayomi_version(version).is_none() {
-            return;
-        }
-        self.update_persisted(|p| {
-            p.reader_version = Some(version.to_string());
-            p.reader_db_release = Some(newest_release(p.reader_db_release.as_deref(), version));
-        })
-        .await;
     }
 
     /// Preview -> stable: allowed only when stable can read the library's database.

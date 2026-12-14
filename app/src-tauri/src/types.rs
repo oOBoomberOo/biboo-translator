@@ -7,7 +7,6 @@ use crate::error::AppError;
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum SetupPhase {
-    NotStarted,
     CheckingPc,
     CheckingGpu,
     PreparingTranslator,
@@ -98,9 +97,10 @@ pub struct SetupState {
 }
 
 impl SetupState {
+    /// The start of a provisioning run (Repair): every step pending.
     pub fn initial() -> Self {
         Self {
-            phase: SetupPhase::NotStarted,
+            phase: SetupPhase::CheckingPc,
             steps: SetupStepId::ALL
                 .iter()
                 .map(|id| SetupStep {

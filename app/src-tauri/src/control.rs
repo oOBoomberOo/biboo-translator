@@ -1,28 +1,72 @@
-//! Process-level control used by the installer hooks.
+//! Process-level control used by the installer.
 //!
-//! `Biboo.exe --quit-for-update` and `Biboo.exe --stop-stack` run headless *before* Tauri
-//! starts. They do their work themselves (pause the watcher / stop the stack), then signal
-//! a running tray instance to exit through a named event and wait (bounded) until it has
-//! gone, so the installer never needs to force-kill the app. The single-instance plugin
-//! cannot be used for this: it ends the second process immediately, so the installer
-//! would have nothing to wait on.
+//! The installer runs `Biboo.exe` headless, *before* Tauri starts (no window, no WebView):
+//! `--preflight` and `--provision` (from its temp folder, before it writes any file),
+//! `--quit-for-update` (stop a running Biboo) and, when uninstalling, `--stop-stack`.
+//! A running tray instance is asked to exit through a named event and waited for
+//! (bounded), so the installer never needs to force-kill the app. The single-instance
+//! plugin cannot be used for this: it ends the second process immediately, so the
+//! installer would have nothing to wait on. The names are constants, so an exe from
+//! another version (the installer's new one) reaches the running app.
 
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 pub const RUNNING_MUTEX: &str = "Local\\app.biboo.desktop.running";
 pub const QUIT_EVENT: &str = "Local\\app.biboo.desktop.quit";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+// Exit codes of `--quit-for-update`; installer.nsi tests the same numbers.
+/// A running Biboo was stopped.
+pub const EXIT_STOPPED: i32 = 0;
+/// Biboo wasn't running.
+pub const EXIT_NOT_RUNNING: i32 = 20;
+/// Biboo is running and didn't stop in time.
+pub const EXIT_STILL_RUNNING: i32 = 2;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LaunchMode {
-    Normal { hidden: bool },
+    Normal {
+        hidden: bool,
+    },
     QuitForUpdate,
-    StopStack { purge: bool },
+    StopStack {
+        purge: bool,
+    },
+    /// The installer's checks before it changes anything.
+    Preflight,
+    /// The installer sets up (or switches) the stack, building from `resources` (its temp
+    /// copy of `resources\stack`); the app will be installed in `install_dir`.
+    Provision {
+        resources: PathBuf,
+        install_dir: PathBuf,
+    },
+    /// A headless flag with missing or wrong arguments.
+    Usage(String),
 }
 
 pub fn parse_args<I: IntoIterator<Item = String>>(args: I) -> LaunchMode {
     let args: Vec<String> = args.into_iter().collect();
     let has = |a: &str| args.iter().any(|x| x.eq_ignore_ascii_case(a));
-    if has("--quit-for-update") {
+    let value = |a: &str| {
+        args.iter()
+            .position(|x| x.eq_ignore_ascii_case(a))
+            .and_then(|i| args.get(i + 1))
+            .filter(|v| !v.trim().is_empty() && !v.starts_with("--"))
+            .map(PathBuf::from)
+    };
+    if has("--provision") {
+        match (value("--resources"), value("--install-dir")) {
+            (Some(resources), Some(install_dir)) => LaunchMode::Provision {
+                resources,
+                install_dir,
+            },
+            _ => LaunchMode::Usage(
+                "--provision needs --resources <stack folder> and --install-dir <folder>".into(),
+            ),
+        }
+    } else if has("--preflight") {
+        LaunchMode::Preflight
+    } else if has("--quit-for-update") {
         LaunchMode::QuitForUpdate
     } else if has("--stop-stack") {
         LaunchMode::StopStack {
@@ -166,5 +210,56 @@ mod tests {
             parse_args(s(&["Biboo.exe", "--stop-stack", "--purge"])),
             LaunchMode::StopStack { purge: true }
         );
+        assert_eq!(
+            parse_args(s(&["Biboo.exe", "--preflight"])),
+            LaunchMode::Preflight
+        );
+        // The retired installer hook is an ordinary start now, not a stack switch.
+        assert_eq!(
+            parse_args(s(&["Biboo.exe", "--switch-stack"])),
+            LaunchMode::Normal { hidden: false }
+        );
+    }
+
+    #[test]
+    fn provision_takes_its_folders() {
+        assert_eq!(
+            parse_args(s(&[
+                "Biboo.exe",
+                "--provision",
+                "--resources",
+                "C:\\Temp\\nsis1.tmp\\provision\\resources\\stack",
+                "--install-dir",
+                "C:\\Program Files\\Biboo",
+            ])),
+            LaunchMode::Provision {
+                resources: "C:\\Temp\\nsis1.tmp\\provision\\resources\\stack".into(),
+                install_dir: "C:\\Program Files\\Biboo".into(),
+            }
+        );
+        for bad in [
+            &["Biboo.exe", "--provision"][..],
+            &["Biboo.exe", "--provision", "--resources", "C:\\r"],
+            &[
+                "Biboo.exe",
+                "--provision",
+                "--resources",
+                "--install-dir",
+                "C:\\i",
+            ],
+            &[
+                "Biboo.exe",
+                "--provision",
+                "--install-dir",
+                "C:\\i",
+                "--resources",
+                "",
+            ],
+        ] {
+            assert!(
+                matches!(parse_args(s(bad)), LaunchMode::Usage(_)),
+                "{bad:?}"
+            );
+        }
     }
 }

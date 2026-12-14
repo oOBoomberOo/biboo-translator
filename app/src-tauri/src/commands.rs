@@ -161,12 +161,6 @@ pub async fn open_log_folder(app: tauri::AppHandle, core: S<'_>) -> AppResult<()
 }
 
 #[tauri::command]
-pub async fn open_docker_download(app: tauri::AppHandle) -> AppResult<()> {
-    crate::open_url(&app, crate::runtime::DOCKER_DOWNLOAD_URL);
-    Ok(())
-}
-
-#[tauri::command]
 pub async fn start_runtime(core: S<'_>) -> AppResult<()> {
     let core = core.inner().clone();
     tauri::async_runtime::spawn(async move {
@@ -180,16 +174,6 @@ pub async fn start_runtime(core: S<'_>) -> AppResult<()> {
 #[tauri::command]
 pub async fn get_setup_state(core: S<'_>) -> AppResult<SetupState> {
     Ok(core.setup.read().await.clone())
-}
-
-#[tauri::command]
-pub async fn retry_setup(core: S<'_>) -> AppResult<()> {
-    let core = core.inner().clone();
-    if core.long_op.try_lock().is_err() {
-        return Err(AppError::busy());
-    }
-    tauri::async_runtime::spawn(async move { core.startup().await });
-    Ok(())
 }
 
 #[tauri::command]
@@ -229,33 +213,5 @@ pub async fn get_library_move_progress(core: S<'_>) -> AppResult<ImportProgress>
 
 #[tauri::command]
 pub async fn repair_setup(core: S<'_>) -> AppResult<()> {
-    let core = core.inner().clone();
-    if core.long_op.try_lock().is_err() {
-        return Err(AppError::busy());
-    }
-    core.update_persisted(|p| p.failed_upgrade_to = None).await;
-    core.service_failures.lock().await.clear();
-    core.service_problems.write().await.clear();
-    tauri::async_runtime::spawn(async move {
-        if !core.persisted.lock().await.setup_completed {
-            core.run_setup().await;
-            return;
-        }
-        if core.ensure_runtime(true).await.is_err() {
-            return;
-        }
-        let installed = crate::install_state::load(&core.paths.install_file())
-            .ok()
-            .flatten();
-        match crate::install_state::decide(installed.as_ref(), &core.app_version) {
-            crate::install_state::StartupAction::Upgrade { from } => core.run_upgrade(&from).await,
-            _ => {
-                if let Err(e) = core.repair_stack().await {
-                    tracing::error!(error = ?e, "repair failed");
-                }
-            }
-        }
-        core.watchdog_pass().await;
-    });
-    Ok(())
+    core.inner().start_repair().await
 }

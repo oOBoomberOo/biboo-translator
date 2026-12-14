@@ -12,11 +12,22 @@
 ;    offers uninstall-then-install when the installed version is newer, which is a
 ;    downgrade. Here the same or a newer version is always installed in place over
 ;    the existing one, and the old uninstaller is never run.
-; 2. An installer that is older than the installed version stops in .onInit in
-;    every mode (the stock template only does so in silent, passive and update
-;    mode), with exit code 2 and nothing changed.
+; 2. No version comparison anywhere (the stock .onInit refuses downgrades in silent,
+;    passive and update mode). Any version installs over any other; the install
+;    record in %LOCALAPPDATA%\BibooDesktop\state\install.json says which version set
+;    up the stack, and nothing reads it to decide what to do.
 ; 3. With an existing installation the directory page is skipped, so the new
 ;    version always replaces the old one instead of landing next to it.
+; 4. The install section sets Biboo up before it writes anything: the new Biboo.exe
+;    and the stack's build files are extracted to $PLUGINSDIR, then
+;      Biboo.exe --preflight        Docker installed and running, Compose v2, free disk
+;      Biboo.exe --quit-for-update  a running Biboo is stopped
+;      Biboo.exe --provision        the stack is set up, or switched with a backup,
+;                                   health check and rollback
+;    Only when that succeeded are the app's files, registry values and shortcuts
+;    written. On any failure the installer stops with a message and an exit code,
+;    nothing of the installation is changed, and a Biboo that was running is started
+;    again.
 Target {{installer_target}}
 Unicode {{unicode}}
 ManifestDPIAware true
@@ -134,12 +145,13 @@ Var OldMainBinaryName
 ; Kept because `MULTIUSER_INIT` overwrites $INSTDIR when install mode is `both`
 Var CmdLineInstallDir
 
-; Version of a previous installation, empty if there is none
-Var ExistingVersion
+; Biboo: the stock ExistingVersion and VersionCompareResult variables are not declared;
+; nothing compares versions.
 
-; How ${VERSION} compares to the version of a previous installation,
-; 0 if equal, 1 if we are upgrading and -1 if we are downgrading
-Var VersionCompareResult
+; Biboo: the new Biboo.exe extracted to $PLUGINSDIR for the steps before installing,
+; and 1 when a running Biboo was stopped for the install (started again on failure).
+Var BibooExe
+Var BibooWasRunning
 
 ; Macros and variables only, with no instructions and no dependency on installer
 ; state, so that they stay safe to include from anywhere in a template
@@ -384,28 +396,29 @@ Function .onInit
     !insertmacro MULTIUSER_INIT
   !endif
 
-  ; Biboo: abort downgrades if they are disabled, in every mode (stock: only in silent,
-  ; passive and update mode, and the reinstall page handled the interactive case).
-  ; This runs before any page and before the install section, so nothing is changed.
-  !if "${ALLOWDOWNGRADES}" == "false"
-    ReadRegStr $ExistingVersion SHCTX "${UNINSTKEY}" "DisplayVersion"
-    ${If} $ExistingVersion != ""
-      nsis_tauri_utils::SemverCompare "${VERSION}" $ExistingVersion
-      Pop $VersionCompareResult
-      ; If downgrading
-      ${If} $VersionCompareResult = -1
-        ${If} ${Silent}
-          !insertmacro WriteErrorToConsole "$(newerVersionInstalledAbort)$\n"
-        ${ElseIf} $PassiveMode <> 1
-        ${AndIf} $UpdateMode <> 1
-          MessageBox MB_OK|MB_ICONSTOP "$(newerVersionInstalledAbort)"
-        ${EndIf}
-        SetErrorLevel 2
-        Abort
-      ${EndIf}
-    ${EndIf}
-  !endif
+  ; Biboo: no downgrade check (stock: SemverCompare against DisplayVersion).
 FunctionEnd
+
+; Biboo: stops the install after a failed step before anything was installed: the
+; message (a box when interactive, the console when silent or passive), where the
+; logs are, the step's exit code, and a Biboo that was stopped for the install runs
+; again from the files that are still in place.
+!macro BibooStop message code
+  DetailPrint "${message}"
+  DetailPrint "$(bibooLogs)"
+  ${If} ${Silent}
+  ${OrIf} $PassiveMode = 1
+    !insertmacro WriteErrorToConsole "${message}$\n$(bibooLogs)$\n"
+  ${Else}
+    MessageBox MB_OK|MB_ICONSTOP "${message}$\n$\n$(bibooLogs)"
+  ${EndIf}
+  ${If} $BibooWasRunning = 1
+  ${AndIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+    nsis_tauri_utils::RunAsUser "$INSTDIR\${MAINBINARYNAME}.exe" "--hidden"
+  ${EndIf}
+  SetErrorLevel ${code}
+  Abort "${message}"
+!macroend
 
 ; Sections run in the order they are declared,
 ; so this has to stay above `Section Install`
@@ -418,6 +431,69 @@ Var InstalledFileCount
 Var InstalledDirCount
 
 Section Install
+  ; Biboo: set Biboo up before anything is installed (see 4. at the top). Only
+  ; $PLUGINSDIR, which the installer deletes when it exits, is written until the
+  ; provisioning succeeded.
+  StrCpy $BibooWasRunning 0
+  InitPluginsDir
+  SetOutPath "$PLUGINSDIR\provision"
+  File "/oname=$PLUGINSDIR\provision\${MAINBINARYNAME}.exe" "${MAINBINARYSRCPATH}"
+  {{#each resources_dirs}}
+    CreateDirectory "$PLUGINSDIR\provision\\{{this}}"
+  {{/each}}
+  {{#each resources}}
+    File /a "/oname={{this.[1]}}" "{{no-escape @key}}"
+  {{/each}}
+  StrCpy $BibooExe "$PLUGINSDIR\provision\${MAINBINARYNAME}.exe"
+
+  ; Docker installed and running (started and waited for if it is stopped), Compose
+  ; v2 and free disk space. Changes nothing.
+  DetailPrint "$(bibooChecking)"
+  nsExec::ExecToLog '"$BibooExe" --preflight'
+  Pop $R0
+  ${If} $R0 == 10
+    !insertmacro BibooStop "$(bibooDockerUnavailable)" 10
+  ${ElseIf} $R0 == 11
+    !insertmacro BibooStop "$(bibooNotEnoughDisk)" 11
+  ${ElseIf} $R0 != 0
+    !insertmacro BibooStop "$(bibooFailed)" 12
+  ${EndIf}
+
+  ; A running Biboo pauses translation after the current page and exits (the new
+  ; exe reaches it through fixed mutex and event names, whatever its version).
+  DetailPrint "$(bibooStopping)"
+  nsExec::ExecToLog '"$BibooExe" --quit-for-update'
+  Pop $R0
+  ${If} $R0 == 0
+    StrCpy $BibooWasRunning 1
+  ${ElseIf} $R0 == 20
+    StrCpy $BibooWasRunning 0
+  ${Else}
+    !insertmacro BibooStop "$(bibooStillRunning)" 15
+  ${EndIf}
+
+  ; First install: configure, build and pull images, start, health check, record.
+  ; Existing setup: back up, build what changed, switch, health check, and go back to
+  ; the previous containers if anything fails. Progress lines go to the details list.
+  DetailPrint "$(bibooProvisioning)"
+  nsExec::ExecToLog '"$BibooExe" --provision --resources "$PLUGINSDIR\provision\resources\stack" --install-dir "$INSTDIR"'
+  Pop $R0
+  ${If} $R0 == 10
+    !insertmacro BibooStop "$(bibooDockerUnavailable)" 10
+  ${ElseIf} $R0 == 11
+    !insertmacro BibooStop "$(bibooNotEnoughDisk)" 11
+  ${ElseIf} $R0 == 12
+    !insertmacro BibooStop "$(bibooFailed)" 12
+  ${ElseIf} $R0 == 13
+    !insertmacro BibooStop "$(bibooRolledBack)" 13
+  ${ElseIf} $R0 == 14
+    !insertmacro BibooStop "$(bibooRollbackFailed)" 14
+  ${ElseIf} $R0 == 15
+    !insertmacro BibooStop "$(bibooStillRunning)" 15
+  ${ElseIf} $R0 != 0
+    !insertmacro BibooStop "$(bibooFailed)" 12
+  ${EndIf}
+
   SetOutPath $INSTDIR
 
   !ifmacrodef NSIS_HOOK_PREINSTALL
