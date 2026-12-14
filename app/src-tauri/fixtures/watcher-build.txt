@@ -1,0 +1,54 @@
+ Image biboo-desktop/biboo:0.1.0 Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.45kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 715B 0.0s done
+#2 DONE 0.2s
+
+#3 [internal] load metadata for docker.io/oven/bun:1.2.2@sha256:e9382fda475d1ff0a939e925db3ca5a91b3b26cd71f23410dc5363262384bbc2
+#3 DONE 2.3s
+
+#4 [internal] load .dockerignore
+#4 transferring context:
+#4 transferring context: 80B 0.0s done
+#4 DONE 0.7s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 [1/6] FROM docker.io/oven/bun:1.2.2@sha256:e9382fda475d1ff0a939e925db3ca5a91b3b26cd71f23410dc5363262384bbc2
+#6 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 45.75kB 0.1s done
+#5 DONE 0.7s
+
+#7 [2/6] WORKDIR /app
+#7 CACHED
+
+#8 [3/6] COPY package.json /app
+#8 CACHED
+
+#9 [4/6] COPY bun.lock /app
+#9 CACHED
+
+#10 [5/6] RUN bun install --production --frozen-lockfile
+#10 CACHED
+
+#11 [6/6] COPY src/ /app/src
+#11 CACHED
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers done
+#12 writing image sha256:2c46a9d8f7bb2ca147454d535038f3bd21ca4a5626644baef3823d76729b087f
+#12 writing image sha256:2c46a9d8f7bb2ca147454d535038f3bd21ca4a5626644baef3823d76729b087f 0.1s done
+#12 naming to docker.io/biboo-desktop/biboo:0.1.0
+#12 naming to docker.io/biboo-desktop/biboo:0.1.0 0.2s done
+#12 DONE 0.9s
+
+#13 resolving provenance for metadata file
+#13 DONE 0.0s
+ Image biboo-desktop/biboo:0.1.0 Built 

@@ -12,7 +12,9 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Instant;
 
+use crate::build_progress::{self, LineGate};
 use crate::control;
 use crate::engine::{Engine, Sink};
 use crate::error::{AppError, AppResult, ErrorCode};
@@ -413,24 +415,35 @@ impl ProvisionOps for EngineSteps {
         .await;
         e.write_stack_files_with(&new.image_tags, &e.resources)
             .await?;
-        let sink = self.engine.clone();
-        let progress = move |done: u64, total: u64, detail: &str| {
-            let (engine, detail) = (sink.clone(), detail.to_string());
-            tokio::spawn(async move {
+        // Updates are applied in the order they happen, by one consumer: a task per
+        // update (as before) finished in any order, so the percentage jumped back.
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<(u64, u64, String)>();
+        let engine = self.engine.clone();
+        let consumer = tokio::spawn(async move {
+            let mut best = 0u64;
+            while let Some((done, total, detail)) = rx.recv().await {
+                best = best.max(done);
                 engine
                     .set_setup(|s| {
                         let st = s.step_mut(SetupStepId::PreparingTranslator);
                         st.detail = Some(detail);
                         st.progress = Some(Progress {
-                            done,
+                            done: best,
                             total,
                             unit: ProgressUnit::Steps,
                         });
                     })
                     .await;
-            });
+            }
+        });
+        let progress = move |done: u64, total: u64, detail: &str| {
+            let _ = tx.send((done, total, detail.to_string()));
         };
-        e.ensure_images(&new.image_tags, &progress).await?;
+        let built = e.ensure_images(&new.image_tags, &progress).await;
+        // Closing the channel ends the consumer once every update is shown.
+        drop(progress);
+        let _ = consumer.await;
+        built?;
         // Now that the image exists, confirm the GPU really works inside Docker.
         let before = e.gpu.read().await.mode;
         let g = e.decide_gpu(&translator, true).await;
@@ -583,7 +596,9 @@ pub async fn provision(engine: &Arc<Engine>, before: Option<&SetupState>) -> Out
 // ---------------------------------------------------------------- headless runs
 
 /// One progress line for the installer's log from a setup state: the running (or failed)
-/// step, its detail, and a percentage in steps of 5 so the log isn't flooded.
+/// step's detail (what is happening, e.g. "Installing system packages: 142 of 331"), or
+/// its label when it has none; one label per line, never "step: detail". A line without
+/// numbers of its own gets the step's percentage, in steps of 5.
 pub fn progress_line(state: &SetupState) -> Option<String> {
     let st = state
         .steps
@@ -596,14 +611,12 @@ pub fn progress_line(state: &SetupState) -> Option<String> {
                 .rev()
                 .find(|s| s.state == StepState::Done)
         })?;
-    let mut line = st.label.clone();
-    if let Some(d) = &st.detail {
-        line.push_str(": ");
-        line.push_str(d);
-    }
-    if let Some(p) = st.progress.as_ref().filter(|p| p.total > 0) {
-        let pct = (p.done * 100 / p.total).min(100) / 5 * 5;
-        line.push_str(&format!(" ({pct}%)"));
+    let mut line = st.detail.clone().unwrap_or_else(|| st.label.clone());
+    if !line.chars().any(|c| c.is_ascii_digit()) {
+        if let Some(p) = st.progress.as_ref().filter(|p| p.total > 0) {
+            let pct = (p.done * 100 / p.total).min(100) / 5 * 5;
+            line.push_str(&format!(" ({pct}%)"));
+        }
     }
     if st.state == StepState::Failed {
         line.push_str(" - failed");
@@ -611,10 +624,31 @@ pub fn progress_line(state: &SetupState) -> Option<String> {
     Some(line)
 }
 
-/// Writes progress lines to stdout (the installer streams them into its log).
-#[derive(Default)]
+/// Writes progress lines to stdout (the installer streams them into its log), paced by
+/// a `LineGate`; `tick` (about once a second) writes held-back lines and heartbeats.
+#[derive(Clone)]
 pub struct PrintSink {
-    last: std::sync::Mutex<String>,
+    gate: Arc<std::sync::Mutex<LineGate>>,
+}
+
+impl Default for PrintSink {
+    fn default() -> Self {
+        PrintSink {
+            gate: Arc::new(std::sync::Mutex::new(LineGate::new(Instant::now()))),
+        }
+    }
+}
+
+impl PrintSink {
+    pub fn tick(&self) {
+        let line = {
+            let mut g = self.gate.lock().unwrap_or_else(|p| p.into_inner());
+            g.tick(Instant::now())
+        };
+        if let Some(l) = line {
+            say(&l);
+        }
+    }
 }
 
 pub fn say(line: &str) {
@@ -629,10 +663,12 @@ impl Sink for PrintSink {
         let Some(line) = progress_line(state) else {
             return;
         };
-        let mut last = self.last.lock().unwrap_or_else(|p| p.into_inner());
-        if *last != line {
-            say(&line);
-            *last = line;
+        let out = {
+            let mut g = self.gate.lock().unwrap_or_else(|p| p.into_inner());
+            g.offer(line, Instant::now())
+        };
+        if let Some(l) = out {
+            say(&l);
         }
     }
 }
@@ -693,17 +729,26 @@ pub fn run_provision(paths: AppPaths, resources: &Path, install_dir: &Path) -> i
     }
     let installed = install_dir.join("resources").join("stack");
     block_on(async move {
+        let sink = PrintSink::default();
         let engine = match Engine::new(
             paths,
             VERSION.to_string(),
             resources.to_path_buf(),
             installed,
-            Box::new(PrintSink::default()),
+            Box::new(sink.clone()),
         ) {
             Ok(e) => Arc::new(e),
             Err(e) => return report(&Outcome::Failed(e)),
         };
+        // Held-back updates and the heartbeat of a step that prints nothing for a while.
+        let ticker = tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(build_progress::PACE).await;
+                sink.tick();
+            }
+        });
         let outcome = provision(&engine, None).await;
+        ticker.abort();
         report(&outcome)
     })
 }
@@ -1089,23 +1134,28 @@ mod tests {
         assert_eq!(progress_line(&s), None);
         s.step_mut(SetupStepId::CheckingPc).state = StepState::Running;
         s.step_mut(SetupStepId::CheckingPc).detail = Some("Checking Docker".into());
-        assert_eq!(
-            progress_line(&s).unwrap(),
-            "Checking your PC: Checking Docker"
-        );
+        assert_eq!(progress_line(&s).unwrap(), "Checking Docker");
         s.step_mut(SetupStepId::CheckingPc).state = StepState::Done;
+        // One label per line: the watcher's build is not "Preparing the translator: ...".
         let t = s.step_mut(SetupStepId::PreparingTranslator);
         t.state = StepState::Running;
-        t.detail = Some("Downloading and preparing translation files".into());
+        t.detail = Some("Preparing the watcher".into());
         t.progress = Some(Progress {
-            done: 137,
-            total: 400,
+            done: 1_000,
+            total: 4_000,
             unit: ProgressUnit::Steps,
         });
+        assert_eq!(progress_line(&s).unwrap(), "Preparing the watcher (25%)");
+        // A line with numbers of its own gets no percentage on top.
+        let t = s.step_mut(SetupStepId::PreparingTranslator);
+        t.detail = Some("Installing system packages: 142 of 331".into());
         assert_eq!(
             progress_line(&s).unwrap(),
-            "Preparing the translator: Downloading and preparing translation files (30%)"
+            "Installing system packages: 142 of 331"
         );
+        // Without a detail, the step's label.
+        s.step_mut(SetupStepId::PreparingTranslator).detail = None;
+        assert_eq!(progress_line(&s).unwrap(), "Preparing the translator (25%)");
     }
 
     /// The lines of `Section Install`, without comments.
@@ -1188,6 +1238,74 @@ mod tests {
         let stop = pre_uninstall.find("--stop-stack").expect("--stop-stack");
         let abort = pre_uninstall.find("Abort").expect("Abort");
         assert!(stop < abort && pre_uninstall.contains("${If} $R2 <> 0"));
+    }
+
+    /// The text of `!macro <name>` up to its `!macroend`.
+    fn macro_body<'a>(script: &'a str, name: &str) -> &'a str {
+        script
+            .split(&format!("!macro {name}"))
+            .nth(1)
+            .and_then(|m| m.split("!macroend").next())
+            .unwrap_or_else(|| panic!("no macro {name}"))
+    }
+
+    #[test]
+    fn every_installer_failure_saves_an_error_report() {
+        let nsi = include_str!("../windows/installer.nsi");
+        let save = macro_body(nsi, "BibooSaveReport ");
+        let run = save.find("--save-report").expect("runs --save-report");
+        let desktop = save
+            .find("$(bibooReportDesktop)")
+            .expect("names the report");
+        let logs = save
+            .find("$(bibooLogs)")
+            .expect("log folder when saving failed");
+        assert!(
+            run < desktop && desktop < logs,
+            "the log folder only in the failure branch"
+        );
+        let stop = macro_body(nsi, "BibooStop ");
+        let saved = stop
+            .find("!insertmacro BibooSaveReport")
+            .expect("BibooStop saves a report");
+        for later in ["MessageBox", "WriteErrorToConsole", "Abort"] {
+            assert!(saved < stop.find(later).unwrap(), "report before {later}");
+        }
+        // Every failure branch of the steps before installing stops through BibooStop.
+        let lines = install_section(nsi);
+        let first = lines
+            .iter()
+            .position(|l| l.contains("--preflight"))
+            .unwrap();
+        let installed = lines
+            .iter()
+            .position(|l| *l == "SetOutPath $INSTDIR")
+            .unwrap();
+        let steps = &lines[first..installed];
+        let mut branches = 0;
+        for (i, l) in steps.iter().enumerate() {
+            assert!(
+                !l.starts_with("Abort") && !l.starts_with("Quit"),
+                "stops without a report: {l}"
+            );
+            if l.starts_with("${If} $R0") || l.starts_with("${ElseIf} $R0") || *l == "${Else}" {
+                let next = steps[i + 1];
+                if next.starts_with("StrCpy $BibooWasRunning") {
+                    continue; // --quit-for-update succeeded
+                }
+                assert!(next.starts_with("!insertmacro BibooStop "), "{l} -> {next}");
+                branches += 1;
+            }
+        }
+        assert!(branches >= 10, "{branches} failure branches");
+        // The uninstaller saves one before it stops too.
+        let hooks = include_str!("../windows/hooks.nsh");
+        let pre = macro_body(hooks, "NSIS_HOOK_PREUNINSTALL");
+        let report = pre
+            .find("!insertmacro BibooSaveReport")
+            .expect("uninstall report");
+        assert!(pre.find("${If} $R2 <> 0").unwrap() < report);
+        assert!(report < pre.find("MessageBox").unwrap() && report < pre.find("Abort").unwrap());
     }
 
     #[test]

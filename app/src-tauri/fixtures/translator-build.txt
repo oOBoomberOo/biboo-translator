@@ -1,0 +1,1209 @@
+#1 [internal] load local bake definitions
+#1 DONE 0.0s
+#2 [internal] load build definition from Dockerfile
+#2 DONE 0.0s
+#2 [internal] load build definition from Dockerfile
+#2 DONE 0.9s
+#3 DONE 2.2s
+#4 CACHED
+#5 [internal] load metadata for docker.io/pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime@sha256:3c0b174a1339193a5bcc4b37d737c9f5ca3c4782a2293d3888e4271367eddf44
+#5 DONE 4.6s
+#6 [internal] load .dockerignore
+#6 DONE 0.2s
+#7 [internal] load build context
+#7 DONE 0.7s
+#8 [deps 1/6] FROM docker.io/pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime@sha256:3c0b174a1339193a5bcc4b37d737c9f5ca3c4782a2293d3888e4271367eddf44
+#8 sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1 0B / 32B 0.2s
+#8 sha256:7e9c0b7b1e2e3c4d5f6a7b8c9d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f7a8b9c0 0B / 3.22GB 0.2s
+#8 sha256:9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b 0B / 2.91GB 0.2s
+#8 sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1 32B / 32B 0.4s done
+#8 sha256:7e9c0b7b1e2e3c4d5f6a7b8c9d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f7a8b9c0 524.29MB / 3.22GB 12.1s
+#8 sha256:9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b 417.33MB / 2.91GB 12.1s
+#8 sha256:7e9c0b7b1e2e3c4d5f6a7b8c9d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f7a8b9c0 1.61GB / 3.22GB 36.4s
+#8 sha256:9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b 1.48GB / 2.91GB 36.4s
+#8 sha256:7e9c0b7b1e2e3c4d5f6a7b8c9d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f7a8b9c0 3.22GB / 3.22GB 70.2s done
+#8 sha256:9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b 2.91GB / 2.91GB 66.8s done
+#8 extracting sha256:7e9c0b7b1e2e3c4d5f6a7b8c9d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f7a8b9c0
+#8 extracting sha256:7e9c0b7b1e2e3c4d5f6a7b8c9d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f7a8b9c0 41.3s done
+#8 extracting sha256:9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b
+#8 extracting sha256:9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b 37.9s done
+#8 DONE 2.2s
+#9 [deps 3/6] ADD --checksum=sha256:355a4512c64cd8884860b114088fc5937d28132dee84b3a48ff054249f72a5fe     https://github.com/zyddnys/manga-image-translator/archive/89d7a8ead7fc6f9b21236a6c51d3854ccfe0acbf.tar.gz /tmp/mit.tar.gz
+#9 DONE 6.3s
+#10 [deps 2/6] RUN apt-get -o Acquire::Retries=5 update     && apt-get -o Acquire::Retries=5 install --yes --no-install-recommends         g++ git python3-venv ffmpeg libsm6 libxext6 gimp libvulkan1     && rm -rf /var/lib/apt/lists/* /var/cache/apt
+#10 6.489 Get:7 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [68.4 kB]
+#10 9.565 Get:15 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1915 kB]
+#10 10.16 Fetched 34.8 MB in 8s (4572 kB/s)
+#10 13.24 29 upgraded, 302 newly installed, 0 to remove and 40 not upgraded.
+#10 13.24 Need to get 285 MB of archives.
+#10 15.77 Get:5 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libexpat1-dev amd64 2.6.1-2ubuntu0.9 [153 kB]
+#10 17.27 Get:13 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libpython3.12-minimal amd64 3.12.3-1ubuntu0.18 [840 kB]
+#10 18.36 Get:21 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libapparmor1 amd64 4.0.1really4.0.1-0ubuntu0.24.04.9 [51.5 kB]
+#10 18.57 Get:29 http://archive.ubuntu.com/ubuntu noble/main amd64 libkeyutils1 amd64 1.6.3-3build1 [9490 B]
+#10 19.61 Get:37 http://security.ubuntu.com/ubuntu noble-security/main amd64 gcc-14-base amd64 14.2.0-4ubuntu2~24.04.2 [51.1 kB]
+#10 19.80 Get:45 http://security.ubuntu.com/ubuntu noble-security/main amd64 libhwasan0 amd64 14.2.0-4ubuntu2~24.04.2 [1641 kB]
+#10 20.00 Get:53 http://security.ubuntu.com/ubuntu noble-security/main amd64 libcc1-0 amd64 14.2.0-4ubuntu2~24.04.2 [48.1 kB]
+#10 20.13 Get:61 http://archive.ubuntu.com/ubuntu noble/main amd64 libsensors-config all 1:3.6.0-9build1 [5546 B]
+#10 20.30 Get:69 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libx11-data all 2:1.8.7-1ubuntu0.1 [116 kB]
+#10 20.44 Get:77 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libdeflate0 amd64 1.19-1build1.1 [43.9 kB]
+#10 20.83 Get:85 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libtiff6 amd64 4.5.1+git230720-4ubuntu2.7 [201 kB]
+#10 21.10 Get:93 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libaom3 amd64 3.8.2-2ubuntu0.2 [1942 kB]
+#10 21.37 Get:101 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libpciaccess0 amd64 0.17-3ubuntu0.24.04.3 [19.2 kB]
+#10 21.51 Get:109 http://archive.ubuntu.com/ubuntu noble/main amd64 fonts-dejavu-mono all 2.37-8 [502 kB]
+#10 21.85 Get:117 http://security.ubuntu.com/ubuntu noble-security/main amd64 libcups2t64 amd64 2.4.7-1.2ubuntu7.17 [275 kB]
+#10 22.89 Get:125 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libxrender1 amd64 1:0.9.10-1.1ubuntu0.1 [19.1 kB]
+#10 26.64 Get:133 http://archive.ubuntu.com/ubuntu noble/main amd64 libmp3lame0 amd64 3.100-6build1 [142 kB]
+#10 27.18 Get:141 http://archive.ubuntu.com/ubuntu noble/main amd64 libthai-data all 0.1.29-2build1 [158 kB]
+#10 27.87 Get:149 http://archive.ubuntu.com/ubuntu noble/universe amd64 libsoxr0 amd64 0.1.3-4build3 [80.0 kB]
+#10 28.06 Get:157 http://archive.ubuntu.com/ubuntu noble/main amd64 libwebpmux3 amd64 1.3.2-0.4build3 [25.7 kB]
+#10 28.87 Get:165 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libasound2t64 amd64 1.2.11-1ubuntu0.6 [397 kB]
+#10 29.14 Get:173 http://archive.ubuntu.com/ubuntu noble/universe amd64 libgme0 amd64 0.6.3-7build1 [134 kB]
+#10 29.33 Get:181 http://archive.ubuntu.com/ubuntu noble/universe amd64 libsrt1.5-gnutls amd64 1.5.3-1build2 [316 kB]
+#10 29.68 Get:189 http://archive.ubuntu.com/ubuntu noble/universe amd64 libflite1 amd64 2.2-6build3 [13.6 MB]
+#10 31.11 Get:197 http://archive.ubuntu.com/ubuntu noble/universe amd64 libplacebo338 amd64 6.338.2-2build1 [2654 kB]
+#10 31.75 Get:205 http://archive.ubuntu.com/ubuntu noble/universe amd64 libpocketsphinx3 amd64 0.8.0+real5prealpha+1-15ubuntu5 [133 kB]
+#10 32.31 Get:213 http://archive.ubuntu.com/ubuntu noble/universe amd64 libavfilter9 amd64 7:6.1.1-3ubuntu5 [4235 kB]
+#10 32.79 Get:221 http://archive.ubuntu.com/ubuntu noble/main amd64 libxcb-present0 amd64 1.15-1ubuntu2 [5676 B]
+#10 36.01 Get:229 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 mesa-libgallium amd64 25.2.8-0ubuntu0.24.04.5 [10.8 MB]
+#10 39.33 Get:237 http://archive.ubuntu.com/ubuntu noble/universe amd64 libopenal-data all 1:1.23.1-4build1 [161 kB]
+#10 39.85 Get:245 http://archive.ubuntu.com/ubuntu noble/main amd64 libxss1 amd64 1:1.2.3-1build3 [7204 B]
+#10 40.34 Get:253 http://archive.ubuntu.com/ubuntu noble/universe amd64 libbabl-0.1-0 amd64 1:0.1.108-1 [456 kB]
+#10 40.61 Get:261 http://archive.ubuntu.com/ubuntu noble/main amd64 librtmp1 amd64 2.4+20151223.gitfa8646d.1-2build7 [56.3 kB]
+#10 40.96 Get:269 http://archive.ubuntu.com/ubuntu noble/main amd64 libsuitesparseconfig7 amd64 1:7.6.1+dfsg-1build1 [12.9 kB]
+#10 41.23 Get:277 http://archive.ubuntu.com/ubuntu noble/universe amd64 libgegl-0.4-0t64 amd64 1:0.4.48-2.4build2 [1983 kB]
+#10 41.53 Get:285 http://archive.ubuntu.com/ubuntu noble/main amd64 libxcomposite1 amd64 1:0.4.5-1build3 [6320 B]
+#10 43.39 Get:293 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 libcgraph6 amd64 2.42.2-9ubuntu0.1 [44.6 kB]
+#10 43.66 Get:301 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 liblab-gamut1 amd64 2.42.2-9ubuntu0.1 [1886 kB]
+#10 44.25 Get:309 http://archive.ubuntu.com/ubuntu noble/main amd64 libaa1 amd64 1.4p5-51.1 [49.9 kB]
+#10 44.80 Get:317 http://archive.ubuntu.com/ubuntu noble/main amd64 libgudev-1.0-0 amd64 1:238-5ubuntu1 [15.9 kB]
+#10 45.31 Get:325 http://archive.ubuntu.com/ubuntu noble/main amd64 liberror-perl all 0.17029-2 [25.6 kB]
+#10 46.76 Fetched 285 MB in 33s (8522 kB/s)
+#10 76.71 Setting up perl-base (5.38.2-3.2ubuntu0.7) ...
+#10 129.5 Unpacking libgdbm-compat4t64:amd64 (1.23-5.1build1) ...
+#10 154.3 Setting up gcc-14-base:amd64 (14.2.0-4ubuntu2~24.04.2) ...
+#10 156.7 Setting up libstdc++6:amd64 (14.2.0-4ubuntu2~24.04.2) ...
+#10 168.1 Setting up libgcc-s1:amd64 (14.2.0-4ubuntu2~24.04.2) ...
+#10 169.7 Unpacking libapparmor1:amd64 (4.0.1really4.0.1-0ubuntu0.24.04.9) ...
+#10 175.4 Unpacking libkeyutils1:amd64 (1.6.3-3build1) ...
+#10 184.3 Unpacking libgpm2:amd64 (1.20.7-11) ...
+#10 191.4 Unpacking libxau6:amd64 (1:1.0.9-1build6) ...
+#10 196.5 Unpacking libdeflate0:amd64 (1.19-1build1.1) ...
+#10 201.7 Unpacking hicolor-icon-theme (0.17-2) ...
+#10 208.0 Unpacking libx11-xcb1:amd64 (2:1.8.7-1ubuntu0.1) ...
+#10 213.6 Unpacking libvpl2 (2023.3.0-1build1) ...
+#10 219.8 Unpacking x11-common (1:7.7+23ubuntu3) ...
+#10 226.9 Unpacking libxcb-shm0:amd64 (1.15-1ubuntu2) ...
+#10 233.3 Unpacking libjxl0.7:amd64 (0.7.0-10.2ubuntu6.1) ...
+#10 242.0 Unpacking libharfbuzz0b:amd64 (8.3.0-2ubuntu0.1) ...
+#10 248.8 Unpacking libshine3:amd64 (3.1.1-2build1) ...
+#10 254.7 Unpacking libtwolame0:amd64 (0.4.0-2build3) ...
+#10 260.8 Unpacking libzvbi-common (0.2.42-2) ...
+#10 267.0 Unpacking libass9:amd64 (1:0.17.1-2build1) ...
+#10 274.3 Unpacking librabbitmq4:amd64 (0.11.0-1ubuntu0.2) ...
+#10 280.6 Unpacking libsodium23:amd64 (1.0.18-1ubuntu0.24.04.1) ...
+#10 287.5 Unpacking libsratom-0-0:amd64 (0.6.16-1build1) ...
+#10 293.7 Unpacking libasyncns0:amd64 (0.8-6build4) ...
+#10 299.6 Unpacking libsamplerate0:amd64 (0.2.2-4build1) ...
+#10 305.9 Unpacking libcdio-cdda2t64:amd64 (10.2+2.0.1-1.1build2) ...
+#10 311.6 Unpacking libdrm-amdgpu1:amd64 (2.4.125-1ubuntu0.1~24.04.2) ...
+#10 318.1 Unpacking libglx-mesa0:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+#10 323.8 Unpacking libdecor-0-0:amd64 (0.2.2-1build2) ...
+#10 329.4 Unpacking libxcb-shape0:amd64 (1.15-1ubuntu2) ...
+#10 334.8 Unpacking g++ (4:13.2.0-7ubuntu1) ...
+#10 340.0 Unpacking libldap2:amd64 (2.6.10+dfsg-0ubuntu0.24.04.1) ...
+#10 345.7 Unpacking libraw23t64:amd64 (0.21.2-2.1ubuntu0.24.04.2) ...
+#10 352.0 Unpacking libgegl-common (1:0.4.48-2.4build2) ...
+#10 356.7 Unpacking libavahi-client3:amd64 (0.8-13ubuntu6.2) ...
+#10 362.7 Unpacking libann0 (1.1.2+doc-9build1) ...
+#10 367.3 Unpacking libltdl7:amd64 (2.4.7-7build1) ...
+#10 372.4 Unpacking libxmu6:amd64 (2:1.1.3-3build2) ...
+#10 377.8 Unpacking libijs-0.35:amd64 (0.35-15.1build1) ...
+#10 383.2 Unpacking libwebpdemux2:amd64 (1.3.2-0.4build3) ...
+#10 388.3 Unpacking python3-setuptools-whl (68.1.2-2ubuntu1.2) ...
+#10 390.0 Setting up libgme0:amd64 (0.6.3-7build1) ...
+#10 390.3 Setting up libchromaprint1:amd64 (1.5.1-5) ...
+#10 390.6 Setting up libhwy1t64:amd64 (1.0.7-8.1build1) ...
+#10 390.9 Setting up libexpat1:amd64 (2.6.1-2ubuntu0.9) ...
+#10 391.6 Setting up libgraphite2-3:amd64 (1.3.14-2ubuntu0.24.04.1) ...
+#10 391.9 Setting up liblcms2-2:amd64 (2.14-2ubuntu0.1) ...
+#10 392.2 Setting up libpixman-1-0:amd64 (0.42.2-1build1) ...
+#10 392.5 Setting up libudfread0:amd64 (1.1.2-1build1) ...
+#10 392.7 Setting up libnorm1t64:amd64 (1.5.9+dfsg-3.1build1) ...
+#10 393.0 Setting up libsharpyuv0:amd64 (1.3.2-0.4build3) ...
+#10 393.3 Setting up libaom3:amd64 (3.8.2-2ubuntu0.2) ...
+#10 393.6 Setting up libpciaccess0:amd64 (0.17-3ubuntu0.24.04.3) ...
+#10 393.9 Setting up librabbitmq4:amd64 (0.11.0-1ubuntu0.2) ...
+#10 394.2 Setting up libxau6:amd64 (1:1.0.9-1build6) ...
+#10 394.5 Setting up libmng2:amd64 (2.0.3+dfsg-4build1) ...
+#10 394.8 Setting up python3-setuptools-whl (68.1.2-2ubuntu1.2) ...
+#10 395.1 Setting up libraw1394-11:amd64 (2.1.2-2build3) ...
+#10 395.4 Setting up libkeyutils1:amd64 (1.6.3-3build1) ...
+#10 395.7 Setting up libapparmor1:amd64 (4.0.1really4.0.1-0ubuntu0.24.04.9) ...
+#10 395.9 Setting up libsodium23:amd64 (1.0.18-1ubuntu0.24.04.1) ...
+#10 396.2 Setting up libgpm2:amd64 (1.20.7-11) ...
+#10 396.5 Setting up libogg0:amd64 (1.3.5-3build1) ...
+#10 396.7 Setting up liblerc4:amd64 (4.0.0+ds-4ubuntu2) ...
+#10 397.0 Setting up libspeex1:amd64 (1.2.1-2ubuntu2.24.04.2) ...
+#10 397.3 Setting up libgdbm6t64:amd64 (1.23-5.1build1) ...
+#10 397.6 Setting up libshine3:amd64 (3.1.1-2build1) ...
+#10 397.9 Setting up hicolor-icon-theme (0.17-2) ...
+#10 398.3 Setting up libwmflite-0.2-7:amd64 (0.2.13-1.1build3) ...
+#10 398.6 Setting up libx264-164:amd64 (2:0.164.3108+git31e19f9-1) ...
+#10 398.9 Setting up libtwolame0:amd64 (0.4.0-2build3) ...
+#10 399.1 Setting up libmbedcrypto7t64:amd64 (2.28.8-1) ...
+#10 399.4 Setting up libdatrie1:amd64 (0.2.13-3build1) ...
+#10 399.6 Setting up libgdbm-compat4t64:amd64 (1.23-5.1build1) ...
+#10 399.9 Setting up libmypaint-common (1.6.0-2build2) ...
+#10 400.2 Setting up libgsm1:amd64 (1.0.22-1build1) ...
+#10 400.5 Setting up python3-pip-whl (24.0+dfsg-1ubuntu1.3) ...
+#10 400.8 Setting up libzix-0-0:amd64 (0.4.2-2build1) ...
+#10 401.1 Setting up libglvnd0:amd64 (1.7.0-1build1) ...
+#10 401.4 Setting up libcodec2-1.2:amd64 (1.2.0-2build1) ...
+#10 401.7 Setting up libijs-0.35:amd64 (0.35-15.1build1) ...
+#10 402.0 Setting up libgs-common (10.02.1~dfsg1-0ubuntu7.10) ...
+#10 402.3 Setting up libbrotli1:amd64 (1.1.0-2ubuntu0.1) ...
+#10 402.6 Setting up libbabl-0.1-0:amd64 (1:0.1.108-1) ...
+#10 402.9 Setting up liblab-gamut1:amd64 (2.42.2-9ubuntu0.1) ...
+#10 403.2 Setting up libgdk-pixbuf2.0-common (2.42.10+dfsg-3ubuntu3.3) ...
+#10 403.5 Setting up libmysofa1:amd64 (1.3.2+dfsg-2ubuntu2) ...
+#10 403.8 Setting up libpython3.12-minimal:amd64 (3.12.3-1ubuntu0.18) ...
+#10 404.2 Setting up x11-common (1:7.7+23ubuntu3) ...
+#10 406.0 Setting up libsensors-config (1:3.6.0-9build1) ...
+#10 407.3 Setting up libpsl5t64:amd64 (0.21.2-1.1build1) ...
+#10 407.6 Setting up libnghttp2-14:amd64 (1.59.0-1ubuntu0.5) ...
+#10 407.9 Setting up libcdio19t64:amd64 (2.1.0-4.1ubuntu1.2) ...
+#10 408.2 Setting up libdeflate0:amd64 (1.19-1build1.1) ...
+#10 408.4 Setting up xkb-data (2.41-2ubuntu1.1) ...
+#10 408.7 Setting up libsvtav1enc1d1:amd64 (1.7.0+dfsg-2build1) ...
+#10 408.9 Setting up libmpg123-0t64:amd64 (1.32.5-1ubuntu1.1) ...
+#10 409.2 Setting up libgomp1:amd64 (14.2.0-4ubuntu2~24.04.2) ...
+#10 409.5 Setting up libcjson1:amd64 (1.7.17-1) ...
+#10 409.8 Setting up libxvidcore4:amd64 (2:1.3.7-1build1) ...
+#10 410.1 Setting up libjbig0:amd64 (2.1-6.1ubuntu2) ...
+#10 410.4 Setting up librav1e0:amd64 (0.7.1-2) ...
+#10 410.7 Setting up libelf1t64:amd64 (0.190-1.1ubuntu0.2) ...
+#10 411.0 Setting up libsnappy1v5:amd64 (1.1.10-1build1) ...
+#10 411.3 Setting up poppler-data (0.4.12-1) ...
+#10 412.0 Setting up libcdio-cdda2t64:amd64 (10.2+2.0.1-1.1build2) ...
+#10 412.3 Setting up libkrb5support0:amd64 (1.20.1-6ubuntu2.12) ...
+#10 412.5 Setting up libsasl2-modules-db:amd64 (2.1.28+dfsg1-5ubuntu3.2) ...
+#10 412.8 Setting up librist4:amd64 (0.2.10+dfsg-2) ...
+#10 413.0 Setting up libexiv2-27:amd64 (0.27.6-1ubuntu0.3) ...
+#10 413.3 Setting up libasound2-data (1.2.11-1ubuntu0.6) ...
+#10 413.6 Setting up libpgm-5.3-0t64:amd64 (5.3.128~dfsg-2.1build1) ...
+#10 413.9 Setting up libfontenc1:amd64 (1:1.1.8-1build1) ...
+#10 414.2 Setting up libglib2.0-0t64:amd64 (2.80.0-6ubuntu3.10) ...
+#10 414.5 Setting up libblas3:amd64 (3.12.0-3build1.1) ...
+#10 415.0 Setting up libasound2t64:amd64 (1.2.11-1ubuntu0.6) ...
+#10 415.2 Setting up gcc-13-base:amd64 (13.3.0-6ubuntu2~24.04.2) ...
+#10 415.6 Setting up libexpat1-dev:amd64 (2.6.1-2ubuntu0.9) ...
+#10 415.9 Setting up libslang2:amd64 (2.3.3-3ubuntu0.1) ...
+#10 416.1 Setting up libva2:amd64 (2.20.0-2ubuntu0.2) ...
+#10 416.4 Setting up libfreetype6:amd64 (2.13.2+dfsg-1ubuntu0.2) ...
+#10 416.7 Setting up libx11-data (2:1.8.7-1ubuntu0.1) ...
+#10 417.0 Setting up libnspr4:amd64 (2:4.35-1.1build1) ...
+#10 417.3 Setting up libjbig2dec0:amd64 (0.20-1ubuntu0.24.04.1) ...
+#10 417.6 Setting up librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2build7) ...
+#10 417.9 Setting up libpathplan4:amd64 (2.42.2-9ubuntu0.1) ...
+#10 418.2 Setting up libavahi-common-data:amd64 (0.8-13ubuntu6.2) ...
+#10 418.5 Setting up libann0 (1.1.2+doc-9build1) ...
+#10 418.7 Setting up libncurses6:amd64 (6.4+20240113-1ubuntu2.2) ...
+#10 419.0 Setting up libdbus-1-3:amd64 (1.14.10-4ubuntu4.2) ...
+#10 419.2 Setting up xfonts-encodings (1:1.0.5-0ubuntu2) ...
+#10 419.5 Setting up libfribidi0:amd64 (1.0.13-3build1) ...
+#10 419.7 Setting up perl-modules-5.38 (5.38.2-3.2ubuntu0.7) ...
+#10 420.0 Setting up libopus0:amd64 (1.4-1build1) ...
+#10 420.3 Setting up libquadmath0:amd64 (14.2.0-4ubuntu2~24.04.2) ...
+#10 420.6 Setting up libcdio-paranoia2t64:amd64 (10.2+2.0.1-1.1build2) ...
+#10 420.9 Setting up fonts-dejavu-mono (2.37-8) ...
+#10 421.6 Setting up libimath-3-1-29t64:amd64 (3.1.9-3.1ubuntu2) ...
+#10 421.8 Setting up libatomic1:amd64 (14.2.0-4ubuntu2~24.04.2) ...
+#10 422.9 Setting up libvorbis0a:amd64 (1.3.7-1build3) ...
+#10 423.2 Setting up libidn12:amd64 (1.42-1ubuntu0.1) ...
+#10 423.5 Setting up libunibreak5:amd64 (5.1-2build1) ...
+#10 423.9 Setting up fonts-dejavu-core (2.37-8) ...
+#10 424.9 Setting up ucf (3.0043+nmu1) ...
+#10 425.5 Setting up libsensors5:amd64 (1:3.6.0-9build1) ...
+#10 425.7 Setting up libjxl0.7:amd64 (0.7.0-10.2ubuntu6.1) ...
+#10 426.0 Setting up libk5crypto3:amd64 (1.20.1-6ubuntu2.12) ...
+#10 426.3 Setting up libltdl7:amd64 (2.4.7-7build1) ...
+#10 426.6 Setting up libfftw3-double3:amd64 (3.3.10-1ubuntu3) ...
+#10 426.9 Setting up libsasl2-2:amd64 (2.1.28+dfsg1-5ubuntu3.2) ...
+#10 427.2 Setting up libgfortran5:amd64 (14.2.0-4ubuntu2~24.04.2) ...
+#10 427.5 Setting up libraw23t64:amd64 (0.21.2-2.1ubuntu0.24.04.2) ...
+#10 427.7 Setting up libvulkan1:amd64 (1.3.275.0-1build1) ...
+#10 428.0 Setting up libwebp7:amd64 (1.3.2-0.4build3) ...
+#10 428.2 Setting up libubsan1:amd64 (14.2.0-4ubuntu2~24.04.2) ...
+#10 428.5 Setting up libicu74:amd64 (74.2-1ubuntu3.3) ...
+#10 428.7 Setting up libnuma1:amd64 (2.0.18-1ubuntu0.24.04.1) ...
+#10 429.0 Setting up libvidstab1.1:amd64 (1.1.0-2build1) ...
+#10 429.2 Setting up libvpx9:amd64 (1.14.0-1ubuntu2.3) ...
+#10 429.5 Setting up libsrt1.5-gnutls:amd64 (1.5.3-1build2) ...
+#10 429.8 Setting up libflite1:amd64 (2.2-6build3) ...
+#10 430.1 Setting up libdav1d7:amd64 (1.4.1-1build1) ...
+#10 430.4 Setting up gimp-data (2.10.36-3ubuntu0.24.04.1) ...
+#10 431.5 Setting up ocl-icd-libopencl1:amd64 (2.3.2-1build1) ...
+#10 431.7 Setting up libasyncns0:amd64 (0.8-6build4) ...
+#10 432.0 Setting up libxshmfence1:amd64 (1.3-1build5) ...
+#10 432.2 Setting up libhwasan0:amd64 (14.2.0-4ubuntu2~24.04.2) ...
+#10 432.5 Setting up at-spi2-common (2.52.0-1build1) ...
+#10 432.8 Setting up libtiff6:amd64 (4.5.1+git230720-4ubuntu2.7) ...
+#10 433.1 Setting up libbs2b0:amd64 (3.1.0+dfsg-7build1) ...
+#10 433.4 Setting up libasan8:amd64 (14.2.0-4ubuntu2~24.04.2) ...
+#10 433.7 Setting up libgegl-common (1:0.4.48-2.4build2) ...
+#10 434.0 Setting up libzimg2:amd64 (3.0.5+ds1-1build1) ...
+#10 434.3 Setting up libsuitesparseconfig7:amd64 (1:7.6.1+dfsg-1build1) ...
+#10 434.5 Setting up libopenjp2-7:amd64 (2.5.0-2ubuntu0.6) ...
+#10 434.8 Setting up git-man (1:2.43.0-1ubuntu7.5) ...
+#10 435.0 Setting up libharfbuzz0b:amd64 (8.3.0-2ubuntu0.1) ...
+#10 435.3 Setting up libopenal-data (1:1.23.1-4build1) ...
+#10 435.6 Setting up libthai-data (0.1.29-2build1) ...
+#10 435.9 Setting up libgts-0.7-5t64:amd64 (0.7.6+darcs121130-5.2build1) ...
+#10 436.2 Setting up libjson-glib-1.0-common (1.8.0-2build2) ...
+#10 436.5 Setting up libgtk2.0-common (2.24.33-4ubuntu1.1) ...
+#10 436.9 Setting up libcdt5:amd64 (2.42.2-9ubuntu0.1) ...
+#10 437.2 Setting up libkrb5-3:amd64 (1.20.1-6ubuntu2.12) ...
+#10 437.4 Setting up libcgraph6:amd64 (2.42.2-9ubuntu0.1) ...
+#10 437.7 Setting up libflac12t64:amd64 (1.4.3+ds-2.1ubuntu2) ...
+#10 437.9 Setting up libwayland-egl1:amd64 (1.22.0-2.1build1) ...
+#10 438.2 Setting up libusb-1.0-0:amd64 (2:1.0.27-1) ...
+#10 438.4 Setting up libperl5.38t64:amd64 (5.38.2-3.2ubuntu0.7) ...
+#10 438.7 Setting up libgexiv2-2:amd64 (0.14.2-2build3) ...
+#10 438.9 Setting up libtsan2:amd64 (14.2.0-4ubuntu2~24.04.2) ...
+#10 439.2 Setting up libsamplerate0:amd64 (0.2.2-4build1) ...
+#10 439.5 Setting up libwebpmux3:amd64 (1.3.2-0.4build3) ...
+#10 439.9 Setting up libbsd0:amd64 (0.12.1-1build1.1) ...
+#10 440.2 Setting up libdrm-common (2.4.125-1ubuntu0.1~24.04.2) ...
+#10 440.4 Setting up libjson-c5:amd64 (0.17-1build1) ...
+#10 440.7 Setting up libxml2:amd64 (2.9.14+dfsg-1.3ubuntu3.10) ...
+#10 441.1 Setting up xdg-utils (1.1.3-4.1ubuntu3) ...
+#10 441.4 Setting up libcc1-0:amd64 (14.2.0-4ubuntu2~24.04.2) ...
+#10 441.7 Setting up libldap2:amd64 (2.6.10+dfsg-0ubuntu0.24.04.1) ...
+#10 441.9 Setting up libgudev-1.0-0:amd64 (1:238-5ubuntu1) ...
+#10 442.2 Setting up libzvbi-common (0.2.42-2) ...
+#10 442.4 Setting up liblsan0:amd64 (14.2.0-4ubuntu2~24.04.2) ...
+#10 442.7 Setting up libmp3lame0:amd64 (3.100-6build1) ...
+#10 442.9 Setting up libitm1:amd64 (14.2.0-4ubuntu2~24.04.2) ...
+#10 443.2 Setting up libvorbisenc2:amd64 (1.3.7-1build3) ...
+#10 443.5 Setting up libiec61883-0:amd64 (1.2.0-6build1) ...
+#10 443.8 Setting up libserd-0-0:amd64 (0.32.2-1) ...
+#10 444.1 Setting up libxkbcommon0:amd64 (1.6.0-1build1) ...
+#10 444.4 Setting up libwayland-client0:amd64 (1.22.0-2.1build1) ...
+#10 444.7 Setting up libavc1394-0:amd64 (0.5.4-5build3) ...
+#10 445.0 Setting up python3.12-minimal (3.12.3-1ubuntu0.18) ...
+#10 446.0 Setting up libpaper1:amd64 (1.1.29build1) ...
+#10 446.6 Setting up libice6:amd64 (2:1.0.10-1build3) ...
+#10 446.8 Setting up libxdmcp6:amd64 (1:1.1.3-0ubuntu6) ...
+#10 447.1 Setting up liblapack3:amd64 (3.12.0-3build1.1) ...
+#10 447.4 Setting up libxcb1:amd64 (1.15-1ubuntu2) ...
+#10 447.6 Setting up libxcb-xfixes0:amd64 (1.15-1ubuntu2) ...
+#10 447.9 Setting up libamd3:amd64 (1:7.6.1+dfsg-1build1) ...
+#10 448.2 Setting up libatk1.0-0t64:amd64 (2.52.0-1build1) ...
+#10 448.5 Setting up libpython3.12-stdlib:amd64 (3.12.3-1ubuntu0.18) ...
+#10 448.8 Setting up libcaca0:amd64 (0.99.beta20-4ubuntu0.2) ...
+#10 449.1 Setting up libzvbi0t64:amd64 (0.2.42-2) ...
+#10 449.4 Setting up libcolamd3:amd64 (1:7.6.1+dfsg-1build1) ...
+#10 449.6 Setting up libxcb-render0:amd64 (1.15-1ubuntu2) ...
+#10 449.9 Setting up libsoxr0:amd64 (0.1.3-4build3) ...
+#10 450.1 Setting up cpp-13-x86-64-linux-gnu (13.3.0-6ubuntu2~24.04.2) ...
+#10 450.4 Setting up fontconfig-config (2.15.0-1.1ubuntu2) ...
+#10 451.0 Setting up libxcb-glx0:amd64 (1.15-1ubuntu2) ...
+#10 451.3 Setting up libwebpdemux2:amd64 (1.3.2-0.4build3) ...
+#10 451.5 Setting up python3.12 (3.12.3-1ubuntu0.18) ...
+#10 452.5 Setting up libedit2:amd64 (3.1-20230828-1build1) ...
+#10 452.8 Setting up libxcb-shape0:amd64 (1.15-1ubuntu2) ...
+#10 453.1 Setting up libavahi-common3:amd64 (0.8-13ubuntu6.2) ...
+#10 453.4 Setting up libnss3:amd64 (2:3.98-1ubuntu0.3) ...
+#10 453.7 Setting up libxcb-shm0:amd64 (1.15-1ubuntu2) ...
+#10 453.9 Setting up xfonts-utils (1:7.7+6build3) ...
+#10 454.2 Setting up libcamd3:amd64 (1:7.6.1+dfsg-1build1) ...
+#10 454.5 Setting up libmypaint-1.5-1:amd64 (1.6.0-2build2) ...
+#10 454.7 Setting up libjson-glib-1.0-0:amd64 (1.8.0-2build2) ...
+#10 455.0 Setting up libxcb-present0:amd64 (1.15-1ubuntu2) ...
+#10 455.2 Setting up libpython3.12t64:amd64 (3.12.3-1ubuntu0.18) ...
+#10 455.5 Setting up libthai0:amd64 (0.1.29-2build1) ...
+#10 455.8 Setting up libvorbisfile3:amd64 (1.3.7-1build3) ...
+#10 456.1 Setting up perl (5.38.2-3.2ubuntu0.7) ...
+#10 456.5 Setting up libplacebo338:amd64 (6.338.2-2build1) ...
+#10 456.8 Setting up libxcb-sync1:amd64 (1.15-1ubuntu2) ...
+#10 457.1 Setting up libopenexr-3-1-30:amd64 (3.1.5-5.1build3) ...
+#10 457.3 Setting up shared-mime-info (2.4-4) ...
+#10 500.0 Setting up libdc1394-25:amd64 (2.2.6-4build1) ...
+#10 500.3 Setting up libgssapi-krb5-2:amd64 (1.20.1-6ubuntu2.12) ...
+#10 500.5 Setting up libllvm20:amd64 (1:20.1.2-0ubuntu1~24.04.3) ...
+#10 500.8 Setting up libssh-4:amd64 (0.10.6-2ubuntu0.6) ...
+#10 501.0 Setting up libccolamd3:amd64 (1:7.6.1+dfsg-1build1) ...
+#10 501.3 Setting up libx265-199:amd64 (3.5-2build1) ...
+#10 501.6 Setting up librubberband2:amd64 (3.3.0+dfsg-2build1) ...
+#10 501.9 Setting up libsndio7.0:amd64 (1.9.0-0.3build3) ...
+#10 502.2 Setting up libjack-jackd2-0:amd64 (1.9.21~dfsg-3ubuntu3) ...
+#10 502.5 Setting up libgvpr2:amd64 (2.42.2-9ubuntu0.1) ...
+#10 502.8 Setting up libdrm2:amd64 (2.4.125-1ubuntu0.1~24.04.2) ...
+#10 503.0 Setting up libva-drm2:amd64 (2.20.0-2ubuntu0.2) ...
+#10 503.3 Setting up libgcc-13-dev:amd64 (13.3.0-6ubuntu2~24.04.2) ...
+#10 503.5 Setting up libsord-0-0:amd64 (0.16.16-2build1) ...
+#10 503.8 Setting up libwayland-cursor0:amd64 (1.22.0-2.1build1) ...
+#10 504.0 Setting up libxcb-randr0:amd64 (1.15-1ubuntu2) ...
+#10 504.3 Setting up libsratom-0-0:amd64 (0.6.16-1build1) ...
+#10 504.6 Setting up libdecor-0-0:amd64 (0.2.2-1build2) ...
+#10 504.9 Setting up libx11-6:amd64 (2:1.8.7-1ubuntu0.1) ...
+#10 505.2 Setting up libgdk-pixbuf-2.0-0:amd64 (2.42.10+dfsg-3ubuntu3.3) ...
+#10 505.6 Setting up libfontconfig1:amd64 (2.15.0-1.1ubuntu2) ...
+#10 505.9 Setting up libsndfile1:amd64 (1.2.2-1ubuntu5.24.04.3) ...
+#10 506.2 Setting up libbluray2:amd64 (1:1.3.4-1build1) ...
+#10 506.4 Setting up libxcomposite1:amd64 (1:0.4.5-1build3) ...
+#10 506.7 Setting up libsm6:amd64 (2:1.2.3-1build3) ...
+#10 506.9 Setting up liblilv-0-0:amd64 (0.24.22-1build1) ...
+#10 507.2 Setting up libopenmpt0t64:amd64 (0.7.3-1.1build3) ...
+#10 507.6 Setting up libavahi-client3:amd64 (0.8-13ubuntu6.2) ...
+#10 507.8 Setting up libstdc++-13-dev:amd64 (13.3.0-6ubuntu2~24.04.2) ...
+#10 508.1 Setting up libaa1:amd64 (1.4p5-51.1) ...
+#10 508.3 Setting up libdrm-amdgpu1:amd64 (2.4.125-1ubuntu0.1~24.04.2) ...
+#10 508.6 Setting up libssh-gcrypt-4:amd64 (0.10.6-2ubuntu0.6) ...
+#10 508.9 Setting up libxcb-dri3-0:amd64 (1.15-1ubuntu2) ...
+#10 509.2 Setting up gtk-update-icon-cache (3.24.41-4ubuntu1.3) ...
+#10 509.5 Setting up libx11-xcb1:amd64 (2:1.8.7-1ubuntu0.1) ...
+#10 509.8 Setting up fontconfig (2.15.0-1.1ubuntu2) ...
+#10 512.3 Setting up libcholmod5:amd64 (1:7.6.1+dfsg-1build1) ...
+#10 512.5 Setting up libxdamage1:amd64 (1:1.1.6-1build1) ...
+#10 512.9 Setting up libzmq5:amd64 (4.3.5-1build2) ...
+#10 513.2 Setting up libxpm4:amd64 (1:3.5.17-1ubuntu0.24.04.2) ...
+#10 513.5 Setting up cpp-13 (13.3.0-6ubuntu2~24.04.2) ...
+#10 513.8 Setting up libxrender1:amd64 (1:0.9.10-1.1ubuntu0.1) ...
+#10 514.1 Setting up python3.12-venv (3.12.3-1ubuntu0.18) ...
+#10 514.4 Setting up libpulse0:amd64 (1:16.1+dfsg1-2ubuntu10.1) ...
+#10 514.8 Setting up gcc-13-x86-64-linux-gnu (13.3.0-6ubuntu2~24.04.2) ...
+#10 515.0 Setting up libpango-1.0-0:amd64 (1.52.1+ds-1ubuntu0.24.04.1) ...
+#10 515.3 Setting up libdrm-intel1:amd64 (2.4.125-1ubuntu0.1~24.04.2) ...
+#10 515.5 Setting up libcurl3t64-gnutls:amd64 (8.5.0-2ubuntu10.16) ...
+#10 515.8 Setting up libxext6:amd64 (2:1.3.4-1build2) ...
+#10 516.1 Setting up libpython3.12-dev:amd64 (3.12.3-1ubuntu0.18) ...
+#10 516.4 Setting up libopenal1:amd64 (1:1.23.1-4build1) ...
+#10 516.7 Setting up fonts-urw-base35 (20200910-8) ...
+#10 517.4 Setting up libcairo2:amd64 (1.18.0-3build1) ...
+#10 517.7 Setting up libxxf86vm1:amd64 (1:1.1.4-1build4) ...
+#10 517.9 Setting up liberror-perl (0.17029-2) ...
+#10 518.2 Setting up libsphinxbase3t64:amd64 (0.8+5prealpha+1-17build2) ...
+#10 518.4 Setting up libass9:amd64 (1:0.17.1-2build1) ...
+#10 518.7 Setting up python3-venv (3.12.3-0ubuntu2.1) ...
+#10 518.9 Setting up libwmf-0.2-7:amd64 (0.2.13-1.1build3) ...
+#10 519.2 Setting up libxfixes3:amd64 (1:6.0.0-2build1) ...
+#10 519.5 Setting up libxinerama1:amd64 (2:1.1.4-3build1) ...
+#10 519.7 Setting up libxt6t64:amd64 (1:1.2.1-1.2build1) ...
+#10 520.0 Setting up libxv1:amd64 (2:1.0.11-1.1build1) ...
+#10 520.2 Setting up gcc-13 (13.3.0-6ubuntu2~24.04.2) ...
+#10 520.5 Setting up libxrandr2:amd64 (2:1.5.2-2build1) ...
+#10 520.8 Setting up python3.12-dev (3.12.3-1ubuntu0.18) ...
+#10 521.1 Setting up git (1:2.43.0-1ubuntu7.5) ...
+#10 521.5 Setting up libumfpack6:amd64 (1:7.6.1+dfsg-1build1) ...
+#10 521.8 Setting up libvdpau1:amd64 (1.5-2build1) ...
+#10 522.1 Setting up libtheora0:amd64 (1.1.1+dfsg.1-16.1build3) ...
+#10 522.4 Setting up libcairo-gobject2:amd64 (1.18.0-3build1) ...
+#10 522.6 Setting up libxss1:amd64 (1:1.2.3-1build3) ...
+#10 522.9 Setting up libpangoft2-1.0-0:amd64 (1.52.1+ds-1ubuntu0.24.04.1) ...
+#10 523.1 Setting up libva-x11-2:amd64 (2.20.0-2ubuntu0.2) ...
+#10 523.4 Setting up libcups2t64:amd64 (2.4.7-1.2ubuntu7.17) ...
+#10 523.6 Setting up libpangocairo-1.0-0:amd64 (1.52.1+ds-1ubuntu0.24.04.1) ...
+#10 523.9 Setting up libgs10-common (10.02.1~dfsg1-0ubuntu7.10) ...
+#10 524.1 Setting up mesa-libgallium:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+#10 524.4 Setting up libxmu6:amd64 (2:1.1.3-3build2) ...
+#10 524.7 Setting up libvpl2 (2023.3.0-1build1) ...
+#10 525.0 Setting up g++-13-x86-64-linux-gnu (13.3.0-6ubuntu2~24.04.2) ...
+#10 525.3 Setting up libxi6:amd64 (2:1.8.1-1ubuntu0.2) ...
+#10 525.6 Setting up libgbm1:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+#10 525.8 Setting up libpoppler134:amd64 (24.02.0-1ubuntu9.11) ...
+#10 526.1 Setting up libxcursor1:amd64 (1:1.2.1-1build1) ...
+#10 526.3 Setting up libgl1-mesa-dri:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+#10 526.6 Setting up libavutil58:amd64 (7:6.1.1-3ubuntu5) ...
+#10 526.9 Setting up libxaw7:amd64 (2:1.0.14-1build2) ...
+#10 527.1 Setting up librsvg2-2:amd64 (2.58.0+dfsg-1ubuntu0.1) ...
+#10 527.4 Setting up libpoppler-glib8t64:amd64 (24.02.0-1ubuntu9.11) ...
+#10 527.7 Setting up libpocketsphinx3:amd64 (0.8.0+real5prealpha+1-15ubuntu5) ...
+#10 528.0 Setting up libswresample4:amd64 (7:6.1.1-3ubuntu5) ...
+#10 528.2 Setting up libgegl-0.4-0t64:amd64 (1:0.4.48-2.4build2) ...
+#10 528.5 Setting up libavcodec60:amd64 (7:6.1.1-3ubuntu5) ...
+#10 528.7 Setting up libpostproc57:amd64 (7:6.1.1-3ubuntu5) ...
+#10 529.0 Setting up g++-x86-64-linux-gnu (4:13.2.0-7ubuntu1) ...
+#10 529.3 Setting up libsdl2-2.0-0:amd64 (2.30.0+dfsg-1ubuntu3.1) ...
+#10 529.6 Setting up libswscale7:amd64 (7:6.1.1-3ubuntu5) ...
+#10 529.9 Setting up libgs10:amd64 (10.02.1~dfsg1-0ubuntu7.10) ...
+#10 530.2 Setting up g++-13 (13.3.0-6ubuntu2~24.04.2) ...
+#10 530.5 Setting up libglx-mesa0:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+#10 530.8 Setting up libglx0:amd64 (1.7.0-1build1) ...
+#10 531.0 Setting up libavformat60:amd64 (7:6.1.1-3ubuntu5) ...
+#10 531.3 Setting up libavfilter9:amd64 (7:6.1.1-3ubuntu5) ...
+#10 531.5 Setting up libgl1:amd64 (1.7.0-1build1) ...
+#10 531.8 Setting up g++ (4:13.2.0-7ubuntu1) ...
+#10 532.1 Setting up libavdevice60:amd64 (7:6.1.1-3ubuntu5) ...
+#10 532.3 Setting up ffmpeg (7:6.1.1-3ubuntu5) ...
+#10 532.6 Setting up adwaita-icon-theme (46.0-1) ...
+#10 533.1 Setting up libgtk2.0-0t64:amd64 (2.24.33-4ubuntu1.1) ...
+#10 533.4 Setting up libheif-plugin-aomdec:amd64 (1.17.6-1ubuntu4.11) ...
+#10 533.7 Setting up libheif1:amd64 (1.17.6-1ubuntu4.11) ...
+#10 533.9 Setting up libgimp2.0t64:amd64 (2.10.36-3ubuntu0.24.04.1) ...
+#10 534.2 Setting up humanity-icon-theme (0.6.16) ...
+#10 534.6 Setting up libgd3:amd64 (2.3.3-9ubuntu5) ...
+#10 534.9 Setting up libgvc6 (2.42.2-9ubuntu0.1) ...
+#10 535.2 Setting up graphviz (2.42.2-9ubuntu0.1) ...
+#10 535.4 Setting up ubuntu-mono (24.04-0ubuntu1) ...
+#10 535.9 Setting up gimp (2.10.36-3ubuntu0.24.04.1) ...
+#10 DONE 537.9s
+#11 [deps 3/6] ADD --checksum=sha256:355a4512c64cd8884860b114088fc5937d28132dee84b3a48ff054249f72a5fe     https://github.com/zyddnys/manga-image-translator/archive/89d7a8ead7fc6f9b21236a6c51d3854ccfe0acbf.tar.gz /tmp/mit.tar.gz
+#11 DONE 1.4s
+#12 [deps 4/6] RUN mkdir -p /app     && tar -xzf /tmp/mit.tar.gz --strip-components=1 -C /app     && rm /tmp/mit.tar.gz
+#12 DONE 3.0s
+#13 [deps 5/6] COPY check_runtime.py constraints.txt /app/bd/
+#13 DONE 1.0s
+#14 [deps 6/6] RUN python -m venv --system-site-packages "/opt/venv"     && /usr/bin/python -m pip freeze         | grep -iE '^(torch|torchvision|torchaudio|triton|nvidia-[a-z0-9-]+)==' > /app/bd/base-constraints.txt     && cat /app/bd/base-constraints.txt     && grep -qx "torch==2.14.1+cu130" /app/bd/base-constraints.txt     && PYDENSECRF="pydensecrf @ git+https://github.com/zyddnys/pydensecrf.git"     && grep -qxF "${PYDENSECRF}@fix/python313-cython3" /app/requirements.txt     && sed "s|^${PYDENSECRF}@fix/python313-cython3\$|${PYDENSECRF}@3ca3d8f0cbd9701f4a765f97fbad43f9b2fe80a6|"         /app/requirements.txt > /app/bd/requirements-pinned.txt     && grep -qxF "${PYDENSECRF}@3ca3d8f0cbd9701f4a765f97fbad43f9b2fe80a6" /app/bd/requirements-pinned.txt     && test "$(grep -c 'git+' /app/bd/requirements-pinned.txt)" = 1     && pip install --no-cache-dir -c /app/bd/base-constraints.txt -c /app/bd/constraints.txt         -r /app/bd/requirements-pinned.txt spin==0.19     && pip check     && python /app/bd/check_runtime.py --torch-version "2.14.1+cu130"         --frozen /app/bd/constraints.txt /app/bd/base-constraints.txt         --pydensecrf-commit "3ca3d8f0cbd9701f4a765f97fbad43f9b2fe80a6"     && apt-get remove --yes g++     && apt-get autoremove --yes     && rm -rf /var/lib/apt/lists/* /var/cache/apt /root/.cache
+#14 20.39 Collecting groq==1.7.0 (from -r /app/bd/requirements-pinned.txt (line 3))
+#14 20.76 Collecting torch-summary==1.4.5 (from -r /app/bd/requirements-pinned.txt (line 5))
+#14 21.22 Collecting opencv-python==5.0.0.93 (from -r /app/bd/requirements-pinned.txt (line 8))
+#14 22.00 Collecting freetype-py==2.5.1 (from -r /app/bd/requirements-pinned.txt (line 13))
+#14 23.14 Collecting kornia==0.8.3 (from -r /app/bd/requirements-pinned.txt (line 18))
+#14 23.54 Collecting transformers==5.19.0 (from -r /app/bd/requirements-pinned.txt (line 21))
+#14 23.91 Collecting editdistance==0.8.1 (from -r /app/bd/requirements-pinned.txt (line 24))
+#14 24.58 Collecting websockets==16.1.1 (from -r /app/bd/requirements-pinned.txt (line 27))
+#14 25.06 Collecting colorama==0.4.6 (from -r /app/bd/requirements-pinned.txt (line 30))
+#14 25.63 Collecting open_clip_torch==3.3.0 (from -r /app/bd/requirements-pinned.txt (line 34))
+#14 26.36 Collecting timm==1.0.30 (from -r /app/bd/requirements-pinned.txt (line 38))
+#14 26.66 Collecting nest-asyncio==1.6.0 (from -r /app/bd/requirements-pinned.txt (line 41))
+#14 27.27 Collecting aioshutil==1.6 (from -r /app/bd/requirements-pinned.txt (line 44))
+#14 27.80 Collecting pyhyphen==4.0.4 (from -r /app/bd/requirements-pinned.txt (line 47))
+#14 29.34 Collecting langdetect==1.0.9 (from -r /app/bd/requirements-pinned.txt (line 50))
+#14 30.06 Collecting uvicorn==0.54.0 (from -r /app/bd/requirements-pinned.txt (line 55))
+#14 30.63 Collecting google-genai==2.29.0 (from -r /app/bd/requirements-pinned.txt (line 59))
+#14 30.78 Collecting rich==15.0.0 (from -r /app/bd/requirements-pinned.txt (line 60))
+#14 32.44 Collecting click!=8.3.0,<8.6,>=8 (from spin==0.19)
+#14 32.71 Collecting distro<2,>=1.7.0 (from groq==1.7.0->-r /app/bd/requirements-pinned.txt (line 3))
+#14 33.70 Collecting aiohappyeyeballs>=2.5.0 (from aiohttp==3.14.5->-r /app/bd/requirements-pinned.txt (line 14))
+#14 34.05 Collecting frozenlist>=1.1.1 (from aiohttp==3.14.5->-r /app/bd/requirements-pinned.txt (line 14))
+#14 34.95 Collecting yarl<2.0,>=1.25.1 (from aiohttp==3.14.5->-r /app/bd/requirements-pinned.txt (line 14))
+#14 35.09 Collecting PyWavelets (from ImageHash==4.3.2->-r /app/bd/requirements-pinned.txt (line 17))
+#14 35.53 Collecting httpx2<3,>=2.0.0 (from huggingface_hub==2.2.0->-r /app/bd/requirements-pinned.txt (line 20))
+#14 35.90 Collecting tokenizers<0.24.0,>=0.23.1 (from transformers==5.19.0->-r /app/bd/requirements-pinned.txt (line 21))
+#14 36.37 Collecting httpcore==1.* (from httpx==0.28.1->-r /app/bd/requirements-pinned.txt (line 33))
+#14 36.70 Collecting flatbuffers (from onnxruntime==1.31.0->-r /app/bd/requirements-pinned.txt (line 37))
+#14 38.35 Collecting fugashi (from manga-ocr==0.1.16->-r /app/bd/requirements-pinned.txt (line 49))
+#14 39.48 Collecting pyperclip (from manga-ocr==0.1.16->-r /app/bd/requirements-pinned.txt (line 49))
+#14 44.38 Collecting h11>=0.8 (from uvicorn==0.54.0->-r /app/bd/requirements-pinned.txt (line 55))
+#14 44.71 Collecting annotated-doc>=0.0.2 (from fastapi==0.143.0->-r /app/bd/requirements-pinned.txt (line 56))
+#14 45.70 Collecting pydantic-core==2.50.0 (from pydantic==2.14.0->-r /app/bd/requirements-pinned.txt (line 57))
+#14 46.09 Collecting markdown-it-py>=2.2.0 (from rich==15.0.0->-r /app/bd/requirements-pinned.txt (line 60))
+#14 46.22 Collecting language-data>=1.2 (from langcodes[data]==3.5.1->-r /app/bd/requirements-pinned.txt (line 48))
+#14 47.37 Collecting httpcore2==2.18.1 (from httpx2<3,>=2.0.0->huggingface_hub==2.2.0->-r /app/bd/requirements-pinned.txt (line 20))
+#14 48.06 Collecting tzdata (from python-dateutil>=2.8.2->pandas==3.0.6->-r /app/bd/requirements-pinned.txt (line 36))
+#14 48.39 Collecting shellingham>=1.3.0 (from typer->transformers==5.19.0->-r /app/bd/requirements-pinned.txt (line 21))
+#14 49.44 Collecting pyasn1<0.7.0,>=0.6.1 (from pyasn1-modules>=0.2.1->google-auth<3.0.0,>=2.56.0->google-auth[requests]<3.0.0,>=2.56.0->google-genai==2.29.0->-r /app/bd/requirements-pinned.txt (line 59))
+#14 49.70 Downloading spin-0.19-py3-none-any.whl (32 kB)
+#14 49.75 Downloading groq-1.7.0-py3-none-any.whl (143 kB)
+#14 49.82 Downloading torch_summary-1.4.5-py3-none-any.whl (16 kB)
+#14 49.85 Downloading einops-0.8.2-py3-none-any.whl (65 kB)
+#14 49.89 Downloading scikit_image-0.26.0-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (13.6 MB)
+#14 50.72 Downloading opencv_python-5.0.0.93-cp37-abi3-manylinux_2_28_x86_64.whl (73.8 MB)
+#14 55.14 Downloading pyclipper-1.4.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (978 kB)
+#14 55.24 Downloading shapely-2.2.0-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (2.3 MB)
+#14 55.38 Downloading cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl (4.8 MB)
+#14 55.66 Downloading freetype_py-2.5.1-py3-none-manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_12_x86_64.manylinux2010_x86_64.whl (1.0 MB)
+#14 55.76 Downloading aiohttp-3.14.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (1.9 MB)
+#14 55.89 Downloading tqdm-4.70.1-py3-none-any.whl (80 kB)
+#14 55.94 Downloading deepl-1.32.0-py3-none-any.whl (60 kB)
+#14 55.99 Downloading ImageHash-4.3.2-py2.py3-none-any.whl (296 kB)
+#14 56.05 Downloading kornia-0.8.3-py3-none-any.whl (1.2 MB)
+#14 56.17 Downloading backports.cached_property-1.0.2-py3-none-any.whl (6.1 kB)
+#14 56.21 Downloading huggingface_hub-2.2.0-py3-none-any.whl (839 kB)
+#14 56.31 Downloading transformers-5.19.0-py3-none-any.whl (12.6 MB)
+#14 57.16 Downloading py3langid-0.4.0-py3-none-any.whl (4.6 MB)
+#14 57.49 Downloading sentencepiece-0.2.2-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (1.4 MB)
+#14 57.61 Downloading editdistance-0.8.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (418 kB)
+#14 57.67 Downloading numpy-2.5.4-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (16.7 MB)
+#14 58.60 Downloading tensorboardx-2.6.5-py3-none-any.whl (87 kB)
+#14 58.64 Downloading websockets-16.1.1-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (187 kB)
+#14 58.69 Downloading protobuf-7.36.2-cp310-abi3-manylinux2014_x86_64.whl (343 kB)
+#14 58.74 Downloading ctranslate2-4.8.2-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (39.6 MB)
+#14 61.39 Downloading colorama-0.4.6-py2.py3-none-any.whl (25 kB)
+#14 61.42 Downloading openai-3.28.0-py3-none-any.whl (2.2 MB)
+#14 61.55 Downloading tiktoken-0.14.0-cp312-cp312-manylinux_2_28_x86_64.whl (1.2 MB)
+#14 61.64 Downloading httpx-0.28.1-py3-none-any.whl (73 kB)
+#14 61.69 Downloading open_clip_torch-3.3.0-py3-none-any.whl (1.5 MB)
+#14 61.82 Downloading safetensors-0.8.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (516 kB)
+#14 61.88 Downloading pandas-3.0.6-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (10.8 MB)
+#14 62.48 Downloading onnxruntime-1.31.0-cp312-cp312-manylinux_2_28_x86_64.whl (23.8 MB)
+#14 63.96 Downloading timm-1.0.30-py3-none-any.whl (2.7 MB)
+#14 64.20 Downloading omegaconf-2.4.0-py3-none-any.whl (254 kB)
+#14 64.25 Downloading python_dotenv-1.2.4-py3-none-any.whl (23 kB)
+#14 64.29 Downloading nest_asyncio-1.6.0-py3-none-any.whl (5.2 kB)
+#14 64.33 Downloading marshmallow-4.3.1-py3-none-any.whl (49 kB)
+#14 64.37 Downloading cython-3.3.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (3.4 MB)
+#14 64.63 Downloading aioshutil-1.6-py3-none-any.whl (4.7 kB)
+#14 64.67 Downloading aiofiles-25.1.0-py3-none-any.whl (14 kB)
+#14 64.71 Downloading khatt-0.4.0-py3-none-any.whl (859 kB)
+#14 64.79 Downloading langcodes-3.5.1-py3-none-any.whl (183 kB)
+#14 64.83 Downloading manga_ocr-0.1.16-py3-none-any.whl (69 kB)
+#14 64.87 Downloading accelerate-1.15.0-py3-none-any.whl (394 kB)
+#14 64.93 Downloading bitsandbytes-0.50.2-py3-none-manylinux_2_24_x86_64.whl (43.1 MB)
+#14 67.72 Downloading uvicorn-0.54.0-py3-none-any.whl (87 kB)
+#14 67.77 Downloading fastapi-0.143.0-py3-none-any.whl (144 kB)
+#14 67.84 Downloading pydantic-2.14.0-py3-none-any.whl (487 kB)
+#14 67.89 Downloading python_multipart-0.0.32-py3-none-any.whl (30 kB)
+#14 67.94 Downloading google_genai-2.29.0-py3-none-any.whl (1.2 MB)
+#14 68.14 Downloading rich-15.0.0-py3-none-any.whl (310 kB)
+#14 68.20 Downloading regex-2026.9.29-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (807 kB)
+#14 68.28 Downloading rusty_manga_image_translator-0.12.1-cp39-abi3-manylinux_2_35_x86_64.whl (192.3 MB)
+#14 79.68 Downloading python_bidi-0.6.11-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (296 kB)
+#14 79.73 Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+#14 79.77 Downloading pydantic_core-2.50.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (2.2 MB)
+#14 79.90 Downloading aiohappyeyeballs-2.7.1-py3-none-any.whl (15 kB)
+#14 79.93 Downloading aiosignal-1.4.0-py3-none-any.whl (7.5 kB)
+#14 79.97 Downloading annotated_doc-0.0.7-py3-none-any.whl (5.3 kB)
+#14 80.00 Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+#14 80.04 Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+#14 80.08 Downloading appdirs-1.4.4-py2.py3-none-any.whl (9.6 kB)
+#14 80.11 Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
+#14 80.16 Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
+#14 80.21 Downloading click-8.5.1-py3-none-any.whl (126 kB)
+#14 80.26 Downloading distro-1.9.0-py3-none-any.whl (20 kB)
+#14 80.29 Downloading frozenlist-1.8.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (242 kB)
+#14 80.34 Downloading google_auth-2.63.5-py3-none-any.whl (282 kB)
+#14 80.39 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#14 80.47 Downloading hf_xet-1.8.2-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (4.4 MB)
+#14 80.86 Downloading httpx2-2.18.1-py3-none-any.whl (99 kB)
+#14 80.91 Downloading httpcore2-2.18.1-py3-none-any.whl (87 kB)
+#14 80.95 Downloading imageio-2.38.2-py3-none-any.whl (328 kB)
+#14 81.00 Downloading jiter-0.19.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (338 kB)
+#14 81.05 Downloading kornia_rs-0.2.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (5.3 MB)
+#14 81.31 Downloading language_data-1.4.0-py3-none-any.whl (5.6 MB)
+#14 81.61 Downloading lazy_loader-0.6-py3-none-any.whl (8.8 kB)
+#14 81.65 Downloading markdown_it_py-4.3.0-py3-none-any.whl (96 kB)
+#14 81.69 Downloading multidict-7.2.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (516 kB)
+#14 81.76 Downloading opentelemetry_api-1.46.1-py3-none-any.whl (65 kB)
+#14 81.80 Downloading propcache-0.5.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (250 kB)
+#14 81.85 Downloading python_dateutil-4.0.0-py3-none-any.whl (92 kB)
+#14 81.89 Downloading scipy-1.18.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (35.3 MB)
+#14 83.62 Downloading starlette-1.10.0-py3-none-any.whl (80 kB)
+#14 83.66 Downloading tenacity-9.1.4-py3-none-any.whl (28 kB)
+#14 83.70 Downloading tifffile-2026.12.12-py3-none-any.whl (283 kB)
+#14 83.75 Downloading tokenizers-0.23.3-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (3.4 MB)
+#14 83.96 Downloading typer-0.29.3-py3-none-any.whl (121 kB)
+#14 84.01 Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+#14 84.05 Downloading uharfbuzz-0.57.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (2.1 MB)
+#14 84.24 Downloading yarl-1.25.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (117 kB)
+#14 84.28 Downloading fire-0.7.1-py3-none-any.whl (115 kB)
+#14 84.32 Downloading flatbuffers-26.12.11-py3-none-any.whl (30 kB)
+#14 84.39 Downloading ftfy-6.3.1-py3-none-any.whl (44 kB)
+#14 84.48 Downloading fugashi-1.5.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (694 kB)
+#14 84.59 Downloading jaconv-0.5.0-py3-none-any.whl (16 kB)
+#14 84.65 Downloading loguru-0.8.0-py3-none-any.whl (69 kB)
+#14 84.69 Downloading pyperclip-1.11.0-py3-none-any.whl (11 kB)
+#14 84.73 Downloading pywavelets-1.10.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (4.5 MB)
+#14 85.02 Downloading sniffio-1.3.1-py3-none-any.whl (10 kB)
+#14 85.06 Downloading marisa_trie-1.4.2-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (1.6 MB)
+#14 85.19 Downloading mdurl-0.1.2-py3-none-any.whl (10.0 kB)
+#14 85.22 Downloading pyasn1_modules-0.4.2-py3-none-any.whl (181 kB)
+#14 85.26 Downloading shellingham-1.5.4-py2.py3-none-any.whl (9.8 kB)
+#14 85.30 Downloading truststore-0.10.5-py3-none-any.whl (19 kB)
+#14 85.33 Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+#14 85.37 Downloading termcolor-3.4.0-py3-none-any.whl (11 kB)
+#14 85.41 Downloading tzdata-2026.6-py2.py3-none-any.whl (348 kB)
+#14 85.47 Downloading pyasn1-0.6.5-py3-none-any.whl (84 kB)
+#14 125.5 Installing collected packages: unidic_lite, pyperclip, jaconv, flatbuffers, appdirs, websockets, uharfbuzz, tzdata, typing-inspection, truststore, tqdm, torch-summary, termcolor, tenacity, sniffio, shellingham, sentencepiece, safetensors, regex, python-multipart, python-dotenv, python-bidi, pydantic-core, pycparser, pyclipper, pyasn1, protobuf, propcache, opentelemetry-api, omegaconf, nu
+#14 176.3 Successfully installed ImageHash-4.3.2 PyWavelets-1.10.0 accelerate-1.15.0 aiofiles-25.1.0 aiohappyeyeballs-2.7.1 aiohttp-3.14.5 aioshutil-1.6 aiosignal-1.4.0 annotated-doc-0.0.7 annotated-types-0.8.0 anyio-4.16.0 appdirs-1.4.4 attrs-26.1.0 backports.cached-property-1.0.2 bitsandbytes-0.50.2 cffi-2.1.1 click-8.5.1 colorama-0.4.6 cryptography-50.0.2 ctranslate2-4.8.2 cython-3.3.0 deepl-1.
+#14 213.1 0 upgraded, 0 newly installed, 1 to remove and 0 not upgraded.
+#14 214.5 0 upgraded, 0 newly installed, 4 to remove and 0 not upgraded.
+#14 DONE 218.6s
+#15 [stage-1  1/13] WORKDIR /app
+#15 DONE 0.6s
+#16 [stage-1  2/13] COPY requirements-cublas12.txt /app/bd/requirements-cublas12.txt
+#16 DONE 0.9s
+#17 [stage-1  3/13] RUN pip install --no-cache-dir --no-deps --require-hashes -r /app/bd/requirements-cublas12.txt
+#17 1.931   Downloading nvidia_cublas_cu12-12.9.3.13-py3-none-manylinux_2_27_x86_64.whl (581.2 MB)
+#17 67.83 Installing collected packages: nvidia-cublas-cu12
+#17 72.40 Successfully installed nvidia-cublas-cu12-12.9.3.13
+#17 DONE 79.8s
+#18 [stage-1  4/13] RUN python /app/bd/check_runtime.py --cublas12
+#18 DONE 2.4s
+#19 [stage-1  5/13] COPY verify_models.py /app/bd/verify_models.py
+#19 DONE 1.0s
+#20 [stage-1  6/13] RUN --mount=type=cache,target=/.cache/models     (cp -rn /.cache/models/. /app/models/ 2>/dev/null || true) &&     timeout 5400 python -u /app/docker_prepare.py --continue-on-error < /dev/null &&     find /app/models -type f -size 0 > /tmp/empty-models.txt &&     if [ -s /tmp/empty-models.txt ]; then         echo "zero-length model files after docker_prepare.py:"; cat /tmp/empty-models.txt;         sed 's|^/app/models/|/.cache/models/|' /tmp/empty-models.txt | xargs -r -d '\n' rm -f;         exit 1;     fi &&     (cp -rn /app/models/. /.cache/models/ 2>/dev/null || true)
+#20 DONE 86.7s
+#21 [stage-1  7/13] RUN python -u /app/bd/verify_models.py --download --write-manifest /app/bd/models-expected.json < /dev/null     && python /app/bd/verify_models.py --manifest /app/bd/models-expected.json --hash
+#21 9.233  -- ensuring DefaultDetector
+#21 9.473  -- ensuring Model48pxOCR
+#21 9.626  -- ensuring LamaLargeInpainter
+#21 9.764  -- ensuring SugoiTranslator
+#21 10.87 jparacrawl-big-models.zip:   0%|          | 0.00/1.51G [00:00<?, ?iB/s]jparacrawl-big-models.zip:   0%|          | 0.98M/1.51G [00:00<02:12, 12.2MiB/s]
+#21 11.75 jparacrawl-big-models.zip:   0%|          | 4.29M/1.51G [00:00<06:28, 4.15MiB/s]jparacrawl-big-models.zip:   0%|          | 4.88M/1.51G [00:00<06:28, 4.15MiB/s]
+#21 13.35 jparacrawl-big-models.zip:   1%|          | 8.51M/1.51G [00:02<07:50, 3.42MiB/s]jparacrawl-big-models.zip:   1%|          | 8.79M/1.51G [00:02<07:50, 3.42MiB/s]
+#21 13.76 jparacrawl-big-models.zip:   1%|          | 11.9M/1.51G [00:02<03:29, 7.65MiB/s]jparacrawl-big-models.zip:   1%|          | 12.7M/1.51G [00:02<03:29, 7.65MiB/s]
+#21 14.07 jparacrawl-big-models.zip:   1%|          | 16.4M/1.51G [00:03<02:14, 11.9MiB/s]jparacrawl-big-models.zip:   1%|          | 16.6M/1.51G [00:03<02:14, 11.9MiB/s]
+#21 14.53 jparacrawl-big-models.zip:   1%|▏         | 20.5M/1.51G [00:03<03:05, 8.61MiB/s]
+#21 14.87 jparacrawl-big-models.zip:   2%|▏         | 24.1M/1.51G [00:03<02:37, 10.1MiB/s]jparacrawl-big-models.zip:   2%|▏         | 24.4M/1.51G [00:04<02:37, 10.1MiB/s]
+#21 15.72 jparacrawl-big-models.zip:   2%|▏         | 28.1M/1.51G [00:04<04:26, 5.96MiB/s]jparacrawl-big-models.zip:   2%|▏         | 28.3M/1.51G [00:04<04:26, 5.96MiB/s]
+#21 16.14 jparacrawl-big-models.zip:   2%|▏         | 31.4M/1.51G [00:05<03:18, 8.00MiB/s]jparacrawl-big-models.zip:   2%|▏         | 32.2M/1.51G [00:05<03:17, 8.00MiB/s]
+#21 16.45 jparacrawl-big-models.zip:   2%|▏         | 35.6M/1.51G [00:05<02:15, 11.7MiB/s]jparacrawl-big-models.zip:   2%|▏         | 36.1M/1.51G [00:05<02:15, 11.7MiB/s]
+#21 17.35 jparacrawl-big-models.zip:   3%|▎         | 39.6M/1.51G [00:06<04:51, 5.42MiB/s]jparacrawl-big-models.zip:   3%|▎         | 40.0M/1.51G [00:06<04:50, 5.42MiB/s]
+#21 17.95 jparacrawl-big-models.zip:   3%|▎         | 43.1M/1.51G [00:07<04:33, 5.74MiB/s]jparacrawl-big-models.zip:   3%|▎         | 43.7M/1.51G [00:07<04:35, 5.71MiB/s]jparacrawl-big-models.zip:   3%|▎         | 43.9M/1.51G [00:07<04:35, 5.71MiB/s]
+#21 18.74 jparacrawl-big-models.zip:   3%|▎         | 47.2M/1.51G [00:07<05:25, 4.83MiB/s]jparacrawl-big-models.zip:   3%|▎         | 47.7M/1.51G [00:08<06:07, 4.27MiB/s]jparacrawl-big-models.zip:   3%|▎         | 47.9M/1.51G [00:08<06:07, 4.27MiB/s]
+#21 19.44 jparacrawl-big-models.zip:   3%|▎         | 50.8M/1.51G [00:08<04:58, 5.24MiB/s]jparacrawl-big-models.zip:   3%|▎         | 51.4M/1.51G [00:08<05:28, 4.77MiB/s]jparacrawl-big-models.zip:   3%|▎         | 51.8M/1.51G [00:08<05:28, 4.77MiB/s]
+#21 20.65 jparacrawl-big-models.zip:   4%|▎         | 55.4M/1.51G [00:09<04:52, 5.32MiB/s]jparacrawl-big-models.zip:   4%|▎         | 55.7M/1.51G [00:09<04:52, 5.32MiB/s]
+#21 20.95 jparacrawl-big-models.zip:   4%|▍         | 59.6M/1.51G [00:10<02:35, 10.0MiB/s]
+#21 21.16 jparacrawl-big-models.zip:   4%|▍         | 62.7M/1.51G [00:10<01:59, 12.9MiB/s]jparacrawl-big-models.zip:   4%|▍         | 63.5M/1.51G [00:10<01:59, 12.9MiB/s]
+#21 22.15 jparacrawl-big-models.zip:   4%|▍         | 66.8M/1.51G [00:11<05:08, 5.01MiB/s]jparacrawl-big-models.zip:   4%|▍         | 67.4M/1.51G [00:11<05:08, 5.01MiB/s]
+#21 22.76 jparacrawl-big-models.zip:   5%|▍         | 70.5M/1.51G [00:11<04:40, 5.51MiB/s]jparacrawl-big-models.zip:   5%|▍         | 71.2M/1.51G [00:12<04:45, 5.40MiB/s]jparacrawl-big-models.zip:   5%|▍         | 71.3M/1.51G [00:12<04:45, 5.40MiB/s]
+#21 23.87 jparacrawl-big-models.zip:   5%|▍         | 74.5M/1.51G [00:13<07:49, 3.28MiB/s]jparacrawl-big-models.zip:   5%|▍         | 74.9M/1.51G [00:13<14:19, 1.79MiB/s]jparacrawl-big-models.zip:   5%|▍         | 75.2M/1.51G [00:13<14:19, 1.79MiB/s]
+#21 25.00 jparacrawl-big-models.zip:   5%|▌         | 78.3M/1.51G [00:14<05:43, 4.48MiB/s]jparacrawl-big-models.zip:   5%|▌         | 79.1M/1.51G [00:14<05:42, 4.48MiB/s]
+#21 25.42 jparacrawl-big-models.zip:   5%|▌         | 82.1M/1.51G [00:14<03:05, 8.24MiB/s]jparacrawl-big-models.zip:   5%|▌         | 83.0M/1.51G [00:14<03:22, 7.57MiB/s]jparacrawl-big-models.zip:   5%|▌         | 83.0M/1.51G [00:14<03:22, 7.57MiB/s]
+#21 26.02 jparacrawl-big-models.zip:   6%|▌         | 86.1M/1.51G [00:15<03:31, 7.23MiB/s]jparacrawl-big-models.zip:   6%|▌         | 86.8M/1.51G [00:15<07:02, 3.61MiB/s]jparacrawl-big-models.zip:   6%|▌         | 86.9M/1.51G [00:15<07:02, 3.61MiB/s]
+#21 27.26 jparacrawl-big-models.zip:   6%|▌         | 90.8M/1.51G [00:16<04:47, 5.30MiB/s]jparacrawl-big-models.zip:   6%|▌         | 90.8M/1.51G [00:16<04:47, 5.30MiB/s]
+#21 27.64 jparacrawl-big-models.zip:   6%|▌         | 93.8M/1.51G [00:16<03:42, 6.84MiB/s]jparacrawl-big-models.zip:   6%|▌         | 94.7M/1.51G [00:16<03:42, 6.84MiB/s]
+#21 27.95 jparacrawl-big-models.zip:   6%|▋         | 97.7M/1.51G [00:17<02:28, 10.2MiB/s]jparacrawl-big-models.zip:   6%|▋         | 98.6M/1.51G [00:17<02:28, 10.2MiB/s]
+#21 28.37 jparacrawl-big-models.zip:   7%|▋         | 103M/1.51G [00:17<02:10, 11.6MiB/s]
+#21 28.78 jparacrawl-big-models.zip:   7%|▋         | 106M/1.51G [00:17<02:32, 9.89MiB/s]jparacrawl-big-models.zip:   7%|▋         | 106M/1.51G [00:17<02:32, 9.89MiB/s]
+#21 29.13 jparacrawl-big-models.zip:   7%|▋         | 110M/1.51G [00:18<02:21, 10.6MiB/s]jparacrawl-big-models.zip:   7%|▋         | 110M/1.51G [00:18<02:21, 10.6MiB/s]
+#21 29.65 jparacrawl-big-models.zip:   7%|▋         | 114M/1.51G [00:18<03:17, 7.57MiB/s]jparacrawl-big-models.zip:   7%|▋         | 114M/1.51G [00:18<03:17, 7.57MiB/s]
+#21 30.13 jparacrawl-big-models.zip:   8%|▊         | 118M/1.51G [00:19<02:49, 8.79MiB/s]jparacrawl-big-models.zip:   8%|▊         | 118M/1.51G [00:19<02:49, 8.79MiB/s]
+#21 30.49 jparacrawl-big-models.zip:   8%|▊         | 121M/1.51G [00:19<02:34, 9.64MiB/s]jparacrawl-big-models.zip:   8%|▊         | 122M/1.51G [00:19<02:34, 9.64MiB/s]
+#21 31.02 jparacrawl-big-models.zip:   8%|▊         | 125M/1.51G [00:20<03:02, 8.16MiB/s]jparacrawl-big-models.zip:   8%|▊         | 126M/1.51G [00:20<03:02, 8.16MiB/s]
+#21 31.58 jparacrawl-big-models.zip:   8%|▊         | 129M/1.51G [00:20<02:51, 8.63MiB/s]jparacrawl-big-models.zip:   8%|▊         | 130M/1.51G [00:20<02:51, 8.63MiB/s]
+#21 31.90 jparacrawl-big-models.zip:   9%|▊         | 133M/1.51G [00:21<02:24, 10.2MiB/s]jparacrawl-big-models.zip:   9%|▊         | 134M/1.51G [00:21<02:24, 10.2MiB/s]
+#21 32.86 jparacrawl-big-models.zip:   9%|▉         | 138M/1.51G [00:21<03:27, 7.11MiB/s]jparacrawl-big-models.zip:   9%|▉         | 138M/1.51G [00:21<03:27, 7.11MiB/s]
+#21 33.06 jparacrawl-big-models.zip:   9%|▉         | 141M/1.51G [00:22<02:12, 11.1MiB/s]jparacrawl-big-models.zip:   9%|▉         | 142M/1.51G [00:22<02:11, 11.1MiB/s]
+#21 33.54 jparacrawl-big-models.zip:   9%|▉         | 145M/1.51G [00:22<02:45, 8.86MiB/s]jparacrawl-big-models.zip:   9%|▉         | 146M/1.51G [00:22<02:45, 8.86MiB/s]
+#21 34.31 jparacrawl-big-models.zip:  10%|▉         | 149M/1.51G [00:23<02:59, 8.16MiB/s]jparacrawl-big-models.zip:  10%|▉         | 149M/1.51G [00:23<02:59, 8.16MiB/s]
+#21 34.62 jparacrawl-big-models.zip:  10%|▉         | 153M/1.51G [00:23<02:17, 10.6MiB/s]jparacrawl-big-models.zip:  10%|▉         | 153M/1.51G [00:23<02:17, 10.6MiB/s]
+#21 35.07 jparacrawl-big-models.zip:  10%|█         | 157M/1.51G [00:24<02:28, 9.79MiB/s]jparacrawl-big-models.zip:  10%|█         | 157M/1.51G [00:24<02:28, 9.79MiB/s]
+#21 35.38 jparacrawl-big-models.zip:  10%|█         | 160M/1.51G [00:24<02:17, 10.6MiB/s]jparacrawl-big-models.zip:  10%|█         | 161M/1.51G [00:24<02:16, 10.6MiB/s]
+#21 35.83 jparacrawl-big-models.zip:  11%|█         | 165M/1.51G [00:24<02:18, 10.4MiB/s]jparacrawl-big-models.zip:  11%|█         | 165M/1.51G [00:24<02:18, 10.4MiB/s]
+#21 37.20 jparacrawl-big-models.zip:  11%|█         | 168M/1.51G [00:26<09:12, 2.61MiB/s]jparacrawl-big-models.zip:  11%|█         | 169M/1.51G [00:27<09:12, 2.61MiB/s]
+#21 38.67 jparacrawl-big-models.zip:  11%|█         | 172M/1.51G [00:27<05:49, 4.11MiB/s]jparacrawl-big-models.zip:  11%|█         | 173M/1.51G [00:27<06:22, 3.75MiB/s]jparacrawl-big-models.zip:  11%|█         | 173M/1.51G [00:28<06:22, 3.75MiB/s]
+#21 39.26 jparacrawl-big-models.zip:  11%|█▏        | 176M/1.51G [00:28<03:05, 7.71MiB/s]jparacrawl-big-models.zip:  11%|█▏        | 177M/1.51G [00:28<03:05, 7.71MiB/s]
+#21 39.66 jparacrawl-big-models.zip:  12%|█▏        | 181M/1.51G [00:28<02:18, 10.3MiB/s]jparacrawl-big-models.zip:  12%|█▏        | 181M/1.51G [00:28<02:18, 10.3MiB/s]
+#21 40.52 jparacrawl-big-models.zip:  12%|█▏        | 184M/1.51G [00:29<05:25, 4.37MiB/s]jparacrawl-big-models.zip:  12%|█▏        | 185M/1.51G [00:29<05:25, 4.37MiB/s]
+#21 41.40 jparacrawl-big-models.zip:  12%|█▏        | 188M/1.51G [00:30<03:20, 7.07MiB/s]jparacrawl-big-models.zip:  12%|█▏        | 188M/1.51G [00:30<03:20, 7.07MiB/s]
+#21 41.73 jparacrawl-big-models.zip:  12%|█▏        | 192M/1.51G [00:30<02:48, 8.39MiB/s]jparacrawl-big-models.zip:  12%|█▏        | 192M/1.51G [00:30<02:48, 8.39MiB/s]
+#21 42.17 jparacrawl-big-models.zip:  13%|█▎        | 196M/1.51G [00:31<02:34, 9.12MiB/s]jparacrawl-big-models.zip:  13%|█▎        | 196M/1.51G [00:31<02:34, 9.12MiB/s]
+#21 42.54 jparacrawl-big-models.zip:  13%|█▎        | 200M/1.51G [00:31<02:16, 10.3MiB/s]jparacrawl-big-models.zip:  13%|█▎        | 200M/1.51G [00:31<02:16, 10.3MiB/s]
+#21 43.01 jparacrawl-big-models.zip:  13%|█▎        | 203M/1.51G [00:32<03:04, 7.63MiB/s]jparacrawl-big-models.zip:  13%|█▎        | 204M/1.51G [00:32<03:03, 7.63MiB/s]
+#21 43.53 jparacrawl-big-models.zip:  13%|█▎        | 208M/1.51G [00:32<02:32, 9.17MiB/s]jparacrawl-big-models.zip:  13%|█▎        | 208M/1.51G [00:32<02:32, 9.17MiB/s]
+#21 44.23 jparacrawl-big-models.zip:  14%|█▎        | 212M/1.51G [00:33<03:15, 7.16MiB/s]jparacrawl-big-models.zip:  14%|█▎        | 212M/1.51G [00:33<03:15, 7.16MiB/s]
+#21 44.99 jparacrawl-big-models.zip:  14%|█▍        | 215M/1.51G [00:34<04:28, 5.18MiB/s]jparacrawl-big-models.zip:  14%|█▍        | 216M/1.51G [00:34<04:28, 5.18MiB/s]
+#21 45.43 jparacrawl-big-models.zip:  14%|█▍        | 219M/1.51G [00:34<03:06, 7.44MiB/s]jparacrawl-big-models.zip:  14%|█▍        | 220M/1.51G [00:34<03:06, 7.44MiB/s]
+#21 46.63 jparacrawl-big-models.zip:  14%|█▍        | 223M/1.51G [00:35<07:27, 3.09MiB/s]jparacrawl-big-models.zip:  14%|█▍        | 224M/1.51G [00:35<07:27, 3.09MiB/s]
+#21 47.69 jparacrawl-big-models.zip:  15%|█▍        | 227M/1.51G [00:36<04:39, 4.93MiB/s]jparacrawl-big-models.zip:  15%|█▍        | 228M/1.51G [00:36<04:39, 4.93MiB/s]
+#21 48.22 jparacrawl-big-models.zip:  15%|█▍        | 231M/1.51G [00:37<02:44, 8.35MiB/s]jparacrawl-big-models.zip:  15%|█▌        | 231M/1.51G [00:37<02:44, 8.35MiB/s]
+#21 48.67 jparacrawl-big-models.zip:  15%|█▌        | 235M/1.51G [00:37<02:44, 8.35MiB/s]jparacrawl-big-models.zip:  15%|█▌        | 235M/1.51G [00:37<02:44, 8.35MiB/s]
+#21 49.16 jparacrawl-big-models.zip:  15%|█▌        | 239M/1.51G [00:38<02:57, 7.71MiB/s]jparacrawl-big-models.zip:  16%|█▌        | 239M/1.51G [00:38<02:57, 7.71MiB/s]
+#21 49.59 jparacrawl-big-models.zip:  16%|█▌        | 243M/1.51G [00:38<02:37, 8.65MiB/s]jparacrawl-big-models.zip:  16%|█▌        | 243M/1.51G [00:38<02:37, 8.65MiB/s]
+#21 50.02 jparacrawl-big-models.zip:  16%|█▌        | 247M/1.51G [00:39<02:23, 9.49MiB/s]jparacrawl-big-models.zip:  16%|█▌        | 247M/1.51G [00:39<02:23, 9.49MiB/s]
+#21 50.33 jparacrawl-big-models.zip:  16%|█▋        | 251M/1.51G [00:39<01:55, 11.7MiB/s]jparacrawl-big-models.zip:  16%|█▋        | 251M/1.51G [00:39<01:55, 11.7MiB/s]
+#21 50.67 jparacrawl-big-models.zip:  16%|█▋        | 254M/1.51G [00:39<02:02, 11.0MiB/s]jparacrawl-big-models.zip:  17%|█▋        | 255M/1.51G [00:39<02:02, 11.0MiB/s]
+#21 50.97 jparacrawl-big-models.zip:  17%|█▋        | 259M/1.51G [00:40<01:37, 13.8MiB/s]jparacrawl-big-models.zip:  17%|█▋        | 259M/1.51G [00:40<01:37, 13.8MiB/s]
+#21 51.27 jparacrawl-big-models.zip:  17%|█▋        | 263M/1.51G [00:40<01:42, 13.1MiB/s]
+#21 51.51 jparacrawl-big-models.zip:  17%|█▋        | 266M/1.51G [00:40<01:38, 13.7MiB/s]jparacrawl-big-models.zip:  17%|█▋        | 267M/1.51G [00:40<01:37, 13.7MiB/s]
+#21 51.81 jparacrawl-big-models.zip:  17%|█▋        | 270M/1.51G [00:40<01:34, 14.1MiB/s]jparacrawl-big-models.zip:  18%|█▊        | 271M/1.51G [00:40<01:34, 14.1MiB/s]
+#21 52.12 jparacrawl-big-models.zip:  18%|█▊        | 274M/1.51G [00:41<01:33, 14.2MiB/s]jparacrawl-big-models.zip:  18%|█▊        | 274M/1.51G [00:41<01:33, 14.2MiB/s]
+#21 52.62 jparacrawl-big-models.zip:  18%|█▊        | 278M/1.51G [00:41<02:19, 9.54MiB/s]jparacrawl-big-models.zip:  18%|█▊        | 278M/1.51G [00:41<02:18, 9.54MiB/s]
+#21 53.36 jparacrawl-big-models.zip:  18%|█▊        | 281M/1.51G [00:42<03:31, 6.26MiB/s]jparacrawl-big-models.zip:  18%|█▊        | 282M/1.51G [00:42<03:32, 6.22MiB/s]jparacrawl-big-models.zip:  18%|█▊        | 282M/1.51G [00:42<03:32, 6.22MiB/s]
+#21 54.66 jparacrawl-big-models.zip:  19%|█▊        | 286M/1.51G [00:43<08:22, 2.63MiB/s]jparacrawl-big-models.zip:  19%|█▊        | 286M/1.51G [00:43<08:21, 2.63MiB/s]
+#21 55.49 jparacrawl-big-models.zip:  19%|█▉        | 290M/1.51G [00:44<05:50, 3.75MiB/s]jparacrawl-big-models.zip:  19%|█▉        | 290M/1.51G [00:44<06:00, 3.64MiB/s]jparacrawl-big-models.zip:  19%|█▉        | 290M/1.51G [00:44<06:00, 3.64MiB/s]
+#21 56.18 jparacrawl-big-models.zip:  19%|█▉        | 294M/1.51G [00:45<03:28, 6.28MiB/s]jparacrawl-big-models.zip:  19%|█▉        | 294M/1.51G [00:45<03:28, 6.28MiB/s]
+#21 56.89 jparacrawl-big-models.zip:  19%|█▉        | 298M/1.51G [00:46<03:52, 5.60MiB/s]
+#21 57.52 jparacrawl-big-models.zip:  20%|█▉        | 302M/1.51G [00:46<03:43, 5.83MiB/s]
+#21 57.83 jparacrawl-big-models.zip:  20%|█▉        | 305M/1.51G [00:46<02:22, 9.08MiB/s]jparacrawl-big-models.zip:  20%|█▉        | 306M/1.51G [00:47<02:22, 9.08MiB/s]
+#21 59.65 jparacrawl-big-models.zip:  20%|██        | 310M/1.51G [00:48<06:19, 3.41MiB/s]
+#21 60.13 jparacrawl-big-models.zip:  20%|██        | 313M/1.51G [00:49<02:57, 7.27MiB/s]jparacrawl-big-models.zip:  20%|██        | 313M/1.51G [00:49<02:57, 7.27MiB/s]
+#21 60.76 jparacrawl-big-models.zip:  21%|██        | 317M/1.51G [00:49<02:29, 8.58MiB/s]jparacrawl-big-models.zip:  21%|██        | 317M/1.51G [00:49<02:29, 8.58MiB/s]
+#21 61.19 jparacrawl-big-models.zip:  21%|██        | 321M/1.51G [00:50<02:26, 8.72MiB/s]jparacrawl-big-models.zip:  21%|██        | 321M/1.51G [00:50<02:26, 8.72MiB/s]
+#21 62.44 jparacrawl-big-models.zip:  21%|██        | 325M/1.51G [00:51<06:23, 3.33MiB/s]jparacrawl-big-models.zip:  21%|██        | 325M/1.51G [00:51<06:23, 3.33MiB/s]
+#21 63.62 jparacrawl-big-models.zip:  21%|██▏       | 329M/1.51G [00:52<06:24, 3.31MiB/s]jparacrawl-big-models.zip:  21%|██▏       | 329M/1.51G [00:52<06:24, 3.31MiB/s]
+#21 64.15 jparacrawl-big-models.zip:  22%|██▏       | 333M/1.51G [00:53<03:01, 6.98MiB/s]jparacrawl-big-models.zip:  22%|██▏       | 333M/1.51G [00:53<03:01, 6.98MiB/s]
+#21 64.95 jparacrawl-big-models.zip:  22%|██▏       | 336M/1.51G [00:54<05:03, 4.16MiB/s]jparacrawl-big-models.zip:  22%|██▏       | 337M/1.51G [00:54<05:15, 4.01MiB/s]jparacrawl-big-models.zip:  22%|██▏       | 337M/1.51G [00:54<05:15, 4.01MiB/s]
+#21 65.50 jparacrawl-big-models.zip:  22%|██▏       | 340M/1.51G [00:54<02:19, 9.02MiB/s]jparacrawl-big-models.zip:  22%|██▏       | 341M/1.51G [00:54<02:19, 9.02MiB/s]
+#21 66.65 jparacrawl-big-models.zip:  22%|██▏       | 344M/1.51G [00:55<06:39, 3.15MiB/s]jparacrawl-big-models.zip:  22%|██▏       | 345M/1.51G [00:55<06:39, 3.15MiB/s]
+#21 66.94 jparacrawl-big-models.zip:  23%|██▎       | 349M/1.51G [00:56<03:17, 6.35MiB/s]
+#21 67.35 jparacrawl-big-models.zip:  23%|██▎       | 352M/1.51G [00:56<02:30, 8.30MiB/s]jparacrawl-big-models.zip:  23%|██▎       | 353M/1.51G [00:56<02:30, 8.30MiB/s]
+#21 68.42 jparacrawl-big-models.zip:  23%|██▎       | 356M/1.51G [00:57<04:35, 4.51MiB/s]jparacrawl-big-models.zip:  23%|██▎       | 356M/1.51G [00:57<04:35, 4.51MiB/s]
+#21 69.02 jparacrawl-big-models.zip:  23%|██▎       | 360M/1.51G [00:58<03:17, 6.28MiB/s]jparacrawl-big-models.zip:  23%|██▎       | 360M/1.51G [00:58<03:17, 6.28MiB/s]
+#21 69.35 jparacrawl-big-models.zip:  24%|██▎       | 363M/1.51G [00:58<02:29, 8.27MiB/s]jparacrawl-big-models.zip:  24%|██▎       | 364M/1.51G [00:58<02:29, 8.27MiB/s]
+#21 69.80 jparacrawl-big-models.zip:  24%|██▍       | 368M/1.51G [00:58<02:12, 9.27MiB/s]jparacrawl-big-models.zip:  24%|██▍       | 368M/1.51G [00:59<02:12, 9.27MiB/s]
+#21 70.41 jparacrawl-big-models.zip:  24%|██▍       | 372M/1.51G [00:59<02:33, 7.98MiB/s]jparacrawl-big-models.zip:  24%|██▍       | 372M/1.51G [00:59<02:33, 7.98MiB/s]
+#21 71.15 jparacrawl-big-models.zip:  24%|██▍       | 376M/1.51G [01:00<03:06, 6.55MiB/s]
+#21 72.27 jparacrawl-big-models.zip:  25%|██▍       | 380M/1.51G [01:01<06:49, 2.98MiB/s]
+#21 72.84 jparacrawl-big-models.zip:  25%|██▍       | 383M/1.51G [01:01<04:00, 5.06MiB/s]jparacrawl-big-models.zip:  25%|██▍       | 384M/1.51G [01:02<03:59, 5.06MiB/s]
+#21 73.14 jparacrawl-big-models.zip:  25%|██▌       | 387M/1.51G [01:02<02:09, 9.36MiB/s]jparacrawl-big-models.zip:  25%|██▌       | 388M/1.51G [01:02<02:09, 9.36MiB/s]
+#21 74.13 jparacrawl-big-models.zip:  25%|██▌       | 391M/1.51G [01:03<04:25, 4.55MiB/s]jparacrawl-big-models.zip:  25%|██▌       | 392M/1.51G [01:03<04:14, 4.73MiB/s]jparacrawl-big-models.zip:  25%|██▌       | 392M/1.51G [01:03<04:14, 4.73MiB/s]
+#21 75.30 jparacrawl-big-models.zip:  26%|██▌       | 395M/1.51G [01:04<05:22, 3.73MiB/s]jparacrawl-big-models.zip:  26%|██▌       | 395M/1.51G [01:04<05:16, 3.80MiB/s]jparacrawl-big-models.zip:  26%|██▌       | 396M/1.51G [01:04<05:16, 3.80MiB/s]
+#21 76.37 jparacrawl-big-models.zip:  26%|██▌       | 399M/1.51G [01:05<04:18, 4.64MiB/s]jparacrawl-big-models.zip:  26%|██▌       | 399M/1.51G [01:05<04:49, 4.14MiB/s]jparacrawl-big-models.zip:  26%|██▌       | 399M/1.51G [01:05<04:49, 4.14MiB/s]
+#21 76.97 jparacrawl-big-models.zip:  26%|██▌       | 403M/1.51G [01:06<03:20, 5.96MiB/s]
+#21 77.27 jparacrawl-big-models.zip:  26%|██▋       | 407M/1.51G [01:06<01:41, 11.8MiB/s]jparacrawl-big-models.zip:  26%|██▋       | 407M/1.51G [01:06<01:41, 11.8MiB/s]
+#21 77.59 jparacrawl-big-models.zip:  27%|██▋       | 411M/1.51G [01:06<01:30, 13.1MiB/s]
+#21 77.95 jparacrawl-big-models.zip:  27%|██▋       | 415M/1.51G [01:07<01:49, 10.8MiB/s]jparacrawl-big-models.zip:  27%|██▋       | 415M/1.51G [01:07<01:49, 10.8MiB/s]
+#21 79.72 jparacrawl-big-models.zip:  27%|██▋       | 419M/1.51G [01:08<08:00, 2.45MiB/s]jparacrawl-big-models.zip:  27%|██▋       | 419M/1.51G [01:09<08:00, 2.45MiB/s]
+#21 80.73 jparacrawl-big-models.zip:  27%|██▋       | 422M/1.51G [01:09<04:02, 4.84MiB/s]jparacrawl-big-models.zip:  27%|██▋       | 423M/1.51G [01:09<04:02, 4.84MiB/s]
+#21 81.14 jparacrawl-big-models.zip:  28%|██▊       | 427M/1.51G [01:10<02:07, 9.19MiB/s]jparacrawl-big-models.zip:  28%|██▊       | 427M/1.51G [01:10<02:07, 9.19MiB/s]
+#21 81.50 jparacrawl-big-models.zip:  28%|██▊       | 431M/1.51G [01:10<01:52, 10.4MiB/s]jparacrawl-big-models.zip:  28%|██▊       | 431M/1.51G [01:10<01:52, 10.4MiB/s]
+#21 82.59 jparacrawl-big-models.zip:  28%|██▊       | 434M/1.51G [01:11<04:12, 4.61MiB/s]jparacrawl-big-models.zip:  28%|██▊       | 435M/1.51G [01:11<04:12, 4.61MiB/s]
+#21 83.20 jparacrawl-big-models.zip:  28%|██▊       | 438M/1.51G [01:12<03:17, 5.85MiB/s]jparacrawl-big-models.zip:  28%|██▊       | 438M/1.51G [01:12<03:17, 5.85MiB/s]
+#21 83.63 jparacrawl-big-models.zip:  29%|██▊       | 442M/1.51G [01:12<02:17, 8.42MiB/s]jparacrawl-big-models.zip:  29%|██▊       | 442M/1.51G [01:12<02:17, 8.42MiB/s]
+#21 84.68 jparacrawl-big-models.zip:  29%|██▉       | 446M/1.51G [01:13<04:52, 3.94MiB/s]jparacrawl-big-models.zip:  29%|██▉       | 446M/1.51G [01:13<04:52, 3.94MiB/s]
+#21 85.09 jparacrawl-big-models.zip:  29%|██▉       | 449M/1.51G [01:14<02:41, 7.12MiB/s]jparacrawl-big-models.zip:  29%|██▉       | 450M/1.51G [01:14<02:40, 7.12MiB/s]
+#21 85.50 jparacrawl-big-models.zip:  29%|██▉       | 454M/1.51G [01:14<02:02, 9.35MiB/s]
+#21 85.82 jparacrawl-big-models.zip:  30%|██▉       | 458M/1.51G [01:14<01:35, 11.9MiB/s]jparacrawl-big-models.zip:  30%|██▉       | 458M/1.51G [01:14<01:35, 11.9MiB/s]
+#21 86.11 jparacrawl-big-models.zip:  30%|██▉       | 462M/1.51G [01:15<01:28, 12.9MiB/s]
+#21 86.35 jparacrawl-big-models.zip:  30%|███       | 465M/1.51G [01:15<01:16, 14.8MiB/s]jparacrawl-big-models.zip:  30%|███       | 466M/1.51G [01:15<01:16, 14.8MiB/s]
+#21 86.69 jparacrawl-big-models.zip:  30%|███       | 470M/1.51G [01:15<01:23, 13.4MiB/s]jparacrawl-big-models.zip:  30%|███       | 470M/1.51G [01:15<01:23, 13.4MiB/s]
+#21 86.97 jparacrawl-big-models.zip:  31%|███       | 474M/1.51G [01:16<01:17, 14.5MiB/s]
+#21 88.86 jparacrawl-big-models.zip:  31%|███       | 477M/1.51G [01:17<06:34, 2.84MiB/s]jparacrawl-big-models.zip:  31%|███       | 477M/1.51G [01:18<06:53, 2.70MiB/s]jparacrawl-big-models.zip:  31%|███       | 478M/1.51G [01:18<06:53, 2.70MiB/s]
+#21 90.04 jparacrawl-big-models.zip:  31%|███       | 481M/1.51G [01:19<04:18, 4.30MiB/s]jparacrawl-big-models.zip:  31%|███       | 481M/1.51G [01:19<04:18, 4.30MiB/s]
+#21 90.35 jparacrawl-big-models.zip:  31%|███▏      | 484M/1.51G [01:19<02:20, 7.89MiB/s]jparacrawl-big-models.zip:  31%|███▏      | 485M/1.51G [01:19<03:23, 5.45MiB/s]jparacrawl-big-models.zip:  31%|███▏      | 485M/1.51G [01:19<03:23, 5.45MiB/s]
+#21 91.69 jparacrawl-big-models.zip:  32%|███▏      | 488M/1.51G [01:20<05:29, 3.35MiB/s]jparacrawl-big-models.zip:  32%|███▏      | 489M/1.51G [01:20<05:43, 3.22MiB/s]jparacrawl-big-models.zip:  32%|███▏      | 489M/1.51G [01:21<08:55, 2.06MiB/s]jparacrawl-big-models.zip:  32%|███▏      | 489M/1.51G [01:21<08:55, 2.06MiB/s]
+#21 93.10 jparacrawl-big-models.zip:  32%|███▏      | 493M/1.51G [01:22<03:49, 4.80MiB/s]jparacrawl-big-models.zip:  32%|███▏      | 493M/1.51G [01:22<03:49, 4.80MiB/s]
+#21 93.56 jparacrawl-big-models.zip:  32%|███▏      | 497M/1.51G [01:22<02:19, 7.84MiB/s]jparacrawl-big-models.zip:  32%|███▏      | 497M/1.51G [01:22<02:19, 7.84MiB/s]
+#21 93.89 jparacrawl-big-models.zip:  32%|███▏      | 501M/1.51G [01:23<01:42, 10.6MiB/s]jparacrawl-big-models.zip:  32%|███▏      | 501M/1.51G [01:23<01:42, 10.6MiB/s]
+#21 94.31 jparacrawl-big-models.zip:  33%|███▎      | 505M/1.51G [01:23<01:26, 12.6MiB/s]
+#21 94.71 jparacrawl-big-models.zip:  33%|███▎      | 509M/1.51G [01:23<01:39, 10.9MiB/s]jparacrawl-big-models.zip:  33%|███▎      | 509M/1.51G [01:23<01:39, 10.9MiB/s]
+#21 95.93 jparacrawl-big-models.zip:  33%|███▎      | 512M/1.51G [01:25<04:45, 3.79MiB/s]jparacrawl-big-models.zip:  33%|███▎      | 513M/1.51G [01:25<04:16, 4.21MiB/s]jparacrawl-big-models.zip:  33%|███▎      | 513M/1.51G [01:25<04:16, 4.21MiB/s]
+#21 96.40 jparacrawl-big-models.zip:  33%|███▎      | 517M/1.51G [01:25<02:57, 6.07MiB/s]
+#21 96.92 jparacrawl-big-models.zip:  34%|███▎      | 520M/1.51G [01:26<02:46, 6.43MiB/s]jparacrawl-big-models.zip:  34%|███▎      | 521M/1.51G [01:26<02:46, 6.43MiB/s]
+#21 97.62 jparacrawl-big-models.zip:  34%|███▍      | 524M/1.51G [01:26<02:39, 6.71MiB/s]jparacrawl-big-models.zip:  34%|███▍      | 524M/1.51G [01:26<02:39, 6.71MiB/s]
+#21 98.34 jparacrawl-big-models.zip:  34%|███▍      | 527M/1.51G [01:27<03:18, 5.37MiB/s]jparacrawl-big-models.zip:  34%|███▍      | 528M/1.51G [01:27<04:34, 3.87MiB/s]jparacrawl-big-models.zip:  34%|███▍      | 528M/1.51G [01:27<04:34, 3.87MiB/s]
+#21 99.60 jparacrawl-big-models.zip:  34%|███▍      | 532M/1.51G [01:28<05:10, 3.41MiB/s]jparacrawl-big-models.zip:  34%|███▍      | 532M/1.51G [01:29<05:10, 3.41MiB/s]
+#21 100.8 jparacrawl-big-models.zip:  35%|███▍      | 536M/1.51G [01:29<04:09, 4.23MiB/s]
+#21 101.1 jparacrawl-big-models.zip:  35%|███▍      | 539M/1.51G [01:30<02:10, 8.06MiB/s]jparacrawl-big-models.zip:  35%|███▌      | 540M/1.51G [01:30<02:10, 8.07MiB/s]jparacrawl-big-models.zip:  35%|███▌      | 540M/1.51G [01:30<02:10, 8.07MiB/s]
+#21 102.6 jparacrawl-big-models.zip:  35%|███▌      | 543M/1.51G [01:31<06:09, 2.83MiB/s]jparacrawl-big-models.zip:  35%|███▌      | 544M/1.51G [01:31<06:16, 2.78MiB/s]jparacrawl-big-models.zip:  35%|███▌      | 544M/1.51G [01:32<06:16, 2.78MiB/s]
+#21 103.2 jparacrawl-big-models.zip:  35%|███▌      | 547M/1.51G [01:32<02:30, 6.92MiB/s]jparacrawl-big-models.zip:  36%|███▌      | 548M/1.51G [01:32<02:30, 6.92MiB/s]
+#21 103.7 jparacrawl-big-models.zip:  36%|███▌      | 552M/1.51G [01:32<01:48, 9.57MiB/s]jparacrawl-big-models.zip:  36%|███▌      | 552M/1.51G [01:32<01:48, 9.57MiB/s]
+#21 104.3 jparacrawl-big-models.zip:  36%|███▌      | 555M/1.51G [01:33<02:17, 7.53MiB/s]jparacrawl-big-models.zip:  36%|███▌      | 556M/1.51G [01:33<02:17, 7.53MiB/s]
+#21 105.0 jparacrawl-big-models.zip:  36%|███▌      | 559M/1.51G [01:34<03:29, 4.92MiB/s]jparacrawl-big-models.zip:  36%|███▋      | 560M/1.51G [01:34<03:29, 4.92MiB/s]
+#21 105.4 jparacrawl-big-models.zip:  37%|███▋      | 563M/1.51G [01:34<01:58, 8.70MiB/s]jparacrawl-big-models.zip:  37%|███▋      | 563M/1.51G [01:34<01:58, 8.70MiB/s]
+#21 105.7 jparacrawl-big-models.zip:  37%|███▋      | 567M/1.51G [01:34<01:33, 11.0MiB/s]jparacrawl-big-models.zip:  37%|███▋      | 567M/1.51G [01:34<01:33, 11.0MiB/s]
+#21 106.0 jparacrawl-big-models.zip:  37%|███▋      | 571M/1.51G [01:35<01:12, 14.1MiB/s]
+#21 106.2 jparacrawl-big-models.zip:  37%|███▋      | 575M/1.51G [01:35<01:02, 16.3MiB/s]
+#21 106.4 jparacrawl-big-models.zip:  38%|███▊      | 579M/1.51G [01:35<00:58, 17.3MiB/s]jparacrawl-big-models.zip:  38%|███▊      | 579M/1.51G [01:35<00:58, 17.3MiB/s]
+#21 106.7 jparacrawl-big-models.zip:  38%|███▊      | 582M/1.51G [01:35<01:00, 16.7MiB/s]jparacrawl-big-models.zip:  38%|███▊      | 583M/1.51G [01:35<01:00, 16.7MiB/s]
+#21 107.0 jparacrawl-big-models.zip:  38%|███▊      | 587M/1.51G [01:36<01:06, 15.1MiB/s]jparacrawl-big-models.zip:  38%|███▊      | 587M/1.51G [01:36<01:06, 15.1MiB/s]
+#21 107.5 jparacrawl-big-models.zip:  38%|███▊      | 591M/1.51G [01:36<01:37, 10.3MiB/s]jparacrawl-big-models.zip:  38%|███▊      | 591M/1.51G [01:36<01:37, 10.3MiB/s]
+#21 107.8 jparacrawl-big-models.zip:  38%|███▊      | 594M/1.51G [01:36<01:35, 10.4MiB/s]jparacrawl-big-models.zip:  39%|███▊      | 595M/1.51G [01:36<01:35, 10.4MiB/s]
+#21 108.1 jparacrawl-big-models.zip:  39%|███▊      | 598M/1.51G [01:37<01:22, 12.0MiB/s]jparacrawl-big-models.zip:  39%|███▉      | 599M/1.51G [01:37<01:22, 12.0MiB/s]
+#21 108.6 jparacrawl-big-models.zip:  39%|███▉      | 603M/1.51G [01:37<01:19, 12.5MiB/s]
+#21 109.0 jparacrawl-big-models.zip:  39%|███▉      | 606M/1.51G [01:38<01:37, 10.1MiB/s]jparacrawl-big-models.zip:  39%|███▉      | 606M/1.51G [01:38<01:37, 10.1MiB/s]
+#21 109.3 jparacrawl-big-models.zip:  40%|███▉      | 610M/1.51G [01:38<01:16, 12.7MiB/s]
+#21 109.5 jparacrawl-big-models.zip:  40%|███▉      | 614M/1.51G [01:38<01:16, 12.8MiB/s]jparacrawl-big-models.zip:  40%|███▉      | 614M/1.51G [01:38<01:16, 12.8MiB/s]
+#21 110.7 jparacrawl-big-models.zip:  40%|████      | 618M/1.51G [01:39<03:54, 4.14MiB/s]jparacrawl-big-models.zip:  40%|████      | 618M/1.51G [01:39<03:54, 4.14MiB/s]
+#21 110.9 jparacrawl-big-models.zip:  40%|████      | 622M/1.51G [01:40<02:14, 7.17MiB/s]
+#21 111.4 jparacrawl-big-models.zip:  41%|████      | 625M/1.51G [01:40<02:10, 7.38MiB/s]jparacrawl-big-models.zip:  41%|████      | 626M/1.51G [01:40<02:10, 7.38MiB/s]
+#21 111.8 jparacrawl-big-models.zip:  41%|████      | 629M/1.51G [01:40<01:34, 10.1MiB/s]jparacrawl-big-models.zip:  41%|████      | 630M/1.51G [01:40<01:34, 10.1MiB/s]
+#21 112.1 jparacrawl-big-models.zip:  41%|████      | 634M/1.51G [01:41<01:13, 12.9MiB/s]
+#21 112.4 jparacrawl-big-models.zip:  41%|████▏     | 637M/1.51G [01:41<01:17, 12.2MiB/s]jparacrawl-big-models.zip:  41%|████▏     | 638M/1.51G [01:41<01:17, 12.2MiB/s]
+#21 112.8 jparacrawl-big-models.zip:  42%|████▏     | 641M/1.51G [01:41<01:26, 11.0MiB/s]jparacrawl-big-models.zip:  42%|████▏     | 642M/1.51G [01:41<01:26, 11.0MiB/s]
+#21 113.1 jparacrawl-big-models.zip:  42%|████▏     | 645M/1.51G [01:42<01:06, 14.1MiB/s]jparacrawl-big-models.zip:  42%|████▏     | 646M/1.51G [01:42<01:06, 14.1MiB/s]
+#21 113.3 jparacrawl-big-models.zip:  42%|████▏     | 649M/1.51G [01:42<00:56, 16.6MiB/s]jparacrawl-big-models.zip:  42%|████▏     | 649M/1.51G [01:42<00:56, 16.6MiB/s]
+#21 113.6 jparacrawl-big-models.zip:  42%|████▏     | 653M/1.51G [01:42<00:56, 16.4MiB/s]
+#21 113.8 jparacrawl-big-models.zip:  43%|████▎     | 657M/1.51G [01:42<00:55, 16.9MiB/s]
+#21 114.2 jparacrawl-big-models.zip:  43%|████▎     | 661M/1.51G [01:43<01:15, 12.2MiB/s]jparacrawl-big-models.zip:  43%|████▎     | 661M/1.51G [01:43<01:15, 12.2MiB/s]
+#21 114.4 jparacrawl-big-models.zip:  43%|████▎     | 665M/1.51G [01:43<01:06, 13.9MiB/s]
+#21 114.7 jparacrawl-big-models.zip:  43%|████▎     | 669M/1.51G [01:43<00:58, 15.8MiB/s]jparacrawl-big-models.zip:  43%|████▎     | 669M/1.51G [01:43<00:58, 15.8MiB/s]
+#21 114.9 jparacrawl-big-models.zip:  44%|████▎     | 673M/1.51G [01:43<00:50, 17.9MiB/s]jparacrawl-big-models.zip:  44%|████▎     | 673M/1.51G [01:44<00:50, 17.9MiB/s]
+#21 115.4 jparacrawl-big-models.zip:  44%|████▍     | 677M/1.51G [01:44<01:33, 9.74MiB/s]jparacrawl-big-models.zip:  44%|████▍     | 677M/1.51G [01:44<01:33, 9.74MiB/s]
+#21 115.7 jparacrawl-big-models.zip:  44%|████▍     | 681M/1.51G [01:44<01:22, 10.9MiB/s]
+#21 115.9 jparacrawl-big-models.zip:  44%|████▍     | 685M/1.51G [01:45<01:02, 14.4MiB/s]
+#21 116.2 jparacrawl-big-models.zip:  45%|████▍     | 688M/1.51G [01:45<00:59, 15.0MiB/s]jparacrawl-big-models.zip:  45%|████▍     | 688M/1.51G [01:45<00:59, 15.0MiB/s]
+#21 116.4 jparacrawl-big-models.zip:  45%|████▍     | 691M/1.51G [01:45<00:54, 16.2MiB/s]jparacrawl-big-models.zip:  45%|████▍     | 692M/1.51G [01:45<00:54, 16.2MiB/s]
+#21 116.7 jparacrawl-big-models.zip:  45%|████▌     | 696M/1.51G [01:45<00:56, 15.7MiB/s]jparacrawl-big-models.zip:  45%|████▌     | 696M/1.51G [01:45<00:56, 15.7MiB/s]
+#21 117.1 jparacrawl-big-models.zip:  45%|████▌     | 699M/1.51G [01:46<01:34, 9.40MiB/s]jparacrawl-big-models.zip:  45%|████▌     | 700M/1.51G [01:46<01:33, 9.40MiB/s]
+#21 118.5 jparacrawl-big-models.zip:  46%|████▌     | 704M/1.51G [01:47<02:18, 6.33MiB/s]jparacrawl-big-models.zip:  46%|████▌     | 704M/1.51G [01:47<02:18, 6.33MiB/s]
+#21 118.7 jparacrawl-big-models.zip:  46%|████▌     | 707M/1.51G [01:47<01:23, 10.5MiB/s]jparacrawl-big-models.zip:  46%|████▌     | 708M/1.51G [01:47<01:23, 10.5MiB/s]
+#21 119.3 jparacrawl-big-models.zip:  46%|████▌     | 712M/1.51G [01:48<01:58, 7.38MiB/s]jparacrawl-big-models.zip:  46%|████▌     | 712M/1.51G [01:48<01:58, 7.38MiB/s]
+#21 120.7 jparacrawl-big-models.zip:  46%|████▋     | 715M/1.51G [01:49<05:05, 2.84MiB/s]jparacrawl-big-models.zip:  46%|████▋     | 716M/1.51G [01:49<04:06, 3.52MiB/s]jparacrawl-big-models.zip:  46%|████▋     | 716M/1.51G [01:49<04:06, 3.52MiB/s]
+#21 122.1 jparacrawl-big-models.zip:  47%|████▋     | 719M/1.51G [01:51<03:18, 4.36MiB/s]jparacrawl-big-models.zip:  47%|████▋     | 720M/1.51G [01:51<03:18, 4.36MiB/s]
+#21 122.4 jparacrawl-big-models.zip:  47%|████▋     | 723M/1.51G [01:51<01:34, 9.08MiB/s]jparacrawl-big-models.zip:  47%|████▋     | 724M/1.51G [01:51<01:34, 9.08MiB/s]
+#21 122.9 jparacrawl-big-models.zip:  47%|████▋     | 727M/1.51G [01:52<01:46, 8.00MiB/s]jparacrawl-big-models.zip:  47%|████▋     | 728M/1.51G [01:52<01:46, 8.00MiB/s]
+#21 123.3 jparacrawl-big-models.zip:  47%|████▋     | 731M/1.51G [01:52<01:34, 9.04MiB/s]jparacrawl-big-models.zip:  47%|████▋     | 731M/1.51G [01:52<01:34, 9.04MiB/s]
+#21 123.6 jparacrawl-big-models.zip:  48%|████▊     | 735M/1.51G [01:52<01:09, 12.3MiB/s]jparacrawl-big-models.zip:  48%|████▊     | 735M/1.51G [01:52<01:09, 12.3MiB/s]
+#21 123.9 jparacrawl-big-models.zip:  48%|████▊     | 739M/1.51G [01:53<01:07, 12.5MiB/s]jparacrawl-big-models.zip:  48%|████▊     | 739M/1.51G [01:53<01:07, 12.5MiB/s]
+#21 124.1 jparacrawl-big-models.zip:  48%|████▊     | 742M/1.51G [01:53<00:56, 14.8MiB/s]jparacrawl-big-models.zip:  48%|████▊     | 743M/1.51G [01:53<00:56, 14.8MiB/s]
+#21 124.5 jparacrawl-big-models.zip:  48%|████▊     | 746M/1.51G [01:53<01:07, 12.3MiB/s]jparacrawl-big-models.zip:  48%|████▊     | 747M/1.51G [01:53<01:07, 12.3MiB/s]
+#21 126.0 jparacrawl-big-models.zip:  49%|████▊     | 750M/1.51G [01:55<03:23, 4.09MiB/s]jparacrawl-big-models.zip:  49%|████▊     | 751M/1.51G [01:55<03:33, 3.89MiB/s]jparacrawl-big-models.zip:  49%|████▊     | 751M/1.51G [01:55<03:33, 3.89MiB/s]
+#21 126.9 jparacrawl-big-models.zip:  49%|████▉     | 754M/1.51G [01:56<03:15, 4.23MiB/s]jparacrawl-big-models.zip:  49%|████▉     | 755M/1.51G [01:56<03:03, 4.51MiB/s]jparacrawl-big-models.zip:  49%|████▉     | 755M/1.51G [01:56<03:03, 4.51MiB/s]
+#21 127.6 jparacrawl-big-models.zip:  49%|████▉     | 759M/1.51G [01:56<01:57, 7.01MiB/s]jparacrawl-big-models.zip:  49%|████▉     | 759M/1.51G [01:56<01:57, 7.01MiB/s]
+#21 128.0 jparacrawl-big-models.zip:  49%|████▉     | 762M/1.51G [01:57<01:28, 9.22MiB/s]jparacrawl-big-models.zip:  49%|████▉     | 763M/1.51G [01:57<01:36, 8.48MiB/s]jparacrawl-big-models.zip:  49%|████▉     | 763M/1.51G [01:57<01:36, 8.48MiB/s]
+#21 129.4 jparacrawl-big-models.zip:  50%|████▉     | 767M/1.51G [01:58<04:03, 3.34MiB/s]
+#21 129.9 jparacrawl-big-models.zip:  50%|████▉     | 770M/1.51G [01:59<02:01, 6.65MiB/s]jparacrawl-big-models.zip:  50%|████▉     | 771M/1.51G [01:59<02:01, 6.65MiB/s]
+#21 130.4 jparacrawl-big-models.zip:  50%|█████     | 774M/1.51G [01:59<02:00, 6.70MiB/s]jparacrawl-big-models.zip:  50%|█████     | 774M/1.51G [01:59<02:07, 6.33MiB/s]jparacrawl-big-models.zip:  50%|█████     | 774M/1.51G [01:59<02:07, 6.33MiB/s]
+#21 130.9 jparacrawl-big-models.zip:  50%|█████     | 778M/1.51G [01:59<01:30, 8.83MiB/s]jparacrawl-big-models.zip:  50%|█████     | 778M/1.51G [02:00<01:30, 8.83MiB/s]
+#21 131.3 jparacrawl-big-models.zip:  51%|█████     | 782M/1.51G [02:00<01:25, 9.37MiB/s]jparacrawl-big-models.zip:  51%|█████     | 782M/1.51G [02:00<01:25, 9.37MiB/s]
+#21 131.6 jparacrawl-big-models.zip:  51%|█████     | 786M/1.51G [02:00<01:02, 12.7MiB/s]jparacrawl-big-models.zip:  51%|█████     | 786M/1.51G [02:00<01:02, 12.7MiB/s]
+#21 132.0 jparacrawl-big-models.zip:  51%|█████     | 790M/1.51G [02:01<01:14, 10.6MiB/s]jparacrawl-big-models.zip:  51%|█████     | 790M/1.51G [02:01<01:14, 10.6MiB/s]
+#21 132.8 jparacrawl-big-models.zip:  51%|█████▏    | 793M/1.51G [02:01<02:19, 5.62MiB/s]jparacrawl-big-models.zip:  51%|█████▏    | 794M/1.51G [02:02<02:16, 5.75MiB/s]jparacrawl-big-models.zip:  51%|█████▏    | 794M/1.51G [02:02<02:16, 5.75MiB/s]
+#21 134.0 jparacrawl-big-models.zip:  52%|█████▏    | 797M/1.51G [02:03<04:34, 2.85MiB/s]jparacrawl-big-models.zip:  52%|█████▏    | 797M/1.51G [02:03<04:16, 3.04MiB/s]jparacrawl-big-models.zip:  52%|█████▏    | 798M/1.51G [02:03<04:16, 3.04MiB/s]
+#21 134.8 jparacrawl-big-models.zip:  52%|█████▏    | 801M/1.51G [02:03<02:28, 5.24MiB/s]jparacrawl-big-models.zip:  52%|█████▏    | 802M/1.51G [02:03<02:28, 5.24MiB/s]
+#21 135.1 jparacrawl-big-models.zip:  52%|█████▏    | 805M/1.51G [02:04<01:11, 10.9MiB/s]jparacrawl-big-models.zip:  52%|█████▏    | 806M/1.51G [02:04<01:11, 10.9MiB/s]
+#21 135.8 jparacrawl-big-models.zip:  52%|█████▏    | 809M/1.51G [02:04<02:09, 5.92MiB/s]jparacrawl-big-models.zip:  52%|█████▏    | 810M/1.51G [02:05<02:09, 5.92MiB/s]
+#21 136.2 jparacrawl-big-models.zip:  53%|█████▎    | 813M/1.51G [02:05<01:22, 9.33MiB/s]jparacrawl-big-models.zip:  53%|█████▎    | 813M/1.51G [02:05<01:21, 9.33MiB/s]
+#21 136.7 jparacrawl-big-models.zip:  53%|█████▎    | 817M/1.51G [02:05<01:17, 9.77MiB/s]
+#21 136.9 jparacrawl-big-models.zip:  53%|█████▎    | 821M/1.51G [02:06<01:08, 11.0MiB/s]jparacrawl-big-models.zip:  53%|█████▎    | 821M/1.51G [02:06<01:08, 11.0MiB/s]
+#21 137.4 jparacrawl-big-models.zip:  53%|█████▎    | 825M/1.51G [02:06<01:15, 9.95MiB/s]
+#21 137.7 jparacrawl-big-models.zip:  54%|█████▎    | 829M/1.51G [02:06<00:57, 13.1MiB/s]jparacrawl-big-models.zip:  54%|█████▎    | 829M/1.51G [02:06<00:57, 13.1MiB/s]
+#21 138.1 jparacrawl-big-models.zip:  54%|█████▍    | 833M/1.51G [02:07<01:01, 12.1MiB/s]jparacrawl-big-models.zip:  54%|█████▍    | 833M/1.51G [02:07<01:01, 12.1MiB/s]
+#21 138.5 jparacrawl-big-models.zip:  54%|█████▍    | 837M/1.51G [02:07<01:07, 11.0MiB/s]
+#21 138.9 jparacrawl-big-models.zip:  54%|█████▍    | 841M/1.51G [02:07<01:04, 11.5MiB/s]
+#21 139.2 jparacrawl-big-models.zip:  55%|█████▍    | 845M/1.51G [02:08<01:14, 9.80MiB/s]
+#21 139.4 jparacrawl-big-models.zip:  55%|█████▍    | 848M/1.51G [02:08<00:52, 13.8MiB/s]jparacrawl-big-models.zip:  55%|█████▌    | 849M/1.51G [02:08<00:52, 13.8MiB/s]
+#21 139.7 jparacrawl-big-models.zip:  55%|█████▌    | 853M/1.51G [02:08<00:47, 15.4MiB/s]
+#21 139.9 jparacrawl-big-models.zip:  56%|█████▌    | 856M/1.51G [02:09<00:42, 17.1MiB/s]
+#21 140.2 jparacrawl-big-models.zip:  56%|█████▌    | 860M/1.51G [02:09<00:42, 16.9MiB/s]jparacrawl-big-models.zip:  56%|█████▌    | 860M/1.51G [02:09<00:42, 16.9MiB/s]
+#21 141.5 jparacrawl-big-models.zip:  56%|█████▌    | 864M/1.51G [02:10<01:59, 5.96MiB/s]jparacrawl-big-models.zip:  56%|█████▌    | 864M/1.51G [02:10<01:59, 5.96MiB/s]
+#21 141.7 jparacrawl-big-models.zip:  56%|█████▋    | 868M/1.51G [02:10<01:10, 10.1MiB/s]jparacrawl-big-models.zip:  56%|█████▋    | 868M/1.51G [02:10<01:10, 10.1MiB/s]
+#21 141.9 jparacrawl-big-models.zip:  56%|█████▋    | 871M/1.51G [02:10<00:54, 13.0MiB/s]jparacrawl-big-models.zip:  57%|█████▋    | 872M/1.51G [02:11<00:54, 13.0MiB/s]
+#21 142.1 jparacrawl-big-models.zip:  57%|█████▋    | 876M/1.51G [02:11<00:45, 15.4MiB/s]
+#21 142.4 jparacrawl-big-models.zip:  57%|█████▋    | 880M/1.51G [02:11<00:51, 13.4MiB/s]
+#21 142.7 jparacrawl-big-models.zip:  57%|█████▋    | 884M/1.51G [02:11<00:43, 15.7MiB/s]jparacrawl-big-models.zip:  57%|█████▋    | 884M/1.51G [02:11<00:43, 15.7MiB/s]
+#21 142.9 jparacrawl-big-models.zip:  57%|█████▋    | 887M/1.51G [02:12<00:44, 15.5MiB/s]jparacrawl-big-models.zip:  58%|█████▊    | 888M/1.51G [02:12<00:44, 15.5MiB/s]
+#21 143.2 jparacrawl-big-models.zip:  58%|█████▊    | 892M/1.51G [02:12<00:48, 14.2MiB/s]
+#21 143.4 jparacrawl-big-models.zip:  58%|█████▊    | 895M/1.51G [02:12<00:43, 15.4MiB/s]jparacrawl-big-models.zip:  58%|█████▊    | 896M/1.51G [02:12<00:43, 15.4MiB/s]
+#21 143.7 jparacrawl-big-models.zip:  58%|█████▊    | 899M/1.51G [02:12<00:40, 16.5MiB/s]
+#21 143.9 jparacrawl-big-models.zip:  59%|█████▊    | 903M/1.51G [02:13<00:38, 17.6MiB/s]
+#21 144.2 jparacrawl-big-models.zip:  59%|█████▉    | 907M/1.51G [02:13<00:37, 17.6MiB/s]jparacrawl-big-models.zip:  59%|█████▉    | 907M/1.51G [02:13<00:37, 17.6MiB/s]
+#21 144.4 jparacrawl-big-models.zip:  59%|█████▉    | 910M/1.51G [02:13<00:39, 16.8MiB/s]jparacrawl-big-models.zip:  59%|█████▉    | 911M/1.51G [02:13<00:39, 16.8MiB/s]
+#21 144.7 jparacrawl-big-models.zip:  59%|█████▉    | 915M/1.51G [02:13<00:39, 16.8MiB/s]
+#21 144.9 jparacrawl-big-models.zip:  60%|█████▉    | 919M/1.51G [02:14<00:38, 17.1MiB/s]jparacrawl-big-models.zip:  60%|█████▉    | 919M/1.51G [02:14<00:38, 17.1MiB/s]
+#21 145.1 jparacrawl-big-models.zip:  60%|█████▉    | 922M/1.51G [02:14<00:39, 16.4MiB/s]jparacrawl-big-models.zip:  60%|█████▉    | 923M/1.51G [02:14<00:39, 16.4MiB/s]
+#21 145.4 jparacrawl-big-models.zip:  60%|██████    | 927M/1.51G [02:14<00:39, 16.4MiB/s]
+#21 145.6 jparacrawl-big-models.zip:  60%|██████    | 930M/1.51G [02:14<00:40, 16.0MiB/s]jparacrawl-big-models.zip:  60%|██████    | 931M/1.51G [02:14<00:40, 16.0MiB/s]
+#21 146.0 jparacrawl-big-models.zip:  61%|██████    | 935M/1.51G [02:15<00:41, 15.3MiB/s]
+#21 146.2 jparacrawl-big-models.zip:  61%|██████    | 938M/1.51G [02:15<00:38, 16.4MiB/s]jparacrawl-big-models.zip:  61%|██████    | 938M/1.51G [02:15<00:38, 16.4MiB/s]
+#21 146.4 jparacrawl-big-models.zip:  61%|██████    | 942M/1.51G [02:15<00:34, 18.5MiB/s]jparacrawl-big-models.zip:  61%|██████    | 942M/1.51G [02:15<00:34, 18.5MiB/s]
+#21 147.1 jparacrawl-big-models.zip:  61%|██████▏   | 946M/1.51G [02:16<01:05, 9.50MiB/s]
+#21 147.4 jparacrawl-big-models.zip:  62%|██████▏   | 950M/1.51G [02:16<00:55, 11.3MiB/s]
+#21 147.6 jparacrawl-big-models.zip:  62%|██████▏   | 954M/1.51G [02:16<00:40, 15.1MiB/s]
+#21 147.8 jparacrawl-big-models.zip:  62%|██████▏   | 958M/1.51G [02:16<00:40, 15.1MiB/s]jparacrawl-big-models.zip:  62%|██████▏   | 958M/1.51G [02:16<00:40, 15.1MiB/s]
+#21 148.0 jparacrawl-big-models.zip:  62%|██████▏   | 961M/1.51G [02:17<00:37, 16.2MiB/s]jparacrawl-big-models.zip:  62%|██████▏   | 962M/1.51G [02:17<00:37, 16.2MiB/s]
+#21 148.3 jparacrawl-big-models.zip:  63%|██████▎   | 966M/1.51G [02:17<00:35, 17.1MiB/s]
+#21 148.6 jparacrawl-big-models.zip:  63%|██████▎   | 970M/1.51G [02:17<00:37, 16.1MiB/s]jparacrawl-big-models.zip:  63%|██████▎   | 970M/1.51G [02:17<00:37, 16.1MiB/s]
+#21 148.8 jparacrawl-big-models.zip:  63%|██████▎   | 973M/1.51G [02:17<00:37, 16.0MiB/s]jparacrawl-big-models.zip:  63%|██████▎   | 974M/1.51G [02:17<00:37, 16.0MiB/s]
+#21 149.1 jparacrawl-big-models.zip:  63%|██████▎   | 978M/1.51G [02:18<00:34, 17.4MiB/s]
+#21 149.3 jparacrawl-big-models.zip:  64%|██████▎   | 981M/1.51G [02:18<00:33, 17.4MiB/s]
+#21 149.5 jparacrawl-big-models.zip:  64%|██████▍   | 985M/1.51G [02:18<00:34, 16.8MiB/s]jparacrawl-big-models.zip:  64%|██████▍   | 985M/1.51G [02:18<00:34, 16.8MiB/s]
+#21 149.7 jparacrawl-big-models.zip:  64%|██████▍   | 989M/1.51G [02:18<00:32, 18.0MiB/s]jparacrawl-big-models.zip:  64%|██████▍   | 989M/1.51G [02:18<00:32, 18.0MiB/s]
+#21 150.0 jparacrawl-big-models.zip:  64%|██████▍   | 993M/1.51G [02:19<00:33, 17.2MiB/s]
+#21 150.2 jparacrawl-big-models.zip:  65%|██████▍   | 997M/1.51G [02:19<00:33, 17.3MiB/s]
+#21 150.5 jparacrawl-big-models.zip:  65%|██████▍   | 0.98G/1.51G [02:19<00:36, 15.5MiB/s]jparacrawl-big-models.zip:  65%|██████▍   | 0.98G/1.51G [02:19<00:36, 15.5MiB/s]
+#21 150.7 jparacrawl-big-models.zip:  65%|██████▌   | 0.98G/1.51G [02:19<00:34, 16.5MiB/s]jparacrawl-big-models.zip:  65%|██████▌   | 0.98G/1.51G [02:19<00:34, 16.5MiB/s]
+#21 151.0 jparacrawl-big-models.zip:  65%|██████▌   | 0.99G/1.51G [02:20<00:34, 16.0MiB/s]
+#21 151.2 jparacrawl-big-models.zip:  66%|██████▌   | 0.99G/1.51G [02:20<00:34, 16.2MiB/s]jparacrawl-big-models.zip:  66%|██████▌   | 0.99G/1.51G [02:20<00:34, 16.2MiB/s]
+#21 151.6 jparacrawl-big-models.zip:  66%|██████▌   | 0.99G/1.51G [02:20<00:36, 15.3MiB/s]
+#21 151.8 jparacrawl-big-models.zip:  66%|██████▌   | 1.00G/1.51G [02:20<00:37, 14.5MiB/s]jparacrawl-big-models.zip:  66%|██████▌   | 1.00G/1.51G [02:20<00:37, 14.5MiB/s]
+#21 152.1 jparacrawl-big-models.zip:  66%|██████▋   | 1.00G/1.51G [02:21<00:33, 16.2MiB/s]
+#21 152.3 jparacrawl-big-models.zip:  67%|██████▋   | 1.00G/1.51G [02:21<00:31, 17.2MiB/s]jparacrawl-big-models.zip:  67%|██████▋   | 1.00G/1.51G [02:21<00:31, 17.2MiB/s]
+#21 152.5 jparacrawl-big-models.zip:  67%|██████▋   | 1.01G/1.51G [02:21<00:31, 16.9MiB/s]
+#21 152.7 jparacrawl-big-models.zip:  67%|██████▋   | 1.01G/1.51G [02:21<00:28, 18.7MiB/s]
+#21 153.0 jparacrawl-big-models.zip:  67%|██████▋   | 1.02G/1.51G [02:22<00:32, 16.3MiB/s]jparacrawl-big-models.zip:  67%|██████▋   | 1.02G/1.51G [02:22<00:32, 16.3MiB/s]
+#21 153.2 jparacrawl-big-models.zip:  68%|██████▊   | 1.02G/1.51G [02:22<00:30, 17.1MiB/s]jparacrawl-big-models.zip:  68%|██████▊   | 1.02G/1.51G [02:22<00:30, 17.1MiB/s]
+#21 153.4 jparacrawl-big-models.zip:  68%|██████▊   | 1.02G/1.51G [02:22<00:29, 17.5MiB/s]jparacrawl-big-models.zip:  68%|██████▊   | 1.02G/1.51G [02:22<00:29, 17.5MiB/s]
+#21 153.7 jparacrawl-big-models.zip:  68%|██████▊   | 1.03G/1.51G [02:22<00:32, 16.0MiB/s]
+#21 154.0 jparacrawl-big-models.zip:  68%|██████▊   | 1.03G/1.51G [02:23<00:30, 16.6MiB/s]jparacrawl-big-models.zip:  68%|██████▊   | 1.03G/1.51G [02:23<00:30, 16.6MiB/s]
+#21 154.2 jparacrawl-big-models.zip:  69%|██████▊   | 1.03G/1.51G [02:23<00:31, 16.1MiB/s]
+#21 154.5 jparacrawl-big-models.zip:  69%|██████▉   | 1.04G/1.51G [02:23<00:34, 14.5MiB/s]
+#21 154.7 jparacrawl-big-models.zip:  69%|██████▉   | 1.04G/1.51G [02:23<00:30, 16.2MiB/s]jparacrawl-big-models.zip:  69%|██████▉   | 1.04G/1.51G [02:23<00:30, 16.2MiB/s]
+#21 154.9 jparacrawl-big-models.zip:  69%|██████▉   | 1.05G/1.51G [02:24<00:30, 16.1MiB/s]jparacrawl-big-models.zip:  69%|██████▉   | 1.05G/1.51G [02:24<00:30, 16.1MiB/s]
+#21 155.3 jparacrawl-big-models.zip:  70%|██████▉   | 1.05G/1.51G [02:24<00:34, 14.4MiB/s]jparacrawl-big-models.zip:  70%|██████▉   | 1.05G/1.51G [02:24<00:34, 14.4MiB/s]
+#21 155.5 jparacrawl-big-models.zip:  70%|██████▉   | 1.05G/1.51G [02:24<00:31, 15.4MiB/s]
+#21 155.8 jparacrawl-big-models.zip:  70%|███████   | 1.06G/1.51G [02:24<00:31, 15.5MiB/s]
+#21 156.0 jparacrawl-big-models.zip:  70%|███████   | 1.06G/1.51G [02:25<00:32, 15.0MiB/s]jparacrawl-big-models.zip:  70%|███████   | 1.06G/1.51G [02:25<00:31, 15.0MiB/s]
+#21 156.3 jparacrawl-big-models.zip:  71%|███████   | 1.06G/1.51G [02:25<00:31, 15.2MiB/s]jparacrawl-big-models.zip:  71%|███████   | 1.07G/1.51G [02:25<00:31, 15.2MiB/s]
+#21 156.5 jparacrawl-big-models.zip:  71%|███████   | 1.07G/1.51G [02:25<00:27, 16.9MiB/s]jparacrawl-big-models.zip:  71%|███████   | 1.07G/1.51G [02:25<00:27, 16.9MiB/s]
+#21 156.9 jparacrawl-big-models.zip:  71%|███████   | 1.07G/1.51G [02:25<00:30, 15.4MiB/s]
+#21 157.2 jparacrawl-big-models.zip:  71%|███████▏  | 1.08G/1.51G [02:26<00:40, 11.4MiB/s]jparacrawl-big-models.zip:  71%|███████▏  | 1.08G/1.51G [02:26<00:40, 11.4MiB/s]
+#21 157.4 jparacrawl-big-models.zip:  72%|███████▏  | 1.08G/1.51G [02:26<00:28, 15.9MiB/s]jparacrawl-big-models.zip:  72%|███████▏  | 1.08G/1.51G [02:26<00:28, 15.9MiB/s]
+#21 157.7 jparacrawl-big-models.zip:  72%|███████▏  | 1.08G/1.51G [02:26<00:28, 15.9MiB/s]
+#21 157.9 jparacrawl-big-models.zip:  72%|███████▏  | 1.09G/1.51G [02:27<00:29, 15.4MiB/s]jparacrawl-big-models.zip:  72%|███████▏  | 1.09G/1.51G [02:27<00:29, 15.4MiB/s]
+#21 158.1 jparacrawl-big-models.zip:  72%|███████▏  | 1.09G/1.51G [02:27<00:24, 17.9MiB/s]jparacrawl-big-models.zip:  72%|███████▏  | 1.09G/1.51G [02:27<00:24, 17.9MiB/s]
+#21 158.4 jparacrawl-big-models.zip:  73%|███████▎  | 1.10G/1.51G [02:27<00:25, 17.1MiB/s]jparacrawl-big-models.zip:  73%|███████▎  | 1.10G/1.51G [02:27<00:25, 17.1MiB/s]
+#21 158.7 jparacrawl-big-models.zip:  73%|███████▎  | 1.10G/1.51G [02:27<00:25, 17.0MiB/s]
+#21 158.9 jparacrawl-big-models.zip:  73%|███████▎  | 1.10G/1.51G [02:28<00:24, 17.5MiB/s]
+#21 159.1 jparacrawl-big-models.zip:  73%|███████▎  | 1.11G/1.51G [02:28<00:23, 18.4MiB/s]
+#21 159.4 jparacrawl-big-models.zip:  74%|███████▎  | 1.11G/1.51G [02:28<00:27, 15.7MiB/s]jparacrawl-big-models.zip:  74%|███████▎  | 1.11G/1.51G [02:28<00:27, 15.7MiB/s]
+#21 159.7 jparacrawl-big-models.zip:  74%|███████▍  | 1.11G/1.51G [02:28<00:28, 15.0MiB/s]
+#21 159.9 jparacrawl-big-models.zip:  74%|███████▍  | 1.12G/1.51G [02:29<00:24, 16.8MiB/s]
+#21 160.2 jparacrawl-big-models.zip:  74%|███████▍  | 1.12G/1.51G [02:29<00:27, 15.0MiB/s]jparacrawl-big-models.zip:  75%|███████▍  | 1.12G/1.51G [02:29<00:27, 15.0MiB/s]
+#21 160.5 jparacrawl-big-models.zip:  75%|███████▍  | 1.13G/1.51G [02:29<00:29, 13.7MiB/s]jparacrawl-big-models.zip:  75%|███████▍  | 1.13G/1.51G [02:29<00:29, 13.7MiB/s]
+#21 160.8 jparacrawl-big-models.zip:  75%|███████▍  | 1.13G/1.51G [02:29<00:29, 13.7MiB/s]jparacrawl-big-models.zip:  75%|███████▌  | 1.13G/1.51G [02:29<00:29, 13.7MiB/s]
+#21 161.1 jparacrawl-big-models.zip:  75%|███████▌  | 1.13G/1.51G [02:30<00:27, 14.3MiB/s]
+#21 161.3 jparacrawl-big-models.zip:  75%|███████▌  | 1.14G/1.51G [02:30<00:27, 14.7MiB/s]jparacrawl-big-models.zip:  76%|███████▌  | 1.14G/1.51G [02:30<00:26, 14.7MiB/s]
+#21 161.6 jparacrawl-big-models.zip:  76%|███████▌  | 1.14G/1.51G [02:30<00:26, 15.1MiB/s]
+#21 161.8 jparacrawl-big-models.zip:  76%|███████▌  | 1.15G/1.51G [02:30<00:22, 17.1MiB/s]
+#21 162.1 jparacrawl-big-models.zip:  76%|███████▋  | 1.15G/1.51G [02:31<00:23, 16.0MiB/s]jparacrawl-big-models.zip:  76%|███████▋  | 1.15G/1.51G [02:31<00:23, 16.0MiB/s]
+#21 162.4 jparacrawl-big-models.zip:  77%|███████▋  | 1.15G/1.51G [02:31<00:25, 14.9MiB/s]
+#21 162.6 jparacrawl-big-models.zip:  77%|███████▋  | 1.16G/1.51G [02:31<00:21, 17.1MiB/s]
+#21 162.8 jparacrawl-big-models.zip:  77%|███████▋  | 1.16G/1.51G [02:31<00:22, 16.7MiB/s]jparacrawl-big-models.zip:  77%|███████▋  | 1.16G/1.51G [02:31<00:22, 16.7MiB/s]
+#21 163.1 jparacrawl-big-models.zip:  77%|███████▋  | 1.16G/1.51G [02:32<00:21, 17.3MiB/s]
+#21 163.4 jparacrawl-big-models.zip:  78%|███████▊  | 1.17G/1.51G [02:32<00:21, 17.1MiB/s]
+#21 163.6 jparacrawl-big-models.zip:  78%|███████▊  | 1.17G/1.51G [02:32<00:22, 16.3MiB/s]
+#21 163.9 jparacrawl-big-models.zip:  78%|███████▊  | 1.18G/1.51G [02:32<00:23, 15.3MiB/s]jparacrawl-big-models.zip:  78%|███████▊  | 1.18G/1.51G [02:33<00:23, 15.3MiB/s]
+#21 164.2 jparacrawl-big-models.zip:  78%|███████▊  | 1.18G/1.51G [02:33<00:22, 15.4MiB/s]jparacrawl-big-models.zip:  78%|███████▊  | 1.18G/1.51G [02:33<00:22, 15.4MiB/s]
+#21 164.4 jparacrawl-big-models.zip:  79%|███████▊  | 1.18G/1.51G [02:33<00:20, 16.7MiB/s]jparacrawl-big-models.zip:  79%|███████▊  | 1.18G/1.51G [02:33<00:20, 16.7MiB/s]
+#21 164.6 jparacrawl-big-models.zip:  79%|███████▉  | 1.19G/1.51G [02:33<00:21, 16.2MiB/s]
+#21 164.9 jparacrawl-big-models.zip:  79%|███████▉  | 1.19G/1.51G [02:34<00:19, 17.1MiB/s]
+#21 165.1 jparacrawl-big-models.zip:  79%|███████▉  | 1.19G/1.51G [02:34<00:21, 15.3MiB/s]jparacrawl-big-models.zip:  79%|███████▉  | 1.19G/1.51G [02:34<00:21, 15.3MiB/s]
+#21 165.4 jparacrawl-big-models.zip:  80%|███████▉  | 1.20G/1.51G [02:34<00:21, 15.4MiB/s]jparacrawl-big-models.zip:  80%|███████▉  | 1.20G/1.51G [02:34<00:21, 15.4MiB/s]
+#21 165.6 jparacrawl-big-models.zip:  80%|███████▉  | 1.20G/1.51G [02:34<00:20, 15.9MiB/s]jparacrawl-big-models.zip:  80%|███████▉  | 1.20G/1.51G [02:34<00:20, 15.9MiB/s]
+#21 165.9 jparacrawl-big-models.zip:  80%|████████  | 1.21G/1.51G [02:35<00:20, 15.4MiB/s]
+#21 166.2 jparacrawl-big-models.zip:  80%|████████  | 1.21G/1.51G [02:35<00:19, 16.1MiB/s]jparacrawl-big-models.zip:  80%|████████  | 1.21G/1.51G [02:35<00:19, 16.1MiB/s]
+#21 166.5 jparacrawl-big-models.zip:  81%|████████  | 1.21G/1.51G [02:35<00:20, 15.2MiB/s]
+#21 166.7 jparacrawl-big-models.zip:  81%|████████  | 1.22G/1.51G [02:35<00:18, 16.4MiB/s]
+#21 166.9 jparacrawl-big-models.zip:  81%|████████  | 1.22G/1.51G [02:36<00:19, 15.6MiB/s]jparacrawl-big-models.zip:  81%|████████  | 1.22G/1.51G [02:36<00:19, 15.6MiB/s]
+#21 167.3 jparacrawl-big-models.zip:  81%|████████▏ | 1.23G/1.51G [02:36<00:21, 14.1MiB/s]jparacrawl-big-models.zip:  81%|████████▏ | 1.23G/1.51G [02:36<00:21, 14.1MiB/s]
+#21 167.5 jparacrawl-big-models.zip:  82%|████████▏ | 1.23G/1.51G [02:36<00:20, 14.5MiB/s]
+#21 167.8 jparacrawl-big-models.zip:  82%|████████▏ | 1.23G/1.51G [02:36<00:16, 17.4MiB/s]
+#21 168.0 jparacrawl-big-models.zip:  82%|████████▏ | 1.24G/1.51G [02:37<00:17, 16.6MiB/s]jparacrawl-big-models.zip:  82%|████████▏ | 1.24G/1.51G [02:37<00:17, 16.6MiB/s]
+#21 168.2 jparacrawl-big-models.zip:  82%|████████▏ | 1.24G/1.51G [02:37<00:17, 16.8MiB/s]jparacrawl-big-models.zip:  82%|████████▏ | 1.24G/1.51G [02:37<00:16, 16.8MiB/s]
+#21 168.5 jparacrawl-big-models.zip:  83%|████████▎ | 1.24G/1.51G [02:37<00:18, 15.5MiB/s]
+#21 168.8 jparacrawl-big-models.zip:  83%|████████▎ | 1.25G/1.51G [02:37<00:17, 15.6MiB/s]jparacrawl-big-models.zip:  83%|████████▎ | 1.25G/1.51G [02:37<00:17, 15.6MiB/s]
+#21 169.1 jparacrawl-big-models.zip:  83%|████████▎ | 1.25G/1.51G [02:38<00:18, 14.8MiB/s]
+#21 169.3 jparacrawl-big-models.zip:  83%|████████▎ | 1.26G/1.51G [02:38<00:16, 16.2MiB/s]jparacrawl-big-models.zip:  83%|████████▎ | 1.26G/1.51G [02:38<00:16, 16.2MiB/s]
+#21 169.6 jparacrawl-big-models.zip:  84%|████████▎ | 1.26G/1.51G [02:38<00:15, 17.4MiB/s]
+#21 169.8 jparacrawl-big-models.zip:  84%|████████▍ | 1.26G/1.51G [02:38<00:15, 17.1MiB/s]
+#21 170.0 jparacrawl-big-models.zip:  84%|████████▍ | 1.27G/1.51G [02:39<00:16, 15.3MiB/s]jparacrawl-big-models.zip:  84%|████████▍ | 1.27G/1.51G [02:39<00:16, 15.3MiB/s]
+#21 170.4 jparacrawl-big-models.zip:  84%|████████▍ | 1.27G/1.51G [02:39<00:16, 15.0MiB/s]jparacrawl-big-models.zip:  84%|████████▍ | 1.27G/1.51G [02:39<00:16, 15.0MiB/s]
+#21 170.6 jparacrawl-big-models.zip:  85%|████████▍ | 1.28G/1.51G [02:39<00:16, 15.0MiB/s]
+#21 170.9 jparacrawl-big-models.zip:  85%|████████▍ | 1.28G/1.51G [02:39<00:14, 16.9MiB/s]jparacrawl-big-models.zip:  85%|████████▍ | 1.28G/1.51G [02:39<00:14, 16.9MiB/s]
+#21 171.1 jparacrawl-big-models.zip:  85%|████████▌ | 1.28G/1.51G [02:40<00:14, 16.2MiB/s]jparacrawl-big-models.zip:  85%|████████▌ | 1.28G/1.51G [02:40<00:14, 16.2MiB/s]
+#21 171.4 jparacrawl-big-models.zip:  85%|████████▌ | 1.29G/1.51G [02:40<00:14, 16.8MiB/s]
+#21 171.6 jparacrawl-big-models.zip:  86%|████████▌ | 1.29G/1.51G [02:40<00:12, 18.1MiB/s]
+#21 171.8 jparacrawl-big-models.zip:  86%|████████▌ | 1.29G/1.51G [02:40<00:14, 15.5MiB/s]jparacrawl-big-models.zip:  86%|████████▌ | 1.29G/1.51G [02:41<00:14, 15.5MiB/s]
+#21 172.2 jparacrawl-big-models.zip:  86%|████████▌ | 1.30G/1.51G [02:41<00:14, 15.0MiB/s]jparacrawl-big-models.zip:  86%|████████▌ | 1.30G/1.51G [02:41<00:14, 15.0MiB/s]
+#21 172.4 jparacrawl-big-models.zip:  86%|████████▋ | 1.30G/1.51G [02:41<00:15, 14.5MiB/s]
+#21 172.7 jparacrawl-big-models.zip:  87%|████████▋ | 1.31G/1.51G [02:41<00:15, 14.4MiB/s]jparacrawl-big-models.zip:  87%|████████▋ | 1.31G/1.51G [02:41<00:15, 14.4MiB/s]
+#21 173.0 jparacrawl-big-models.zip:  87%|████████▋ | 1.31G/1.51G [02:42<00:15, 14.0MiB/s]jparacrawl-big-models.zip:  87%|████████▋ | 1.31G/1.51G [02:42<00:15, 14.0MiB/s]
+#21 173.4 jparacrawl-big-models.zip:  87%|████████▋ | 1.31G/1.51G [02:42<00:16, 12.7MiB/s]jparacrawl-big-models.zip:  87%|████████▋ | 1.31G/1.51G [02:42<00:16, 12.7MiB/s]
+#21 173.6 jparacrawl-big-models.zip:  87%|████████▋ | 1.32G/1.51G [02:42<00:14, 13.8MiB/s]
+#21 173.9 jparacrawl-big-models.zip:  88%|████████▊ | 1.32G/1.51G [02:42<00:12, 15.4MiB/s]jparacrawl-big-models.zip:  88%|████████▊ | 1.32G/1.51G [02:43<00:12, 15.4MiB/s]
+#21 174.2 jparacrawl-big-models.zip:  88%|████████▊ | 1.32G/1.51G [02:43<00:13, 14.6MiB/s]
+#21 174.4 jparacrawl-big-models.zip:  88%|████████▊ | 1.33G/1.51G [02:43<00:13, 14.7MiB/s]jparacrawl-big-models.zip:  88%|████████▊ | 1.33G/1.51G [02:43<00:13, 14.7MiB/s]
+#21 174.7 jparacrawl-big-models.zip:  88%|████████▊ | 1.33G/1.51G [02:43<00:13, 14.0MiB/s]jparacrawl-big-models.zip:  88%|████████▊ | 1.33G/1.51G [02:43<00:13, 14.0MiB/s]
+#21 175.0 jparacrawl-big-models.zip:  89%|████████▊ | 1.34G/1.51G [02:44<00:13, 13.6MiB/s]jparacrawl-big-models.zip:  89%|████████▊ | 1.34G/1.51G [02:44<00:13, 13.6MiB/s]
+#21 175.3 jparacrawl-big-models.zip:  89%|████████▉ | 1.34G/1.51G [02:44<00:12, 14.2MiB/s]
+#21 175.6 jparacrawl-big-models.zip:  89%|████████▉ | 1.34G/1.51G [02:44<00:12, 14.0MiB/s]jparacrawl-big-models.zip:  89%|████████▉ | 1.34G/1.51G [02:44<00:12, 14.0MiB/s]
+#21 175.9 jparacrawl-big-models.zip:  89%|████████▉ | 1.35G/1.51G [02:44<00:11, 15.5MiB/s]jparacrawl-big-models.zip:  89%|████████▉ | 1.35G/1.51G [02:44<00:11, 15.5MiB/s]
+#21 176.1 jparacrawl-big-models.zip:  90%|████████▉ | 1.35G/1.51G [02:45<00:11, 14.9MiB/s]
+#21 176.4 jparacrawl-big-models.zip:  90%|████████▉ | 1.35G/1.51G [02:45<00:10, 16.0MiB/s]jparacrawl-big-models.zip:  90%|████████▉ | 1.36G/1.51G [02:45<00:10, 16.0MiB/s]
+#21 176.6 jparacrawl-big-models.zip:  90%|█████████ | 1.36G/1.51G [02:45<00:10, 15.3MiB/s]jparacrawl-big-models.zip:  90%|█████████ | 1.36G/1.51G [02:45<00:10, 15.3MiB/s]
+#21 176.9 jparacrawl-big-models.zip:  90%|█████████ | 1.36G/1.51G [02:46<00:09, 15.8MiB/s]jparacrawl-big-models.zip:  90%|█████████ | 1.36G/1.51G [02:46<00:09, 15.8MiB/s]
+#21 177.2 jparacrawl-big-models.zip:  91%|█████████ | 1.37G/1.51G [02:46<00:09, 15.4MiB/s]
+#21 177.4 jparacrawl-big-models.zip:  91%|█████████ | 1.37G/1.51G [02:46<00:09, 15.0MiB/s]jparacrawl-big-models.zip:  91%|█████████ | 1.37G/1.51G [02:46<00:09, 15.0MiB/s]
+#21 177.7 jparacrawl-big-models.zip:  91%|█████████ | 1.37G/1.51G [02:46<00:09, 15.7MiB/s]
+#21 178.0 jparacrawl-big-models.zip:  91%|█████████▏| 1.38G/1.51G [02:47<00:08, 15.5MiB/s]jparacrawl-big-models.zip:  91%|█████████▏| 1.38G/1.51G [02:47<00:08, 15.5MiB/s]
+#21 178.2 jparacrawl-big-models.zip:  92%|█████████▏| 1.38G/1.51G [02:47<00:08, 16.7MiB/s]jparacrawl-big-models.zip:  92%|█████████▏| 1.38G/1.51G [02:47<00:08, 16.7MiB/s]
+#21 178.4 jparacrawl-big-models.zip:  92%|█████████▏| 1.39G/1.51G [02:47<00:07, 17.8MiB/s]jparacrawl-big-models.zip:  92%|█████████▏| 1.39G/1.51G [02:47<00:07, 17.8MiB/s]
+#21 178.6 jparacrawl-big-models.zip:  92%|█████████▏| 1.39G/1.51G [02:47<00:07, 16.5MiB/s]jparacrawl-big-models.zip:  92%|█████████▏| 1.39G/1.51G [02:47<00:07, 16.5MiB/s]
+#21 178.9 jparacrawl-big-models.zip:  92%|█████████▏| 1.39G/1.51G [02:48<00:07, 16.0MiB/s]
+#21 179.2 jparacrawl-big-models.zip:  93%|█████████▎| 1.40G/1.51G [02:48<00:07, 16.6MiB/s]jparacrawl-big-models.zip:  93%|█████████▎| 1.40G/1.51G [02:48<00:07, 16.6MiB/s]
+#21 179.4 jparacrawl-big-models.zip:  93%|█████████▎| 1.40G/1.51G [02:48<00:07, 14.7MiB/s]jparacrawl-big-models.zip:  93%|█████████▎| 1.40G/1.51G [02:48<00:07, 14.7MiB/s]
+#21 179.7 jparacrawl-big-models.zip:  93%|█████████▎| 1.40G/1.51G [02:48<00:06, 15.8MiB/s]jparacrawl-big-models.zip:  93%|█████████▎| 1.40G/1.51G [02:48<00:06, 15.8MiB/s]
+#21 179.9 jparacrawl-big-models.zip:  93%|█████████▎| 1.41G/1.51G [02:49<00:06, 16.0MiB/s]jparacrawl-big-models.zip:  93%|█████████▎| 1.41G/1.51G [02:49<00:06, 16.0MiB/s]
+#21 180.2 jparacrawl-big-models.zip:  94%|█████████▎| 1.41G/1.51G [02:49<00:06, 15.9MiB/s]
+#21 180.4 jparacrawl-big-models.zip:  94%|█████████▍| 1.42G/1.51G [02:49<00:06, 16.1MiB/s]jparacrawl-big-models.zip:  94%|█████████▍| 1.42G/1.51G [02:49<00:06, 16.1MiB/s]
+#21 180.7 jparacrawl-big-models.zip:  94%|█████████▍| 1.42G/1.51G [02:49<00:05, 16.1MiB/s]
+#21 181.0 jparacrawl-big-models.zip:  94%|█████████▍| 1.42G/1.51G [02:50<00:05, 15.3MiB/s]jparacrawl-big-models.zip:  95%|█████████▍| 1.42G/1.51G [02:50<00:05, 15.3MiB/s]
+#21 181.2 jparacrawl-big-models.zip:  95%|█████████▍| 1.43G/1.51G [02:50<00:05, 16.6MiB/s]jparacrawl-big-models.zip:  95%|█████████▍| 1.43G/1.51G [02:50<00:05, 16.6MiB/s]
+#21 181.5 jparacrawl-big-models.zip:  95%|█████████▌| 1.43G/1.51G [02:50<00:04, 17.0MiB/s]
+#21 181.7 jparacrawl-big-models.zip:  95%|█████████▌| 1.43G/1.51G [02:50<00:04, 16.0MiB/s]jparacrawl-big-models.zip:  95%|█████████▌| 1.44G/1.51G [02:50<00:04, 16.0MiB/s]
+#21 182.0 jparacrawl-big-models.zip:  96%|█████████▌| 1.44G/1.51G [02:51<00:04, 15.9MiB/s]
+#21 182.3 jparacrawl-big-models.zip:  96%|█████████▌| 1.44G/1.51G [02:51<00:04, 16.2MiB/s]jparacrawl-big-models.zip:  96%|█████████▌| 1.44G/1.51G [02:51<00:04, 16.2MiB/s]
+#21 182.5 jparacrawl-big-models.zip:  96%|█████████▌| 1.45G/1.51G [02:51<00:04, 16.2MiB/s]jparacrawl-big-models.zip:  96%|█████████▌| 1.45G/1.51G [02:51<00:03, 16.2MiB/s]
+#21 182.7 jparacrawl-big-models.zip:  96%|█████████▋| 1.45G/1.51G [02:51<00:03, 17.7MiB/s]
+#21 183.0 jparacrawl-big-models.zip:  97%|█████████▋| 1.45G/1.51G [02:52<00:03, 17.6MiB/s]
+#21 183.2 jparacrawl-big-models.zip:  97%|█████████▋| 1.46G/1.51G [02:52<00:03, 16.5MiB/s]jparacrawl-big-models.zip:  97%|█████████▋| 1.46G/1.51G [02:52<00:03, 16.5MiB/s]
+#21 183.4 jparacrawl-big-models.zip:  97%|█████████▋| 1.46G/1.51G [02:52<00:02, 17.8MiB/s]jparacrawl-big-models.zip:  97%|█████████▋| 1.46G/1.51G [02:52<00:02, 17.8MiB/s]
+#21 183.7 jparacrawl-big-models.zip:  97%|█████████▋| 1.47G/1.51G [02:52<00:02, 18.0MiB/s]
+#21 184.0 jparacrawl-big-models.zip:  98%|█████████▊| 1.47G/1.51G [02:53<00:02, 16.1MiB/s]jparacrawl-big-models.zip:  98%|█████████▊| 1.47G/1.51G [02:53<00:02, 16.1MiB/s]
+#21 184.2 jparacrawl-big-models.zip:  98%|█████████▊| 1.47G/1.51G [02:53<00:02, 15.8MiB/s]jparacrawl-big-models.zip:  98%|█████████▊| 1.47G/1.51G [02:53<00:02, 15.8MiB/s]
+#21 184.5 jparacrawl-big-models.zip:  98%|█████████▊| 1.48G/1.51G [02:53<00:02, 15.4MiB/s]jparacrawl-big-models.zip:  98%|█████████▊| 1.48G/1.51G [02:53<00:02, 15.4MiB/s]
+#21 184.7 jparacrawl-big-models.zip:  98%|█████████▊| 1.48G/1.51G [02:53<00:01, 16.2MiB/s]jparacrawl-big-models.zip:  98%|█████████▊| 1.48G/1.51G [02:53<00:01, 16.2MiB/s]
+#21 185.0 jparacrawl-big-models.zip:  99%|█████████▊| 1.48G/1.51G [02:54<00:01, 16.7MiB/s]
+#21 185.2 jparacrawl-big-models.zip:  99%|█████████▉| 1.49G/1.51G [02:54<00:01, 17.5MiB/s]
+#21 185.4 jparacrawl-big-models.zip:  99%|█████████▉| 1.49G/1.51G [02:54<00:00, 17.1MiB/s]jparacrawl-big-models.zip:  99%|█████████▉| 1.49G/1.51G [02:54<00:00, 17.1MiB/s]
+#21 185.6 jparacrawl-big-models.zip:  99%|█████████▉| 1.50G/1.51G [02:54<00:00, 19.3MiB/s]jparacrawl-big-models.zip:  99%|█████████▉| 1.50G/1.51G [02:54<00:00, 19.3MiB/s]
+#21 185.9 jparacrawl-big-models.zip: 100%|█████████▉| 1.50G/1.51G [02:54<00:00, 17.6MiB/s]jparacrawl-big-models.zip: 100%|█████████▉| 1.50G/1.51G [02:55<00:00, 17.6MiB/s]
+#21 186.1 jparacrawl-big-models.zip: 100%|█████████▉| 1.50G/1.51G [02:55<00:00, 18.1MiB/s]jparacrawl-big-models.zip: 100%|█████████▉| 1.50G/1.51G [02:55<00:00, 18.1MiB/s]
+#21 186.2 jparacrawl-big-models.zip: 100%|█████████▉| 1.51G/1.51G [02:55<00:00, 18.1MiB/s]jparacrawl-big-models.zip: 100%|█████████▉| 1.51G/1.51G [02:55<00:00, 18.1MiB/s]
+#21 186.3 jparacrawl-big-models.zip: 100%|██████████| 1.51G/1.51G [02:55<00:00, 9.22MiB/s]
+#21 187.5  -- Extracting files
+#21 205.8 sugoi-models.zip:   1%|          | 3.36M/622M [00:00<00:41, 15.6MiB/s]sugoi-models.zip:   1%|          | 3.91M/622M [00:00<00:41, 15.6MiB/s]
+#21 206.1 sugoi-models.zip:   1%|▏         | 7.81M/622M [00:00<00:41, 15.6MiB/s]
+#21 206.3 sugoi-models.zip:   2%|▏         | 11.3M/622M [00:00<00:41, 15.3MiB/s]sugoi-models.zip:   2%|▏         | 11.7M/622M [00:00<00:41, 15.3MiB/s]
+#21 206.6 sugoi-models.zip:   3%|▎         | 15.6M/622M [00:01<00:40, 15.6MiB/s]
+#21 206.8 sugoi-models.zip:   3%|▎         | 19.5M/622M [00:01<00:37, 16.8MiB/s]
+#21 207.0 sugoi-models.zip:   4%|▎         | 23.2M/622M [00:01<00:35, 17.8MiB/s]sugoi-models.zip:   4%|▍         | 23.4M/622M [00:01<00:35, 17.8MiB/s]
+#21 207.2 sugoi-models.zip:   4%|▍         | 27.3M/622M [00:01<00:31, 19.9MiB/s]
+#21 207.4 sugoi-models.zip:   5%|▌         | 31.2M/622M [00:01<00:32, 19.3MiB/s]
+#21 207.7 sugoi-models.zip:   6%|▌         | 34.8M/622M [00:02<00:34, 17.6MiB/s]sugoi-models.zip:   6%|▌         | 35.2M/622M [00:02<00:34, 17.6MiB/s]
+#21 207.9 sugoi-models.zip:   6%|▌         | 38.1M/622M [00:02<00:39, 15.5MiB/s]sugoi-models.zip:   6%|▋         | 39.1M/622M [00:02<00:39, 15.5MiB/s]
+#21 208.3 sugoi-models.zip:   7%|▋         | 42.5M/622M [00:02<00:43, 14.1MiB/s]sugoi-models.zip:   7%|▋         | 43.0M/622M [00:02<00:42, 14.1MiB/s]
+#21 208.6 sugoi-models.zip:   7%|▋         | 46.5M/622M [00:03<00:46, 13.1MiB/s]sugoi-models.zip:   8%|▊         | 46.9M/622M [00:03<00:46, 13.1MiB/s]
+#21 209.1 sugoi-models.zip:   8%|▊         | 50.0M/622M [00:03<01:09, 8.61MiB/s]sugoi-models.zip:   8%|▊         | 50.8M/622M [00:03<01:09, 8.61MiB/s]
+#21 209.4 sugoi-models.zip:   9%|▊         | 54.1M/622M [00:03<00:52, 11.3MiB/s]sugoi-models.zip:   9%|▉         | 54.7M/622M [00:03<00:52, 11.3MiB/s]
+#21 209.7 sugoi-models.zip:   9%|▉         | 58.2M/622M [00:04<00:45, 13.0MiB/s]sugoi-models.zip:   9%|▉         | 58.6M/622M [00:04<00:45, 13.0MiB/s]
+#21 210.2 sugoi-models.zip:  10%|█         | 62.2M/622M [00:04<00:57, 10.2MiB/s]sugoi-models.zip:  10%|█         | 62.5M/622M [00:04<00:57, 10.2MiB/s]
+#21 210.5 sugoi-models.zip:  11%|█         | 66.1M/622M [00:04<00:48, 12.1MiB/s]sugoi-models.zip:  11%|█         | 66.4M/622M [00:04<00:48, 12.1MiB/s]
+#21 210.7 sugoi-models.zip:  11%|█▏        | 70.3M/622M [00:05<00:40, 14.1MiB/s]
+#21 211.0 sugoi-models.zip:  12%|█▏        | 73.6M/622M [00:05<00:39, 14.7MiB/s]sugoi-models.zip:  12%|█▏        | 74.2M/622M [00:05<00:38, 14.7MiB/s]
+#21 211.2 sugoi-models.zip:  13%|█▎        | 78.1M/622M [00:05<00:37, 15.3MiB/s]
+#21 211.5 sugoi-models.zip:  13%|█▎        | 82.0M/622M [00:05<00:32, 17.3MiB/s]
+#21 211.7 sugoi-models.zip:  14%|█▍        | 85.9M/622M [00:06<00:31, 17.9MiB/s]sugoi-models.zip:  14%|█▍        | 85.9M/622M [00:06<00:31, 17.9MiB/s]
+#21 211.9 sugoi-models.zip:  14%|█▍        | 89.3M/622M [00:06<00:33, 16.7MiB/s]sugoi-models.zip:  14%|█▍        | 89.8M/622M [00:06<00:33, 16.7MiB/s]
+#21 212.2 sugoi-models.zip:  15%|█▍        | 93.0M/622M [00:06<00:32, 17.1MiB/s]sugoi-models.zip:  15%|█▌        | 93.8M/622M [00:06<00:32, 17.1MiB/s]
+#21 212.5 sugoi-models.zip:  16%|█▌        | 97.7M/622M [00:06<00:36, 15.2MiB/s]
+#21 212.7 sugoi-models.zip:  16%|█▋        | 101M/622M [00:07<00:33, 16.1MiB/s] sugoi-models.zip:  16%|█▋        | 102M/622M [00:07<00:33, 16.1MiB/s]
+#21 213.0 sugoi-models.zip:  17%|█▋        | 105M/622M [00:07<00:34, 15.9MiB/s]
+#21 213.3 sugoi-models.zip:  18%|█▊        | 109M/622M [00:07<00:39, 13.6MiB/s]sugoi-models.zip:  18%|█▊        | 109M/622M [00:07<00:39, 13.6MiB/s]
+#21 213.6 sugoi-models.zip:  18%|█▊        | 113M/622M [00:07<00:35, 14.8MiB/s]
+#21 213.8 sugoi-models.zip:  19%|█▉        | 117M/622M [00:08<00:31, 17.0MiB/s]
+#21 214.0 sugoi-models.zip:  19%|█▉        | 121M/622M [00:08<00:31, 16.9MiB/s]sugoi-models.zip:  19%|█▉        | 121M/622M [00:08<00:31, 16.9MiB/s]
+#21 214.3 sugoi-models.zip:  20%|██        | 125M/622M [00:08<00:33, 15.4MiB/s]
+#21 214.5 sugoi-models.zip:  21%|██        | 128M/622M [00:08<00:34, 15.2MiB/s]sugoi-models.zip:  21%|██        | 129M/622M [00:09<00:34, 15.2MiB/s]
+#21 214.9 sugoi-models.zip:  21%|██▏       | 133M/622M [00:09<00:35, 14.5MiB/s]sugoi-models.zip:  21%|██▏       | 133M/622M [00:09<00:35, 14.5MiB/s]
+#21 215.1 sugoi-models.zip:  22%|██▏       | 136M/622M [00:09<00:30, 16.5MiB/s]sugoi-models.zip:  22%|██▏       | 137M/622M [00:09<00:30, 16.5MiB/s]
+#21 215.4 sugoi-models.zip:  23%|██▎       | 141M/622M [00:09<00:31, 16.0MiB/s]
+#21 215.6 sugoi-models.zip:  23%|██▎       | 144M/622M [00:10<00:32, 15.3MiB/s]sugoi-models.zip:  23%|██▎       | 145M/622M [00:10<00:32, 15.3MiB/s]
+#21 215.9 sugoi-models.zip:  24%|██▍       | 148M/622M [00:10<00:34, 14.4MiB/s]
+#21 216.2 sugoi-models.zip:  24%|██▍       | 151M/622M [00:10<00:35, 13.8MiB/s]sugoi-models.zip:  25%|██▍       | 152M/622M [00:10<00:35, 13.8MiB/s]
+#21 216.5 sugoi-models.zip:  25%|██▌       | 155M/622M [00:10<00:35, 13.8MiB/s]sugoi-models.zip:  25%|██▌       | 156M/622M [00:10<00:35, 13.8MiB/s]
+#21 216.8 sugoi-models.zip:  26%|██▌       | 160M/622M [00:11<00:29, 16.3MiB/s]
+#21 217.0 sugoi-models.zip:  26%|██▋       | 164M/622M [00:11<00:31, 15.1MiB/s]sugoi-models.zip:  26%|██▋       | 164M/622M [00:11<00:31, 15.1MiB/s]
+#21 217.3 sugoi-models.zip:  27%|██▋       | 168M/622M [00:11<00:32, 14.5MiB/s]
+#21 217.5 sugoi-models.zip:  28%|██▊       | 171M/622M [00:11<00:28, 16.5MiB/s]sugoi-models.zip:  28%|██▊       | 172M/622M [00:12<00:28, 16.5MiB/s]
+#21 217.8 sugoi-models.zip:  28%|██▊       | 175M/622M [00:12<00:28, 16.7MiB/s]sugoi-models.zip:  28%|██▊       | 176M/622M [00:12<00:28, 16.7MiB/s]
+#21 218.1 sugoi-models.zip:  29%|██▉       | 180M/622M [00:12<00:32, 14.4MiB/s]
+#21 218.3 sugoi-models.zip:  29%|██▉       | 183M/622M [00:12<00:28, 16.2MiB/s]sugoi-models.zip:  30%|██▉       | 184M/622M [00:12<00:28, 16.2MiB/s]
+#21 218.6 sugoi-models.zip:  30%|███       | 188M/622M [00:13<00:29, 15.2MiB/s]
+#21 218.9 sugoi-models.zip:  31%|███       | 191M/622M [00:13<00:31, 14.2MiB/s]sugoi-models.zip:  31%|███       | 191M/622M [00:13<00:31, 14.2MiB/s]
+#21 219.2 sugoi-models.zip:  31%|███▏      | 195M/622M [00:13<00:33, 13.3MiB/s]sugoi-models.zip:  31%|███▏      | 195M/622M [00:13<00:33, 13.3MiB/s]
+#21 219.5 sugoi-models.zip:  32%|███▏      | 199M/622M [00:13<00:32, 13.8MiB/s]sugoi-models.zip:  32%|███▏      | 199M/622M [00:13<00:32, 13.8MiB/s]
+#21 219.8 sugoi-models.zip:  33%|███▎      | 203M/622M [00:14<00:30, 14.3MiB/s]
+#21 220.1 sugoi-models.zip:  33%|███▎      | 206M/622M [00:14<00:31, 13.9MiB/s]sugoi-models.zip:  33%|███▎      | 207M/622M [00:14<00:31, 13.9MiB/s]
+#21 220.4 sugoi-models.zip:  34%|███▍      | 211M/622M [00:14<00:28, 15.0MiB/s]sugoi-models.zip:  34%|███▍      | 211M/622M [00:14<00:28, 15.0MiB/s]
+#21 220.6 sugoi-models.zip:  34%|███▍      | 214M/622M [00:15<00:27, 15.5MiB/s]sugoi-models.zip:  35%|███▍      | 215M/622M [00:15<00:27, 15.5MiB/s]
+#21 220.9 sugoi-models.zip:  35%|███▌      | 219M/622M [00:15<00:26, 16.1MiB/s]
+#21 221.1 sugoi-models.zip:  36%|███▌      | 223M/622M [00:15<00:25, 16.1MiB/s]sugoi-models.zip:  36%|███▌      | 223M/622M [00:15<00:25, 16.1MiB/s]
+#21 221.3 sugoi-models.zip:  36%|███▋      | 226M/622M [00:15<00:22, 18.3MiB/s]sugoi-models.zip:  36%|███▋      | 227M/622M [00:15<00:22, 18.3MiB/s]
+#21 221.5 sugoi-models.zip:  37%|███▋      | 230M/622M [00:15<00:23, 17.6MiB/s]sugoi-models.zip:  37%|███▋      | 230M/622M [00:16<00:23, 17.6MiB/s]
+#21 221.9 sugoi-models.zip:  38%|███▊      | 234M/622M [00:16<00:26, 15.4MiB/s]
+#21 222.1 sugoi-models.zip:  38%|███▊      | 238M/622M [00:16<00:27, 14.5MiB/s]sugoi-models.zip:  38%|███▊      | 238M/622M [00:16<00:27, 14.5MiB/s]
+#21 222.4 sugoi-models.zip:  39%|███▉      | 242M/622M [00:16<00:27, 14.4MiB/s]sugoi-models.zip:  39%|███▉      | 242M/622M [00:16<00:27, 14.4MiB/s]
+#21 222.7 sugoi-models.zip:  40%|███▉      | 246M/622M [00:17<00:28, 14.0MiB/s]
+#21 223.0 sugoi-models.zip:  40%|████      | 249M/622M [00:17<00:26, 14.6MiB/s]sugoi-models.zip:  40%|████      | 250M/622M [00:17<00:26, 14.6MiB/s]
+#21 223.2 sugoi-models.zip:  41%|████      | 254M/622M [00:17<00:23, 16.4MiB/s]
+#21 223.4 sugoi-models.zip:  41%|████▏     | 258M/622M [00:17<00:21, 17.5MiB/s]
+#21 223.7 sugoi-models.zip:  42%|████▏     | 262M/622M [00:18<00:21, 17.4MiB/s]sugoi-models.zip:  42%|████▏     | 262M/622M [00:18<00:21, 17.4MiB/s]
+#21 223.9 sugoi-models.zip:  43%|████▎     | 265M/622M [00:18<00:25, 14.7MiB/s]sugoi-models.zip:  43%|████▎     | 266M/622M [00:18<00:25, 14.7MiB/s]
+#21 224.3 sugoi-models.zip:  43%|████▎     | 269M/622M [00:18<00:24, 14.8MiB/s]sugoi-models.zip:  43%|████▎     | 270M/622M [00:18<00:24, 14.8MiB/s]
+#21 224.6 sugoi-models.zip:  44%|████▍     | 273M/622M [00:19<00:25, 14.5MiB/s]
+#21 224.8 sugoi-models.zip:  45%|████▍     | 277M/622M [00:19<00:21, 17.0MiB/s]sugoi-models.zip:  45%|████▍     | 277M/622M [00:19<00:21, 17.0MiB/s]
+#21 225.0 sugoi-models.zip:  45%|████▌     | 281M/622M [00:19<00:21, 16.5MiB/s]sugoi-models.zip:  45%|████▌     | 281M/622M [00:19<00:21, 16.5MiB/s]
+#21 225.2 sugoi-models.zip:  46%|████▌     | 285M/622M [00:19<00:20, 17.3MiB/s]sugoi-models.zip:  46%|████▌     | 285M/622M [00:19<00:20, 17.3MiB/s]
+#21 225.5 sugoi-models.zip:  46%|████▋     | 289M/622M [00:19<00:21, 16.1MiB/s]
+#21 225.8 sugoi-models.zip:  47%|████▋     | 293M/622M [00:20<00:22, 15.3MiB/s]sugoi-models.zip:  47%|████▋     | 293M/622M [00:20<00:22, 15.3MiB/s]
+#21 226.1 sugoi-models.zip:  48%|████▊     | 297M/622M [00:20<00:22, 14.9MiB/s]
+#21 226.3 sugoi-models.zip:  48%|████▊     | 300M/622M [00:20<00:23, 14.4MiB/s]sugoi-models.zip:  48%|████▊     | 301M/622M [00:20<00:23, 14.4MiB/s]
+#21 226.6 sugoi-models.zip:  49%|████▉     | 305M/622M [00:21<00:21, 15.2MiB/s]sugoi-models.zip:  49%|████▉     | 305M/622M [00:21<00:21, 15.2MiB/s]
+#21 226.9 sugoi-models.zip:  50%|████▉     | 309M/622M [00:21<00:23, 13.8MiB/s]
+#21 227.2 sugoi-models.zip:  50%|█████     | 312M/622M [00:21<00:20, 15.7MiB/s]sugoi-models.zip:  50%|█████     | 312M/622M [00:21<00:20, 15.7MiB/s]
+#21 227.4 sugoi-models.zip:  51%|█████     | 316M/622M [00:21<00:20, 15.7MiB/s]
+#21 227.8 sugoi-models.zip:  51%|█████▏    | 320M/622M [00:22<00:23, 13.4MiB/s]sugoi-models.zip:  52%|█████▏    | 320M/622M [00:22<00:23, 13.4MiB/s]
+#21 228.1 sugoi-models.zip:  52%|█████▏    | 324M/622M [00:22<00:22, 13.7MiB/s]
+#21 228.4 sugoi-models.zip:  53%|█████▎    | 328M/622M [00:22<00:25, 12.1MiB/s]
+#21 228.6 sugoi-models.zip:  53%|█████▎    | 332M/622M [00:23<00:20, 14.5MiB/s]sugoi-models.zip:  53%|█████▎    | 332M/622M [00:23<00:20, 14.5MiB/s]
+#21 228.8 sugoi-models.zip:  54%|█████▍    | 335M/622M [00:23<00:19, 15.4MiB/s]sugoi-models.zip:  54%|█████▍    | 336M/622M [00:23<00:19, 15.4MiB/s]
+#21 229.2 sugoi-models.zip:  55%|█████▍    | 340M/622M [00:23<00:22, 13.3MiB/s]sugoi-models.zip:  55%|█████▍    | 340M/622M [00:23<00:22, 13.3MiB/s]
+#21 229.5 sugoi-models.zip:  55%|█████▌    | 344M/622M [00:23<00:20, 14.0MiB/s]
+#21 229.7 sugoi-models.zip:  56%|█████▌    | 347M/622M [00:24<00:19, 14.5MiB/s]sugoi-models.zip:  56%|█████▌    | 348M/622M [00:24<00:19, 14.5MiB/s]
+#21 230.0 sugoi-models.zip:  57%|█████▋    | 351M/622M [00:24<00:19, 14.6MiB/s]sugoi-models.zip:  57%|█████▋    | 352M/622M [00:24<00:19, 14.6MiB/s]
+#21 230.3 sugoi-models.zip:  57%|█████▋    | 355M/622M [00:24<00:19, 14.5MiB/s]
+#21 230.6 sugoi-models.zip:  58%|█████▊    | 358M/622M [00:25<00:19, 14.0MiB/s]sugoi-models.zip:  58%|█████▊    | 359M/622M [00:25<00:19, 14.0MiB/s]
+#21 230.9 sugoi-models.zip:  58%|█████▊    | 363M/622M [00:25<00:19, 14.0MiB/s]sugoi-models.zip:  58%|█████▊    | 363M/622M [00:25<00:19, 14.0MiB/s]
+#21 231.2 sugoi-models.zip:  59%|█████▉    | 367M/622M [00:25<00:17, 14.9MiB/s]
+#21 231.4 sugoi-models.zip:  60%|█████▉    | 371M/622M [00:25<00:17, 14.9MiB/s]sugoi-models.zip:  60%|█████▉    | 371M/622M [00:25<00:17, 14.9MiB/s]
+#21 231.7 sugoi-models.zip:  60%|██████    | 375M/622M [00:26<00:18, 14.4MiB/s]sugoi-models.zip:  60%|██████    | 375M/622M [00:26<00:18, 14.4MiB/s]
+#21 232.0 sugoi-models.zip:  61%|██████    | 379M/622M [00:26<00:17, 14.9MiB/s]
+#21 232.3 sugoi-models.zip:  62%|██████▏   | 383M/622M [00:26<00:17, 14.5MiB/s]sugoi-models.zip:  62%|██████▏   | 383M/622M [00:26<00:17, 14.5MiB/s]
+#21 232.6 sugoi-models.zip:  62%|██████▏   | 387M/622M [00:27<00:17, 13.9MiB/s]sugoi-models.zip:  62%|██████▏   | 387M/622M [00:27<00:17, 13.9MiB/s]
+#21 232.9 sugoi-models.zip:  63%|██████▎   | 391M/622M [00:27<00:17, 13.7MiB/s]
+#21 233.1 sugoi-models.zip:  63%|██████▎   | 394M/622M [00:27<00:16, 14.5MiB/s]sugoi-models.zip:  63%|██████▎   | 395M/622M [00:27<00:16, 14.5MiB/s]
+#21 233.4 sugoi-models.zip:  64%|██████▍   | 398M/622M [00:27<00:14, 15.9MiB/s]
+#21 233.6 sugoi-models.zip:  65%|██████▍   | 402M/622M [00:28<00:15, 15.2MiB/s]sugoi-models.zip:  65%|██████▍   | 402M/622M [00:28<00:15, 15.2MiB/s]
+#21 233.9 sugoi-models.zip:  65%|██████▌   | 406M/622M [00:28<00:14, 15.2MiB/s]sugoi-models.zip:  65%|██████▌   | 406M/622M [00:28<00:14, 15.2MiB/s]
+#21 234.2 sugoi-models.zip:  66%|██████▌   | 410M/622M [00:28<00:15, 14.6MiB/s]
+#21 234.4 sugoi-models.zip:  67%|██████▋   | 414M/622M [00:28<00:12, 16.8MiB/s]
+#21 234.7 sugoi-models.zip:  67%|██████▋   | 417M/622M [00:29<00:15, 14.3MiB/s]sugoi-models.zip:  67%|██████▋   | 418M/622M [00:29<00:14, 14.3MiB/s]
+#21 235.0 sugoi-models.zip:  68%|██████▊   | 422M/622M [00:29<00:15, 13.4MiB/s]
+#21 235.2 sugoi-models.zip:  68%|██████▊   | 425M/622M [00:29<00:13, 15.8MiB/s]sugoi-models.zip:  68%|██████▊   | 426M/622M [00:29<00:13, 15.8MiB/s]
+#21 235.6 sugoi-models.zip:  69%|██████▉   | 430M/622M [00:30<00:14, 14.1MiB/s]sugoi-models.zip:  69%|██████▉   | 430M/622M [00:30<00:14, 14.1MiB/s]
+#21 235.8 sugoi-models.zip:  70%|██████▉   | 433M/622M [00:30<00:12, 15.4MiB/s]sugoi-models.zip:  70%|██████▉   | 434M/622M [00:30<00:12, 15.4MiB/s]
+#21 236.1 sugoi-models.zip:  70%|███████   | 437M/622M [00:30<00:13, 14.7MiB/s]sugoi-models.zip:  70%|███████   | 438M/622M [00:30<00:13, 14.7MiB/s]
+#21 236.3 sugoi-models.zip:  71%|███████   | 440M/622M [00:30<00:12, 15.4MiB/s]sugoi-models.zip:  71%|███████   | 441M/622M [00:30<00:12, 15.4MiB/s]
+#21 236.7 sugoi-models.zip:  72%|███████▏  | 445M/622M [00:31<00:12, 14.3MiB/s]sugoi-models.zip:  72%|███████▏  | 445M/622M [00:31<00:12, 14.3MiB/s]
+#21 236.9 sugoi-models.zip:  72%|███████▏  | 449M/622M [00:31<00:12, 15.0MiB/s]
+#21 237.1 sugoi-models.zip:  73%|███████▎  | 452M/622M [00:31<00:09, 19.0MiB/s]sugoi-models.zip:  73%|███████▎  | 453M/622M [00:31<00:09, 19.0MiB/s]
+#21 237.4 sugoi-models.zip:  74%|███████▎  | 457M/622M [00:31<00:10, 15.9MiB/s]
+#21 237.7 sugoi-models.zip:  74%|███████▍  | 460M/622M [00:32<00:12, 14.0MiB/s]sugoi-models.zip:  74%|███████▍  | 461M/622M [00:32<00:12, 14.0MiB/s]
+#21 238.0 sugoi-models.zip:  75%|███████▍  | 465M/622M [00:32<00:11, 13.9MiB/s]sugoi-models.zip:  75%|███████▍  | 465M/622M [00:32<00:11, 13.9MiB/s]
+#21 238.3 sugoi-models.zip:  75%|███████▌  | 469M/622M [00:32<00:11, 14.1MiB/s]sugoi-models.zip:  75%|███████▌  | 469M/622M [00:32<00:11, 14.1MiB/s]
+#21 238.5 sugoi-models.zip:  76%|███████▌  | 472M/622M [00:32<00:10, 15.3MiB/s]sugoi-models.zip:  76%|███████▌  | 473M/622M [00:33<00:10, 15.3MiB/s]
+#21 238.8 sugoi-models.zip:  77%|███████▋  | 476M/622M [00:33<00:10, 14.9MiB/s]sugoi-models.zip:  77%|███████▋  | 477M/622M [00:33<00:10, 14.9MiB/s]
+#21 239.2 sugoi-models.zip:  77%|███████▋  | 480M/622M [00:33<00:10, 14.3MiB/s]
+#21 239.4 sugoi-models.zip:  78%|███████▊  | 484M/622M [00:33<00:09, 14.5MiB/s]sugoi-models.zip:  78%|███████▊  | 484M/622M [00:33<00:09, 14.5MiB/s]
+#21 239.7 sugoi-models.zip:  78%|███████▊  | 488M/622M [00:34<00:09, 14.1MiB/s]sugoi-models.zip:  79%|███████▊  | 488M/622M [00:34<00:09, 14.1MiB/s]
+#21 240.0 sugoi-models.zip:  79%|███████▉  | 492M/622M [00:34<00:09, 14.5MiB/s]sugoi-models.zip:  79%|███████▉  | 492M/622M [00:34<00:09, 14.5MiB/s]
+#21 240.3 sugoi-models.zip:  80%|███████▉  | 496M/622M [00:34<00:09, 14.4MiB/s]
+#21 240.5 sugoi-models.zip:  80%|████████  | 500M/622M [00:34<00:07, 16.7MiB/s]
+#21 240.8 sugoi-models.zip:  81%|████████  | 503M/622M [00:35<00:08, 14.6MiB/s]sugoi-models.zip:  81%|████████  | 504M/622M [00:35<00:08, 14.6MiB/s]
+#21 241.1 sugoi-models.zip:  82%|████████▏ | 507M/622M [00:35<00:08, 14.3MiB/s]sugoi-models.zip:  82%|████████▏ | 508M/622M [00:35<00:08, 14.3MiB/s]
+#21 241.4 sugoi-models.zip:  82%|████████▏ | 511M/622M [00:35<00:08, 14.2MiB/s]sugoi-models.zip:  82%|████████▏ | 512M/622M [00:35<00:08, 14.2MiB/s]
+#21 241.7 sugoi-models.zip:  83%|████████▎ | 516M/622M [00:36<00:08, 13.8MiB/s]sugoi-models.zip:  83%|████████▎ | 516M/622M [00:36<00:08, 13.8MiB/s]
+#21 242.0 sugoi-models.zip:  84%|████████▎ | 520M/622M [00:36<00:07, 14.7MiB/s]
+#21 242.2 sugoi-models.zip:  84%|████████▍ | 523M/622M [00:36<00:07, 14.0MiB/s]sugoi-models.zip:  84%|████████▍ | 523M/622M [00:36<00:07, 14.0MiB/s]
+#21 242.5 sugoi-models.zip:  85%|████████▍ | 527M/622M [00:36<00:06, 14.3MiB/s]sugoi-models.zip:  85%|████████▍ | 527M/622M [00:36<00:06, 14.3MiB/s]
+#21 242.8 sugoi-models.zip:  85%|████████▌ | 531M/622M [00:37<00:06, 14.6MiB/s]
+#21 243.0 sugoi-models.zip:  86%|████████▌ | 534M/622M [00:37<00:06, 14.8MiB/s]sugoi-models.zip:  86%|████████▌ | 535M/622M [00:37<00:06, 14.8MiB/s]
+#21 243.3 sugoi-models.zip:  87%|████████▋ | 539M/622M [00:37<00:05, 16.5MiB/s]
+#21 243.6 sugoi-models.zip:  87%|████████▋ | 543M/622M [00:38<00:05, 15.4MiB/s]sugoi-models.zip:  87%|████████▋ | 543M/622M [00:38<00:05, 15.4MiB/s]
+#21 243.8 sugoi-models.zip:  88%|████████▊ | 547M/622M [00:38<00:05, 15.6MiB/s]
+#21 244.1 sugoi-models.zip:  89%|████████▊ | 551M/622M [00:38<00:04, 17.4MiB/s]
+#21 244.4 sugoi-models.zip:  89%|████████▉ | 554M/622M [00:38<00:05, 13.1MiB/s]sugoi-models.zip:  89%|████████▉ | 555M/622M [00:38<00:05, 13.1MiB/s]
+#21 244.7 sugoi-models.zip:  90%|████████▉ | 559M/622M [00:39<00:04, 14.0MiB/s]sugoi-models.zip:  90%|████████▉ | 559M/622M [00:39<00:04, 14.0MiB/s]
+#21 245.0 sugoi-models.zip:  90%|█████████ | 562M/622M [00:39<00:04, 13.9MiB/s]
+#21 245.3 sugoi-models.zip:  91%|█████████ | 566M/622M [00:39<00:04, 13.8MiB/s]
+#21 245.5 sugoi-models.zip:  92%|█████████▏| 570M/622M [00:39<00:03, 14.7MiB/s]sugoi-models.zip:  92%|█████████▏| 570M/622M [00:40<00:03, 14.7MiB/s]
+#21 245.8 sugoi-models.zip:  92%|█████████▏| 574M/622M [00:40<00:03, 14.8MiB/s]sugoi-models.zip:  92%|█████████▏| 574M/622M [00:40<00:03, 14.8MiB/s]
+#21 246.0 sugoi-models.zip:  93%|█████████▎| 577M/622M [00:40<00:02, 15.6MiB/s]sugoi-models.zip:  93%|█████████▎| 578M/622M [00:40<00:02, 15.6MiB/s]
+#21 246.4 sugoi-models.zip:  94%|█████████▎| 582M/622M [00:40<00:02, 15.0MiB/s]sugoi-models.zip:  94%|█████████▎| 582M/622M [00:40<00:02, 15.0MiB/s]
+#21 246.6 sugoi-models.zip:  94%|█████████▍| 586M/622M [00:41<00:02, 15.2MiB/s]
+#21 246.9 sugoi-models.zip:  95%|█████████▍| 590M/622M [00:41<00:02, 16.1MiB/s]sugoi-models.zip:  95%|█████████▍| 590M/622M [00:41<00:02, 16.1MiB/s]
+#21 247.1 sugoi-models.zip:  96%|█████████▌| 594M/622M [00:41<00:01, 18.2MiB/s]sugoi-models.zip:  96%|█████████▌| 594M/622M [00:41<00:01, 18.2MiB/s]
+#21 247.3 sugoi-models.zip:  96%|█████████▌| 597M/622M [00:41<00:01, 17.1MiB/s]sugoi-models.zip:  96%|█████████▌| 598M/622M [00:41<00:01, 17.1MiB/s]
+#21 247.6 sugoi-models.zip:  97%|█████████▋| 602M/622M [00:42<00:01, 15.9MiB/s]
+#21 247.9 sugoi-models.zip:  97%|█████████▋| 605M/622M [00:42<00:01, 14.5MiB/s]sugoi-models.zip:  97%|█████████▋| 605M/622M [00:42<00:01, 14.5MiB/s]
+#21 248.2 sugoi-models.zip:  98%|█████████▊| 609M/622M [00:42<00:00, 14.3MiB/s]sugoi-models.zip:  98%|█████████▊| 609M/622M [00:42<00:00, 14.3MiB/s]
+#21 248.5 sugoi-models.zip:  99%|█████████▊| 613M/622M [00:42<00:00, 14.0MiB/s]sugoi-models.zip:  99%|█████████▊| 613M/622M [00:42<00:00, 14.0MiB/s]
+#21 248.8 sugoi-models.zip:  99%|█████████▉| 617M/622M [00:43<00:00, 14.6MiB/s]
+#21 249.0 sugoi-models.zip: 100%|█████████▉| 621M/622M [00:43<00:00, 14.5MiB/s]sugoi-models.zip: 100%|█████████▉| 621M/622M [00:43<00:00, 14.5MiB/s]
+#21 249.1 sugoi-models.zip: 100%|██████████| 622M/622M [00:43<00:00, 15.0MiB/s]
+#21 249.6  -- Extracting files
+#21 261.0 wrote /app/bd/models-expected.json (20 files)
+#21 261.0 models OK: 20 files
+#21 265.3 models OK: 20 files
+#21 DONE 271.7s
+#22 [stage-1  8/13] RUN rm -rf /tmp && mkdir /tmp && chmod 1777 /tmp
+#22 DONE 2.4s
+#23 [stage-1  9/13] COPY patches/ /app/bd/patches/
+#23 DONE 1.5s
+#24 [stage-1 10/13] RUN cd /app     && for p in /app/bd/patches/*.patch; do echo "applying $p"; git apply --verbose "$p" || exit 1; done     && python /app/bd/check_runtime.py --patches
+#24 DONE 2.3s
+#25 [stage-1 11/13] COPY entrypoint.py cuda_probe.py healthcheck.py /app/bd/
+#25 DONE 1.5s
+#26 [stage-1 12/13] COPY NOTICE.md VERSIONS.md /app/bd/
+#26 DONE 1.2s
+#27 [stage-1 13/13] WORKDIR /app
+#27 DONE 1.2s
+#28 DONE 13.4s
+#29 DONE 0.0s

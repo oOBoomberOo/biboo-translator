@@ -11,7 +11,8 @@
   ; A real uninstall stops Biboo and takes the stack down before any file is removed.
   ; Containers are removed, data folders are kept. With "Also delete my library"
   ; ticked, images and the library folder go too. If the stack can't be taken down
-  ; (Docker unavailable) or Biboo doesn't exit, nothing is removed.
+  ; (Docker unavailable) or Biboo doesn't exit, nothing is removed, and an error report
+  ; is saved to the Desktop (BibooSaveReport in installer.nsi).
   ${If} $UpdateMode <> 1
   ${AndIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
     ${If} $DeleteAppDataCheckboxState = 1
@@ -30,12 +31,13 @@
         StrCpy $R3 "$(bibooUninstallFailed)"
       ${EndIf}
       DetailPrint "$R3"
-      DetailPrint "$(bibooLogs)"
+      !insertmacro BibooSaveReport "$INSTDIR\${MAINBINARYNAME}.exe" "$R3"
+      DetailPrint "$BibooText"
       ${If} ${Silent}
       ${OrIf} $PassiveMode = 1
-        !insertmacro WriteErrorToConsole "$R3$\n$(bibooLogs)$\n"
+        !insertmacro WriteErrorToConsole "$BibooText$\n"
       ${Else}
-        MessageBox MB_OK|MB_ICONSTOP "$R3$\n$\n$(bibooLogs)"
+        MessageBox MB_OK|MB_ICONSTOP "$BibooText"
       ${EndIf}
       SetErrorLevel $R2
       Abort "$R3"

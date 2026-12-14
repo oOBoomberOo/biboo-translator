@@ -1,11 +1,13 @@
 //! Biboo Desktop backend.
 
+pub mod build_progress;
 pub mod commands;
 pub mod compose;
 pub mod control;
 pub mod copy;
 pub mod core;
 pub mod cover;
+pub mod crash;
 pub mod downloads;
 pub mod engine;
 pub mod error;
@@ -24,6 +26,7 @@ pub mod ports;
 pub mod process;
 pub mod provision;
 pub mod reader_update;
+pub mod report;
 pub mod runtime;
 pub mod series;
 pub mod settings;
@@ -36,6 +39,7 @@ pub mod tray;
 pub mod types;
 pub mod watchdog;
 pub mod watcher;
+pub mod window_log;
 
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -96,6 +100,7 @@ fn run_headless(mode: LaunchMode, paths: AppPaths) -> i32 {
             provision::say(&msg);
             provision::EXIT_USAGE
         }
+        LaunchMode::SaveReport => report::run_headless(&paths),
         LaunchMode::QuitForUpdate => quit_for_update(&paths),
         LaunchMode::StopStack { purge } => stop_stack(paths, purge),
         LaunchMode::Normal { .. } => 0,
@@ -198,11 +203,17 @@ fn stop_stack(paths: AppPaths, purge: bool) -> i32 {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let paths = AppPaths::new(AppPaths::default_root());
-    let _logs = logging::init(&paths.logs);
+    let logs = logging::init(&paths.logs);
     let mode = control::parse_args(std::env::args());
+    crash::install(paths.logs.clone(), mode.name());
     if !matches!(mode, LaunchMode::Normal { .. }) {
-        std::process::exit(run_headless(mode, paths));
+        let code = run_headless(mode, paths);
+        // `exit` runs no destructors: flush the log writers first, or the last lines
+        // (usually the failure) are lost.
+        drop(logs);
+        std::process::exit(code);
     }
+    let _logs = logs;
     let hidden = matches!(mode, LaunchMode::Normal { hidden: true });
     tracing::info!(
         version = env!("CARGO_PKG_VERSION"),
@@ -244,6 +255,8 @@ pub fn run() {
             commands::open_log_folder,
             commands::start_runtime,
             commands::get_setup_state,
+            commands::log_window_error,
+            commands::save_error_report,
             commands::scan_import_candidates,
             commands::add_import_folder,
             commands::start_import,

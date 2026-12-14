@@ -43,3 +43,7 @@ LangString bibooUninstallDockerUnavailable ${LANG_ENGLISH} "${PRODUCTNAME}'s tra
 LangString bibooUninstallStillRunning ${LANG_ENGLISH} "${PRODUCTNAME} is still running and didn't close. Close it from the tray, then uninstall again. Nothing was removed."
 LangString bibooUninstallFailed ${LANG_ENGLISH} "${PRODUCTNAME} couldn't be stopped. Nothing was removed."
 LangString bibooLogs ${LANG_ENGLISH} "Details are in the log folder: $LOCALAPPDATA\BibooDesktop\logs"
+LangString bibooSavingReport ${LANG_ENGLISH} "Saving an error report for the developer..."
+LangString bibooReportDesktop ${LANG_ENGLISH} "A report was saved to your Desktop: $BibooReportName. Send it to the developer."
+LangString bibooReportSaved ${LANG_ENGLISH} "A report was saved to $BibooReportPath. Send it to the developer."
+LangString bibooReportFailed ${LANG_ENGLISH} "The error report couldn't be saved: $BibooReportPath"

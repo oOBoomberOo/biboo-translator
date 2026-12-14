@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
+use crate::build_progress::{Subject, Tracker};
 use crate::compose::{self, ComposeInput};
 use crate::core::{Core, CoreRef};
 use crate::engine::{self, Engine};
@@ -180,16 +181,16 @@ impl Engine {
         let cli = self.require_cli().await?;
         let stack = self.stack().await?;
         let res = self.resources.clone();
+        // Four units (watcher, translator, reader, helper) of 1000 each; within a unit the
+        // fraction comes from `Tracker`, which never goes back.
+        const UNIT: u64 = 1000;
         let mut done_units = 0u64;
-        let total_units = 4u64;
-        for (svc, dir, label) in [
-            ("biboo", res.join("biboo"), "Preparing the watcher"),
-            (
-                "translator",
-                res.join("translator"),
-                "Downloading and preparing translation files",
-            ),
+        let total = 4 * UNIT;
+        for (svc, dir, subject) in [
+            ("biboo", res.join("biboo"), Subject::Watcher),
+            ("translator", res.join("translator"), Subject::Translator),
         ] {
+            let label = subject.label();
             let tag = images.get(svc).cloned().unwrap_or_default();
             let hash = {
                 let d = dir.clone();
@@ -200,7 +201,7 @@ impl Engine {
             let current = stack::image_label(cli, &tag, compose::CONTEXT_HASH_LABEL).await;
             if current.as_deref() == Some(hash.as_str()) {
                 done_units += 1;
-                progress(done_units * 100, total_units * 100, label);
+                progress(done_units * UNIT, total, label);
                 continue;
             }
             // Same build files under another version's tag: re-tag instead of rebuilding.
@@ -228,18 +229,29 @@ impl Engine {
                         dir.display()
                     )));
                 }
-                progress(done_units * 100, total_units * 100, label);
-                let mut on_step = |d: u64, t: u64| {
-                    // Map build steps into this unit for a smooth bar.
-                    let frac = (d * 100).checked_div(t).unwrap_or(0);
-                    progress(done_units * 100 + frac, total_units * 100, label);
+                progress(done_units * UNIT, total, label);
+                let steps = std::fs::read_to_string(dir.join("Dockerfile"))
+                    .map(|t| crate::build_progress::dockerfile_steps(&t))
+                    .unwrap_or(0);
+                let mut tracker = Tracker::new(subject).with_steps(steps);
+                let base = done_units * UNIT;
+                let mut on_line = |line: &str| {
+                    let before = tracker.per_mille();
+                    if tracker.feed(line).is_some() || tracker.per_mille() != before {
+                        progress(base + tracker.per_mille(), total, tracker.phrase());
+                    }
                 };
-                stack.build(svc, &mut on_step).await?;
+                stack.build(svc, &mut on_line).await?;
             }
             done_units += 1;
-            progress(done_units * 100, total_units * 100, label);
+            progress(done_units * UNIT, total, label);
         }
         for svc in crate::reader_update::UPDATED_SERVICES {
+            let subject = if svc == "suwayomi" {
+                Subject::Reader
+            } else {
+                Subject::Helper
+            };
             let image = images.get(svc).cloned().unwrap_or_default();
             // A channel tag (no digest yet) is pulled so a new stack starts on the
             // channel's current release; a recorded digest only when it is missing.
@@ -247,18 +259,17 @@ impl Engine {
                 done_units += 1;
                 continue;
             }
-            progress(
-                done_units * 100,
-                total_units * 100,
-                "Downloading the reader",
-            );
-            stack.pull(&[svc]).await?;
+            progress(done_units * UNIT, total, subject.label());
+            let mut tracker = Tracker::new(subject);
+            let base = done_units * UNIT;
+            let mut on_line = |line: &str| {
+                if tracker.feed(line).is_some() {
+                    progress(base, total, tracker.phrase());
+                }
+            };
+            stack.pull_with_progress(svc, &mut on_line).await?;
             done_units += 1;
-            progress(
-                done_units * 100,
-                total_units * 100,
-                "Downloading the reader",
-            );
+            progress(done_units * UNIT, total, subject.label());
         }
         Ok(())
     }

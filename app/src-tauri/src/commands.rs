@@ -171,6 +171,32 @@ pub async fn start_runtime(core: S<'_>) -> AppResult<()> {
     Ok(())
 }
 
+/// An error of the window, written to the app log (target `window`). Never fails.
+#[tauri::command]
+pub async fn log_window_error(
+    core: S<'_>,
+    message: String,
+    stack: Option<String>,
+    source: Option<String>,
+) -> AppResult<()> {
+    crate::window_log::record(
+        &core.window_errors,
+        &message,
+        stack.as_deref(),
+        source.as_deref(),
+    );
+    Ok(())
+}
+
+/// Writes `Biboo-report-<yyyyMMdd-HHmmss>.zip` to the Desktop and shows it in Explorer.
+#[tauri::command]
+pub async fn save_error_report(core: S<'_>) -> AppResult<SavedReport> {
+    let path = core.save_error_report().await?;
+    Ok(SavedReport {
+        path: path.to_string_lossy().into_owned(),
+    })
+}
+
 #[tauri::command]
 pub async fn get_setup_state(core: S<'_>) -> AppResult<SetupState> {
     Ok(core.setup.read().await.clone())

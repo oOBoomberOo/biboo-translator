@@ -1,0 +1,23 @@
+ suwayomi Pulling 
+ 2d429b9e73a6 Pulling fs layer 
+ 46b19e1b42d1 Pulling fs layer 
+ 6c1f7c1a9b24 Pulling fs layer 
+ 2d429b9e73a6 Downloading [>                                                  ]  295.2kB/29.75MB
+ 46b19e1b42d1 Downloading [>                                                  ]  539.2kB/53.9MB
+ 2d429b9e73a6 Downloading [=============>                                     ]  8.123MB/29.75MB
+ 46b19e1b42d1 Downloading [======>                                            ]  6.991MB/53.9MB
+ 6c1f7c1a9b24 Downloading [>                                                  ]  1.081MB/107.4MB
+ 2d429b9e73a6 Verifying Checksum 
+ 2d429b9e73a6 Download complete 
+ 2d429b9e73a6 Extracting [>                                                  ]  294.9kB/29.75MB
+ 46b19e1b42d1 Downloading [===============================>                   ]  33.94MB/53.9MB
+ 6c1f7c1a9b24 Downloading [===================>                               ]  41.93MB/107.4MB
+ 2d429b9e73a6 Pull complete 
+ 46b19e1b42d1 Download complete 
+ 6c1f7c1a9b24 Downloading [==================================================>]  107.4MB/107.4MB
+ 6c1f7c1a9b24 Download complete 
+ 46b19e1b42d1 Extracting [==================================================>]  53.9MB/53.9MB
+ 46b19e1b42d1 Pull complete 
+ 6c1f7c1a9b24 Extracting [==================================================>]  107.4MB/107.4MB
+ 6c1f7c1a9b24 Pull complete 
+ suwayomi Pulled 

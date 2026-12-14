@@ -67,17 +67,6 @@ pub fn parse_ps(stdout: &str) -> Vec<ServiceState> {
         .collect()
 }
 
-/// Build progress from `--progress plain` lines like `#7 [translator 3/12] RUN ...`.
-pub fn parse_build_step(line: &str) -> Option<(u64, u64)> {
-    let open = line.find('[')?;
-    let close = line[open..].find(']')? + open;
-    let inner = &line[open + 1..close];
-    let frac = inner.split_whitespace().last()?;
-    let (a, b) = frac.split_once('/')?;
-    let (a, b) = (a.trim().parse().ok()?, b.trim().parse().ok()?);
-    (b > 0 && a <= b).then_some((a, b))
-}
-
 fn cmd_err(context: &str, e: CmdError) -> AppError {
     AppError::new(
         ErrorCode::Internal,
@@ -207,11 +196,12 @@ impl Stack {
             .map_err(|e| pull_error(services, e))
     }
 
-    /// Builds one service, reporting `(done, total)` build steps.
+    /// Builds one service. Every output line goes to the setup log and to `on_line`
+    /// (which turns it into plain progress, see `build_progress`).
     pub async fn build(
         &self,
         service: &str,
-        on_step: &mut (dyn FnMut(u64, u64) + Send),
+        on_line: &mut (dyn FnMut(&str) + Send),
     ) -> AppResult<()> {
         let mut a = self.base_args();
         a.extend([
@@ -221,18 +211,37 @@ impl Stack {
             service.to_string(),
         ]);
         let cmd = self.cli.command(&a);
-        let mut best = (0u64, 0u64);
         let r = process::run_streaming(cmd, Duration::from_secs(4 * 3600), |line| {
             tracing::info!(target: "setup", "[build {service}] {line}");
-            if let Some((d, t)) = parse_build_step(line) {
-                if t >= best.1 && (t > best.1 || d > best.0) {
-                    best = (d, t);
-                    on_step(d, t);
-                }
-            }
+            on_line(line);
         })
         .await;
         check(&format!("docker compose build {service}"), r).map(|_| ())
+    }
+
+    /// Downloads one service's image with per-layer progress lines (to the setup log
+    /// and `on_line`), where `pull` is quiet.
+    pub async fn pull_with_progress(
+        &self,
+        service: &str,
+        on_line: &mut (dyn FnMut(&str) + Send),
+    ) -> AppResult<()> {
+        let mut a = self.base_args();
+        a.extend([
+            "--progress".to_string(),
+            "plain".into(),
+            "pull".into(),
+            service.to_string(),
+        ]);
+        let cmd = self.cli.command(&a);
+        let r = process::run_streaming(cmd, Duration::from_secs(3600), |line| {
+            tracing::info!(target: "setup", "[pull {service}] {line}");
+            on_line(line);
+        })
+        .await;
+        check(&format!("docker compose pull {service}"), r)
+            .map(|_| ())
+            .map_err(|e| pull_error(&[service], e))
     }
 }
 
@@ -353,16 +362,5 @@ mod tests {
             pull_error(&["suwayomi"], full).message,
             "Your disk is full."
         );
-    }
-
-    #[test]
-    fn build_steps() {
-        assert_eq!(
-            parse_build_step("#7 [translator 3/12] RUN pip install"),
-            Some((3, 12))
-        );
-        assert_eq!(parse_build_step("#5 [ 2/9] COPY . ."), Some((2, 9)));
-        assert_eq!(parse_build_step("#3 [internal] load metadata"), None);
-        assert_eq!(parse_build_step("#12 DONE 0.3s"), None);
     }
 }

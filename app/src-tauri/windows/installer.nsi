@@ -152,6 +152,13 @@ Var CmdLineInstallDir
 ; and 1 when a running Biboo was stopped for the install (started again on failure).
 Var BibooExe
 Var BibooWasRunning
+; Biboo: the error report saved when the install or uninstall fails (BibooSaveReport),
+; and the message shown for the failure.
+Var BibooReportCode
+Var BibooReportPath
+Var BibooReportName
+Var BibooReportDir
+Var BibooText
 
 ; Macros and variables only, with no instructions and no dependency on installer
 ; state, so that they stay safe to include from anywhere in a template
@@ -399,18 +406,44 @@ Function .onInit
   ; Biboo: no downgrade check (stock: SemverCompare against DisplayVersion).
 FunctionEnd
 
-; Biboo: stops the install after a failed step before anything was installed: the
-; message (a box when interactive, the console when silent or passive), where the
-; logs are, the step's exit code, and a Biboo that was stopped for the install runs
-; again from the files that are still in place.
+; Biboo: after a failure, `<exe> --save-report` writes an error report to the Desktop and
+; prints its path. $BibooText becomes the failure's sentence and where the report is, or,
+; when no report could be saved, the sentence and the log folder. Used by the install
+; (BibooStop) and the uninstall (hooks.nsh); `exe` is the Biboo.exe that can run there.
+!macro BibooSaveReport exe message
+  DetailPrint "$(bibooSavingReport)"
+  nsExec::ExecToStack '"${exe}" --save-report'
+  Pop $BibooReportCode
+  Pop $BibooReportPath
+  ${If} $BibooReportCode == 0
+  ${AndIf} ${FileExists} "$BibooReportPath"
+    ${GetFileName} "$BibooReportPath" $BibooReportName
+    ${GetParent} "$BibooReportPath" $BibooReportDir
+    ${If} $BibooReportDir == $DESKTOP
+      StrCpy $BibooText "${message}  $(bibooReportDesktop)"
+    ${Else}
+      StrCpy $BibooText "${message}  $(bibooReportSaved)"
+    ${EndIf}
+  ${Else}
+    ; The exe's output is its plain error message here.
+    DetailPrint "$(bibooReportFailed)"
+    StrCpy $BibooText "${message}$\n$(bibooLogs)"
+  ${EndIf}
+!macroend
+
+; Biboo: stops the install after a failed step before anything was installed: an error
+; report, the message (a box when interactive, the console when silent or passive), the
+; step's exit code, and a Biboo that was stopped for the install runs again from the
+; files that are still in place.
 !macro BibooStop message code
   DetailPrint "${message}"
-  DetailPrint "$(bibooLogs)"
+  !insertmacro BibooSaveReport "$BibooExe" "${message}"
+  DetailPrint "$BibooText"
   ${If} ${Silent}
   ${OrIf} $PassiveMode = 1
-    !insertmacro WriteErrorToConsole "${message}$\n$(bibooLogs)$\n"
+    !insertmacro WriteErrorToConsole "$BibooText$\n"
   ${Else}
-    MessageBox MB_OK|MB_ICONSTOP "${message}$\n$\n$(bibooLogs)"
+    MessageBox MB_OK|MB_ICONSTOP "$BibooText"
   ${EndIf}
   ${If} $BibooWasRunning = 1
   ${AndIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"

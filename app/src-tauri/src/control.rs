@@ -40,8 +40,26 @@ pub enum LaunchMode {
         resources: PathBuf,
         install_dir: PathBuf,
     },
+    /// Writes an error report to the Desktop and prints its path (the installer runs it
+    /// when it fails).
+    SaveReport,
     /// A headless flag with missing or wrong arguments.
     Usage(String),
+}
+
+impl LaunchMode {
+    /// The mode's name in crash files and reports.
+    pub fn name(&self) -> &'static str {
+        match self {
+            LaunchMode::Normal { .. } => "app",
+            LaunchMode::QuitForUpdate => "quit-for-update",
+            LaunchMode::StopStack { .. } => "stop-stack",
+            LaunchMode::Preflight => "preflight",
+            LaunchMode::Provision { .. } => "provision",
+            LaunchMode::SaveReport => "save-report",
+            LaunchMode::Usage(_) => "usage",
+        }
+    }
 }
 
 pub fn parse_args<I: IntoIterator<Item = String>>(args: I) -> LaunchMode {
@@ -66,6 +84,8 @@ pub fn parse_args<I: IntoIterator<Item = String>>(args: I) -> LaunchMode {
         }
     } else if has("--preflight") {
         LaunchMode::Preflight
+    } else if has("--save-report") {
+        LaunchMode::SaveReport
     } else if has("--quit-for-update") {
         LaunchMode::QuitForUpdate
     } else if has("--stop-stack") {
@@ -214,6 +234,11 @@ mod tests {
             parse_args(s(&["Biboo.exe", "--preflight"])),
             LaunchMode::Preflight
         );
+        assert_eq!(
+            parse_args(s(&["Biboo.exe", "--save-report"])),
+            LaunchMode::SaveReport
+        );
+        assert_eq!(LaunchMode::SaveReport.name(), "save-report");
         // The retired installer hook is an ordinary start now, not a stack switch.
         assert_eq!(
             parse_args(s(&["Biboo.exe", "--switch-stack"])),

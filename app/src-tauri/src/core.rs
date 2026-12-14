@@ -61,6 +61,10 @@ pub struct Core {
     pub exiting: AtomicBool,
     /// Set once the start (bringing up the provisioned stack) has finished.
     pub started: AtomicBool,
+    /// Rate limit of `log_window_error`.
+    pub window_errors: std::sync::Mutex<crate::window_log::Limiter>,
+    /// Held while an error report is written (one at a time).
+    pub report_lock: Mutex<()>,
 }
 
 impl std::ops::Deref for Core {
@@ -120,6 +124,8 @@ impl Core {
             window_visible: AtomicBool::new(false),
             exiting: AtomicBool::new(false),
             started: AtomicBool::new(false),
+            window_errors: std::sync::Mutex::new(Default::default()),
+            report_lock: Mutex::new(()),
         });
         let initial = core.initial_setup();
         // No await needed: nobody else holds the lock yet.
@@ -175,6 +181,27 @@ impl Core {
         }
         tracing::warn!(series_id, %title, "translated copy not found in the reader; opening the original");
         page(series_id)
+    }
+
+    /// Writes an error report to the Desktop and shows it in Explorer.
+    pub async fn save_error_report(&self) -> AppResult<PathBuf> {
+        let _one_at_a_time = self
+            .report_lock
+            .try_lock()
+            .map_err(|_| crate::error::AppError::busy())?;
+        let view = crate::report::AppView {
+            setup: self.setup.read().await.clone(),
+            problems: self.overview().await.problems,
+            gpu: self.gpu.read().await.clone(),
+            runtime: self.runtime.read().await.clone(),
+            cli: self.cli().await,
+        };
+        let path = crate::report::save(&self.paths, "app", Some(view)).await?;
+        use tauri_plugin_opener::OpenerExt;
+        if let Err(e) = self.app.opener().reveal_item_in_dir(&path) {
+            tracing::warn!(%e, path = %path.display(), "could not show the report in Explorer");
+        }
+        Ok(path)
     }
 
     // ------------------------------------------------------------- events

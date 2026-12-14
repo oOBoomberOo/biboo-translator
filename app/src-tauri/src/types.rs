@@ -249,6 +249,13 @@ pub struct QueueSummary {
     pub next: Vec<QueueNext>,
 }
 
+/// `save_error_report`'s result.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedReport {
+    pub path: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Problem {
