@@ -1,0 +1,12 @@
+# Text files are stored and checked out with LF on every machine. Prettier
+# checks for LF, and a Windows checkout with core.autocrlf would otherwise
+# hand it CRLF files.
+* text=auto eol=lf
+
+# Files that end up inside Linux containers keep LF line endings on Windows.
+images/** text eol=lf
+*.patch -text
+
+*.png binary
+*.ico binary
+*.icns binary
