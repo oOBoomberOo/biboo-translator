@@ -176,13 +176,14 @@ pub trait Docker {
 /// available. Returns the engine and Compose versions too.
 pub async fn collect_containers<D: Docker>(
     docker: Option<&D>,
+    services: &[&str],
 ) -> (Option<(Option<String>, Option<String>)>, Containers) {
     let Some(d) = docker else {
         return (None, Containers::NotAvailable);
     };
     let versions = d.versions().await;
     let mut logs = Vec::new();
-    for svc in compose::SERVICES {
+    for &svc in services {
         logs.push((svc.to_string(), d.service_log(svc).await));
     }
     let ps = d.ps().await;
@@ -392,9 +393,15 @@ pub async fn snapshot(paths: &AppPaths, launch_mode: &str, app: Option<AppView>)
             )
         }
     };
+    // The user's own Suwayomi isn't in Biboo's stack: only Biboo's services have logs.
+    let external = matches!(
+        settings::load(&paths.settings_file()),
+        Ok(settings::Loaded::Existing { settings, .. }) if settings.uses_external_reader()
+    );
+    let services = compose::services(external);
     let (versions, containers) = match cli {
-        Some(c) => collect_containers(Some(&CliDocker(c))).await,
-        None => collect_containers::<CliDocker>(None).await,
+        Some(c) => collect_containers(Some(&CliDocker(c)), services).await,
+        None => collect_containers::<CliDocker>(None, services).await,
     };
     Snapshot {
         app_version: env!("CARGO_PKG_VERSION").into(),
@@ -582,17 +589,59 @@ pub fn build_entries(
         ),
         (None, _) => "unknown (no settings yet)".into(),
     };
-    let reader = format!(
-        "{} (channel {})",
-        persisted
-            .as_ref()
-            .and_then(|p| p.reader_version.clone())
-            .unwrap_or_else(|| "unknown".into()),
-        settings
-            .as_ref()
-            .map(|s| s.reader_channel().as_str().to_string())
-            .unwrap_or_else(|| "unknown".into())
-    );
+    let external = settings
+        .as_ref()
+        .filter(|s| s.uses_external_reader())
+        .map(|s| s.advanced.external_reader.clone());
+    let reader = match &external {
+        // Address, version and login kind; never the password.
+        Some(e) => format!(
+            "your own Suwayomi at {}, version {}, {}",
+            e.url,
+            persisted
+                .as_ref()
+                .and_then(|p| p.external_reader_version.clone())
+                .unwrap_or_else(|| "unknown".into()),
+            if e.username.trim().is_empty() {
+                "no login".to_string()
+            } else {
+                format!("login as {}", e.username.trim())
+            }
+        ),
+        None => format!(
+            "{} (channel {})",
+            persisted
+                .as_ref()
+                .and_then(|p| p.reader_version.clone())
+                .unwrap_or_else(|| "unknown".into()),
+            settings
+                .as_ref()
+                .map(|s| s.reader_channel().as_str().to_string())
+                .unwrap_or_else(|| "unknown".into())
+        ),
+    };
+    let reader_folders = external.as_ref().map(|e| {
+        let check = |l: &settings::Location, write: bool| match l.host_folder() {
+            None => "checked by Docker".to_string(),
+            Some(p) if !p.is_dir() => "not found".to_string(),
+            Some(p) if write => {
+                let probe = p.join(".biboo-report-check");
+                match std::fs::write(&probe, b"").and_then(|_| std::fs::remove_file(&probe)) {
+                    Ok(()) => "found, writable".to_string(),
+                    Err(e) => format!("found, not writable ({e})"),
+                }
+            }
+            Some(_) => "found".to_string(),
+        };
+        (
+            format!(
+                "{} ({})",
+                e.downloads.describe(),
+                check(&e.downloads, false)
+            ),
+            format!("{} ({})", e.local.describe(), check(&e.local, true)),
+        )
+    });
     let free = match fsutil::free_space(&paths.root) {
         Ok(b) => fsutil::human_bytes(b),
         Err(e) => format!("unknown ({e})"),
@@ -642,6 +691,20 @@ pub fn build_entries(
         ("Ports", ports),
         ("Reader", reader),
         (
+            "Reader downloads",
+            reader_folders
+                .as_ref()
+                .map(|f| f.0.clone())
+                .unwrap_or_else(|| "in Biboo's library".into()),
+        ),
+        (
+            "Reader local source",
+            reader_folders
+                .as_ref()
+                .map(|f| f.1.clone())
+                .unwrap_or_else(|| "in Biboo's library".into()),
+        ),
+        (
             "Free disk on the data drive",
             format!("{free} ({})", paths.root.display()),
         ),
@@ -661,7 +724,11 @@ pub fn build_entries(
             t.push_str(&format!("  - {p}\n"));
         }
     }
-    t.push_str(&format!("{containers_line}\n{logs_line}\n"));
+    t.push_str(&format!("{containers_line}\n"));
+    if external.is_some() {
+        t.push_str("Your own Suwayomi's container log is not included: Biboo doesn't run it.\n");
+    }
+    t.push_str(&format!("{logs_line}\n"));
 
     entries.insert(
         0,
@@ -881,7 +948,8 @@ mod tests {
             "Biboo crashed",
         )
         .unwrap();
-        let (versions, containers) = collect_containers(Some(&FakeDocker)).await;
+        let (versions, containers) =
+            collect_containers(Some(&FakeDocker), &compose::SERVICES).await;
         let runtime = RuntimeStatus {
             kind: RuntimeKind::DockerDesktop,
             state: RuntimeState::Running,
@@ -1088,6 +1156,48 @@ mod tests {
         assert_eq!(
             redact_text("a: 1\r\n  - TOKEN=x\nb=2"),
             "a: 1\r\n  - TOKEN= <redacted>\nb=2"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_report_describes_the_users_own_suwayomi_without_its_password() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = data_folder(&dir.path().join("BibooDesktop"));
+        let local = dir.path().join("their-local");
+        std::fs::create_dir_all(&local).unwrap();
+        let mut s: Value =
+            serde_json::from_slice(&std::fs::read(paths.settings_file()).unwrap()).unwrap();
+        s["advanced"]["readerMode"] = "external".into();
+        s["advanced"]["externalReader"] = serde_json::json!({
+            "url": "http://localhost:4567",
+            "username": "me",
+            "password": "s3cret-pw",
+            "downloads": {"kind": "volume", "volume": "suwayomi_data", "subpath": "downloads"},
+            "local": {"kind": "folder", "path": local.to_string_lossy()}
+        });
+        std::fs::write(paths.settings_file(), serde_json::to_vec(&s).unwrap()).unwrap();
+        let mut p: Persisted = fsutil::read_json(&paths.app_state_file()).unwrap().unwrap();
+        p.external_reader_version = Some("v2.0.1727".into());
+        fsutil::atomic_write_json(&paths.app_state_file(), &p).unwrap();
+
+        let (_, containers) = collect_containers(Some(&FakeDocker), compose::services(true)).await;
+        let s = snap(containers, "Docker Desktop (running)".into());
+        let z = write(&paths, &s, dir.path(), LOG_CAP_BYTES);
+        let r = text(&z, "report.txt");
+        assert!(r.contains("Reader: your own Suwayomi at http://localhost:4567, version v2.0.1727, login as me"), "{r}");
+        assert!(r.contains("Reader downloads: Docker volume suwayomi_data, folder downloads (checked by Docker)"), "{r}");
+        assert!(r.contains("(found, writable)"), "{r}");
+        assert!(r.contains("container log is not included"), "{r}");
+        assert!(z.iter().all(|(n, _)| n != "containers/suwayomi.log"));
+        assert!(
+            z.iter()
+                .all(|(_, b)| !String::from_utf8_lossy(b).contains("s3cret-pw")),
+            "the password stays out"
+        );
+        assert_eq!(
+            std::fs::read_dir(&local).unwrap().count(),
+            0,
+            "the write check leaves nothing"
         );
     }
 }

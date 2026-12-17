@@ -532,6 +532,13 @@ impl crate::engine::Engine {
     /// Records the release of a running reader: shown in Advanced, and the newest one is
     /// remembered as the release that has opened this library's database.
     pub async fn note_reader_release(&self, version: &str) {
+        if self.external_reader().await {
+            // Not Biboo's database: only shown and reported.
+            let v = version.to_string();
+            self.update_persisted(|p| p.external_reader_version = Some(v))
+                .await;
+            return;
+        }
         if crate::import::parse_suwayomi_version(version).is_none() {
             return;
         }
@@ -598,6 +605,9 @@ impl Core {
 
     /// Preview -> stable: allowed only when stable can read the library's database.
     pub async fn check_stable_allowed(&self) -> AppResult<()> {
+        if self.external_reader().await {
+            return Ok(());
+        }
         let cli = self.require_cli().await?;
         let tag = channel_image("suwayomi", ReaderChannel::Stable).expect("reader image");
         // A failed pull falls back to a local copy; with neither, the release is unknown
@@ -641,6 +651,11 @@ impl Core {
     /// Pulls each service's channel tag and moves the service to it when it changed.
     /// Returns true when an update had to wait.
     pub async fn check_for_updates(self: &Arc<Self>) -> bool {
+        if self.external_reader().await {
+            // The user's own Suwayomi is theirs to update; Biboo's reader isn't running.
+            tracing::debug!(target: "setup", "own Suwayomi in use; no reader update check");
+            return false;
+        }
         let Some(cli) = self.cli().await else {
             tracing::info!(target: "setup", "update check waits for Docker");
             return true;
@@ -780,6 +795,7 @@ impl Core {
                     attempts: 1,
                     last_attempt_at: fsutil::now_iso(),
                     cover_url: None,
+                    fix_in_settings: false,
                 });
             }
         }

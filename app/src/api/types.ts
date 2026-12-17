@@ -11,7 +11,9 @@ export type ErrorCode =
   | "busy" // another long operation is running
   | "diskFull"
   | "io"
-  | "internal";
+  | "internal"
+  | "readerUnreachable" // the user's own Suwayomi doesn't answer at its address
+  | "readerLogin"; // the user's own Suwayomi wants a login Biboo doesn't have, or refused it
 
 export interface AppError {
   code: ErrorCode;
@@ -63,6 +65,8 @@ export interface NowStatus {
     pages: number;
     startedAt: string;
   };
+  /** The cause is a setting: offer Open Settings and Check again instead of Repair setup. */
+  fixInSettings?: boolean;
 }
 
 export interface QueueSummary {
@@ -87,6 +91,8 @@ export interface Problem {
   attempts: number;
   lastAttemptAt: string;
   coverUrl?: string;
+  /** The fix is a setting: offer Open Settings next to Try again. */
+  fixInSettings?: boolean;
 }
 
 export interface RecentGroup {
@@ -145,6 +151,41 @@ export interface AdvancedSettings {
   detectionSensitivity: number;
   /** Release channel the reader follows. Stable -> preview is allowed, preview -> stable is refused. */
   readerChannel: "stable" | "preview";
+  /** Biboo's own Suwayomi, or one the user already has. */
+  readerMode: "managed" | "external";
+  /** The user's own Suwayomi. Kept while readerMode is "managed". */
+  externalReader: ExternalReader;
+}
+
+/** A folder on this PC, or a folder inside a Docker volume. */
+export interface ReaderLocation {
+  kind: "folder" | "volume";
+  /** kind "folder": full path. */
+  path: string;
+  /** kind "volume": the volume's name. */
+  volume: string;
+  /** kind "volume": folder inside the volume ("" for its root). */
+  subpath: string;
+}
+
+export interface ExternalReader {
+  /** e.g. http://localhost:4567 */
+  url: string;
+  username: string;
+  /** Always "" from the backend; send it only to set a new one. */
+  password: string;
+  downloads: ReaderLocation;
+  local: ReaderLocation;
+}
+
+/** What `detect_external_reader` found out from an address. */
+export interface DetectedReader {
+  url: string;
+  version?: string;
+  downloads?: ReaderLocation;
+  local?: ReaderLocation;
+  downloadsAsCbz?: boolean;
+  foundBy: string;
 }
 
 export interface Settings {
@@ -159,11 +200,17 @@ export interface Settings {
   advanced: AdvancedSettings;
   /** Read-only: the reader release that runs and when Biboo last looked for a newer one. */
   reader: { version?: string; checkedAt?: string };
+  /** Read-only: the own Suwayomi's password is saved (it is never sent to the window). */
+  externalReaderPasswordSet: boolean;
 }
 
 /** `update_settings` takes a deep partial of Settings. */
-export type SettingsPatch = Partial<Omit<Settings, "advanced" | "availableTargetLanguages" | "reader">> & {
-  advanced?: Partial<AdvancedSettings>;
+export type SettingsPatch = Partial<
+  Omit<Settings, "advanced" | "availableTargetLanguages" | "reader" | "externalReaderPasswordSet">
+> & {
+  advanced?: Partial<Omit<AdvancedSettings, "externalReader">> & {
+    externalReader?: Partial<ExternalReader>;
+  };
 };
 
 export interface ImportCandidate {
@@ -214,7 +261,7 @@ export interface MatchingArgs {
   enabled: boolean;
 }
 
-export type FolderPurpose = "library" | "import";
+export type FolderPurpose = "library" | "import" | "suwayomi";
 
 export interface WindowErrorReport {
   message: string;
@@ -276,6 +323,8 @@ export interface BibooApi {
   getLibraryMoveProgress(): Promise<ImportProgress>;
   /** Runs the installer's setup steps again, in the app. Progress arrives as `setup-progress`. */
   repairSetup(): Promise<void>;
+  /** Connects to the user's own Suwayomi with what they typed and finds its folders. Saves nothing. */
+  detectExternalReader(reader: ExternalReader): Promise<DetectedReader>;
   /** Writes an error from the window to the log. Never rejects. */
   logWindowError(report: WindowErrorReport): Promise<void>;
   /** Saves a zip with settings and logs to the Desktop and shows it in Explorer. Can take half a minute. */

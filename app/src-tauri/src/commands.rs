@@ -108,6 +108,8 @@ pub async fn update_settings(core: S<'_>, patch: Value) -> AppResult<SettingsWir
 pub enum FolderPurpose {
     Library,
     Import,
+    /// One of the user's own Suwayomi folders.
+    Suwayomi,
 }
 
 /// Native folder picker, run by the backend (the window has no dialog permission).
@@ -119,6 +121,7 @@ pub async fn choose_folder(
     let title = match purpose {
         FolderPurpose::Library => "Choose a folder for your library",
         FolderPurpose::Import => "Choose the folder of your existing setup",
+        FolderPurpose::Suwayomi => "Choose your Suwayomi's folder",
     };
     let mut builder = app.dialog().file().set_title(title);
     if let Some(w) = tauri::Manager::get_webview_window(&app, "main") {
@@ -240,4 +243,14 @@ pub async fn get_library_move_progress(core: S<'_>) -> AppResult<ImportProgress>
 #[tauri::command]
 pub async fn repair_setup(core: S<'_>) -> AppResult<()> {
     core.inner().start_repair().await
+}
+
+/// Connects to the user's own Suwayomi with what they typed and finds its folders.
+/// Changes nothing; Settings saves the result.
+#[tauri::command]
+pub async fn detect_external_reader(
+    core: S<'_>,
+    reader: crate::settings::ExternalReader,
+) -> AppResult<crate::external_reader::Detected> {
+    core.detect_external_reader(&reader).await
 }

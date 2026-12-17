@@ -2,6 +2,8 @@ import fs from "fs/promises";
 import os from "os";
 import path from "path";
 
+import { zipSync } from "fflate";
+
 import type { TranslatorApi } from "../src/api";
 import { Watcher, type WatcherConfig } from "../src/watcher";
 
@@ -79,6 +81,27 @@ export async function addChapter(
 		await Bun.write(path.join(dir, `${String(i).padStart(3, "0")}.png`), png(40, 60));
 	}
 	return dir;
+}
+
+/** The same chapter as `addChapter`, downloaded as `<chapter>.cbz` (Suwayomi's "download as CBZ"). */
+export async function addCbzChapter(
+	fixture: Fixture,
+	options: { series: string; title: string; pages?: number; extension?: string; pageDir?: string },
+): Promise<string> {
+	const dir = path.join(fixture.lookupDir, options.extension ?? "Test Source (JA)", options.series);
+	await fs.mkdir(dir, { recursive: true });
+	const files: Record<string, Uint8Array> = {
+		"ComicInfo.xml": new TextEncoder().encode(
+			`<?xml version="1.0" encoding="utf-8"?>\n<ComicInfo><Title>${options.title}</Title><Series>${options.series}</Series></ComicInfo>`,
+		),
+	};
+	// Written out of order: pages are read in page-number order, not archive order.
+	for (let i = options.pages ?? 2; i >= 1; i--) {
+		files[`${options.pageDir ?? ""}${String(i).padStart(3, "0")}.png`] = png(40 + i, 60);
+	}
+	const file = path.join(dir, `${options.title}.cbz`);
+	await Bun.write(file, zipSync(files));
+	return file;
 }
 
 export function createWatcher(

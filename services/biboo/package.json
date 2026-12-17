@@ -18,6 +18,7 @@
 		"dotenv": "^17.2.3",
 		"events": "^3.3.0",
 		"fast-xml-parser": "^5.3.2",
+		"fflate": "0.8.2",
 		"typed-emitter": "^2.1.0"
 	}
 }

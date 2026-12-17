@@ -81,13 +81,9 @@ async fn load(core: &CoreRef, id: i64) -> Option<Vec<u8>> {
             }
         }
         if bytes.is_none() && crate::ops::safe_component(&m.title) {
-            let local = core
-                .library_dir()
-                .await
-                .join("local")
-                .join(&m.title)
-                .join("cover.jpg");
-            bytes = std::fs::read(local).ok();
+            if let Some(local) = core.local_folder().await {
+                bytes = std::fs::read(local.join(&m.title).join("cover.jpg")).ok();
+            }
         }
     }
     match bytes {

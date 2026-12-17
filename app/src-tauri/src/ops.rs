@@ -121,6 +121,12 @@ impl Core {
         // A new library folder is a move, not a switch.
         let new_library = next.advanced.library_dir.clone();
         let mut move_to = None;
+        if !same_path(&new_library, &current.advanced.library_dir) && next.uses_external_reader() {
+            return Err(AppError::invalid(
+                "Biboo's library isn't in use while Biboo works with your own Suwayomi.",
+            )
+            .with_field("advanced.libraryDir"));
+        }
         if !same_path(&new_library, &current.advanced.library_dir) {
             self.check_library_target(
                 Path::new(&current.advanced.library_dir),
@@ -176,7 +182,23 @@ impl Core {
             watcher::save_rules(&self.paths.watcher_settings(), &rules)?;
             self.rebuild_rows().await;
         }
-        let stack_relevant = old.advanced.reader_port != new.advanced.reader_port
+        let reader_changed = old.advanced.reader_mode != new.advanced.reader_mode
+            || (new.uses_external_reader()
+                && old.advanced.external_reader != new.advanced.external_reader);
+        if reader_changed {
+            // A new address or login starts a new session.
+            *self.reader_session.lock().await = Default::default();
+            *self.schema.write().await = None;
+            self.library.write().await.clear();
+            self.local_entries.write().await.clear();
+            tracing::info!(
+                target: "setup",
+                mode = ?new.advanced.reader_mode,
+                "reader changed in settings"
+            );
+        }
+        let stack_relevant = reader_changed
+            || old.advanced.reader_port != new.advanced.reader_port
             || old.advanced.translator_port != new.advanced.translator_port
             || old.advanced.gpu != new.advanced.gpu
             || old.target_language != new.target_language
@@ -193,6 +215,15 @@ impl Core {
                     core.decide_gpu(&t, true).await;
                 }
                 let r = async {
+                    if reader_changed {
+                        // Writes the stack file, brings it up (Biboo's reader comes back or
+                        // goes away as an orphan) and checks the user's Suwayomi.
+                        core.write_stack_files(&images).await?;
+                        core.start_stack().await?;
+                        core.check_external_reader().await;
+                        core.refresh_kick.notify_one();
+                        return Ok(());
+                    }
                     core.write_stack_files(&images).await?;
                     // compose recreates only the services whose configuration changed;
                     // the translator config file is re-read per page by the watcher.
@@ -494,6 +525,21 @@ impl Core {
     }
 
     pub async fn retry_problem(self: &Arc<Self>, id: &str) -> AppResult<()> {
+        if id.starts_with(crate::external_reader::PROBLEM_PREFIX) {
+            // "Check again": a fixed folder needs the watcher (re)started too.
+            let had_folders = id == crate::external_reader::FOLDERS_PROBLEM_ID;
+            let problems = self.check_external_reader().await;
+            if had_folders
+                && !problems
+                    .iter()
+                    .any(|p| p.id == crate::external_reader::FOLDERS_PROBLEM_ID)
+            {
+                let _guard = self.long_op.try_lock().map_err(|_| AppError::busy())?;
+                self.start_stack().await?;
+            }
+            self.refresh_kick.notify_one();
+            return Ok(());
+        }
         if id == crate::provision::REPAIR_PROBLEM_ID {
             return self.start_repair().await;
         }
@@ -550,6 +596,10 @@ impl Core {
     // ------------------------------------------------------------- import
 
     pub async fn scan_import_candidates(&self, include_handled: bool) -> Vec<ImportCandidate> {
+        // Importing copies a setup into Biboo's own reader, which isn't in use now.
+        if self.external_reader().await {
+            return Vec::new();
+        }
         let mut found: Vec<FoundSetup> = Vec::new();
         // Right after launch the runtime may not be detected yet; without this the window's
         // first (and only automatic) scan misses every Compose setup.
@@ -694,6 +744,11 @@ impl Core {
     }
 
     pub async fn start_import(self: &Arc<Self>, id: &str) -> AppResult<()> {
+        if self.external_reader().await {
+            return Err(AppError::invalid(
+                "Biboo works with your own Suwayomi now, so there's nothing to import.",
+            ));
+        }
         let (cand, found) = self.candidate(id).await?;
         if self.long_op.try_lock().is_err() {
             return Err(AppError::busy());

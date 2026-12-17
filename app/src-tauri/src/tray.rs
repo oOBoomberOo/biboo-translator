@@ -144,6 +144,7 @@ mod tests {
                 state: NowState::Idle,
                 message: None,
                 current: None,
+                fix_in_settings: false,
             },
             up_next: QueueSummary::default(),
             problems: vec![],
@@ -172,6 +173,7 @@ mod tests {
             attempts: 3,
             last_attempt_at: String::new(),
             cover_url: None,
+            fix_in_settings: false,
         });
         assert_eq!(state_for(&o), TrayState::Attention);
         for i in [ICON_IDLE, ICON_TRANSLATING, ICON_ATTENTION] {

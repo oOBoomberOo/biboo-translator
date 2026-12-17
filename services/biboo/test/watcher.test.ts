@@ -7,6 +7,7 @@ import { BlankPageError, UnsupportedImageError, inspectImage } from "../src/imag
 import { loadState } from "../src/state";
 import { getDestination } from "../src/suwayomi";
 import {
+	addCbzChapter,
 	addChapter,
 	createFixture,
 	createWatcher,
@@ -250,5 +251,58 @@ describe("image inspection", () => {
 		expect(() => inspectImage(png(800, 1200), "image/jpeg")).toThrow(UnsupportedImageError);
 		expect(() => inspectImage(png(800, 1200), "image/png")).not.toThrow();
 		expect(new BlankPageError(1, 1).message).toContain("1x1");
+	});
+});
+
+describe("CBZ downloads", () => {
+	test("a chapter downloaded as CBZ is found, translated page by page in order, and published as a folder", async () => {
+		const seen: number[] = [];
+		const translator = {
+			async translate(image: Blob) {
+				// The fixture's page n is 40+n pixels wide; remember the order pages arrive in.
+				const bytes = new Uint8Array(await image.arrayBuffer());
+				seen.push(inspectImage(bytes, image.type).width - 40);
+				return new Blob([png(800, 1200)], { type: "image/png" });
+			},
+		};
+		const watcher = createWatcher(fixture, translator as never);
+		await watcher.init();
+		await addCbzChapter(fixture, { series: "Zipped", title: "Chapter 4", pages: 3, pageDir: "pages/" });
+		await addChapter(fixture, { series: "Zipped", title: "Chapter 5", pages: 1 });
+
+		await watcher.tick();
+		await watcher.idle();
+
+		// The folder chapter's page is 40 wide (0 here); the CBZ's pages arrive as 1, 2, 3.
+		expect(seen.filter((n) => n > 0)).toEqual([1, 2, 3]);
+		const out = path.join(fixture.localDir, "Zipped", "Chapter 4");
+		expect(await exists(path.join(out, "completed"))).toBe(true);
+		expect((await fs.readdir(out)).sort()).toEqual(["001.png.png", "002.png.png", "003.png.png", "completed"]);
+		expect(
+			watcher
+				.status()
+				.recent.map((r) => r.chapter)
+				.sort(),
+		).toEqual(["Chapter 4", "Chapter 5"]);
+		expect(watcher.status().failures).toHaveLength(0);
+
+		// Listed like any other chapter, and counted once translated.
+		const chapters = await watcher.chapters("Zipped");
+		expect(chapters.map((c) => [c.chapter, c.pages, c.translated])).toEqual([
+			["Chapter 4", 3, true],
+			["Chapter 5", 1, true],
+		]);
+		expect(await watcher.translatedCounts()).toEqual({ Zipped: [2, 4] });
+	});
+
+	test("a CBZ without ComicInfo.xml is reported and skipped, not queued", async () => {
+		const watcher = createWatcher(fixture, gatedTranslator().api);
+		await watcher.init();
+		const dir = path.join(fixture.lookupDir, "Test Source (JA)", "Odd");
+		await fs.mkdir(dir, { recursive: true });
+		const { zipSync } = await import("fflate");
+		await Bun.write(path.join(dir, "Chapter 1.cbz"), zipSync({ "001.png": png(40, 60) }));
+		await watcher.tick();
+		expect(watcher.status().queue).toHaveLength(0);
 	});
 });

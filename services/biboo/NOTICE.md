@@ -52,3 +52,9 @@ differ only by the p-queue removal listed below.
 The output layout is unchanged: `<LOCAL_DIR>/<Series>/<Title>/<page>.<ext>`,
 `<LOCAL_DIR>/<Series>/details.json`, `cover.jpg`, and a `completed` marker per
 chapter.
+
+- **CBZ downloads** (`src/suwayomi.ts`, `src/watcher.ts`, 2026-12-17): chapters
+  Suwayomi downloaded as `<chapter>.cbz` are found and translated like chapter
+  folders; pages are read from the archive with `fflate` (MIT) in page-number
+  order. The translation is published as a folder in the local source.
+  `GET /translated` reports translated chapters and pages per series.

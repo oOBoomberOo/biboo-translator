@@ -421,6 +421,7 @@ pub fn repair_problem(outcome: &Outcome, logs: &Path, at: String) -> Option<Prob
         attempts: 1,
         last_attempt_at: at,
         cover_url: None,
+        fix_in_settings: false,
     })
 }
 

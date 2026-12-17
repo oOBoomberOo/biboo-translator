@@ -85,10 +85,18 @@ pub fn find_blank_chapters(local_dir: &Path, skip: &dyn Fn(&Path) -> bool) -> Ve
 }
 
 /// Whether the downloaded original of a translated chapter is still there, i.e. the
-/// watcher can translate it again: `<downloads>/<Source>/<Series>/<Chapter>/` with images.
+/// watcher can translate it again: `<downloads>/<Source>/<Series>/<Chapter>/` with images,
+/// or `<Chapter>.cbz` when Suwayomi downloads chapters as CBZ.
 pub fn original_exists(downloads_mangas: &Path, series: &str, chapter: &str) -> bool {
     fsutil::subdirs(downloads_mangas).iter().any(|source| {
         let dir = downloads_mangas.join(source).join(series).join(chapter);
+        let cbz = downloads_mangas
+            .join(source)
+            .join(series)
+            .join(format!("{chapter}.cbz"));
+        if cbz.is_file() {
+            return true;
+        }
         std::fs::read_dir(&dir)
             .map(|rd| {
                 rd.filter_map(|e| e.ok())

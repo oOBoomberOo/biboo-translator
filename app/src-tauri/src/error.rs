@@ -20,6 +20,10 @@ pub enum ErrorCode {
     NotSetUp,
     /// The user stopped the setup; nothing was changed.
     Cancelled,
+    /// The user's own Suwayomi doesn't answer at its address.
+    ReaderUnreachable,
+    /// The user's own Suwayomi wants a login Biboo doesn't have (or that was refused).
+    ReaderLogin,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, thiserror::Error)]

@@ -4,12 +4,15 @@ import type {
   AppError,
   BibooApi,
   ChapterInfo,
+  DetectedReader,
   EventMap,
   EventName,
+  ExternalReader,
   FolderPurpose,
   ImportCandidate,
   ImportProgress,
   ListSeriesArgs,
+  ReaderLocation,
   MatchingArgs,
   NowStatus,
   Overview,
@@ -60,7 +63,19 @@ export interface MockOptions {
   movingAtStart?: boolean;
   /** Release channel the reader starts on (default preview). */
   readerChannel?: "stable" | "preview";
+  /** Start with the user's own Suwayomi; "problems" also shows what its checks can find. */
+  externalReader?: "off" | "ok" | "problems";
 }
+
+/** Addresses the mock's `detect_external_reader` knows. */
+export const MOCK_READERS = {
+  /** In Docker; a bind mount for downloads and a volume for the local source. */
+  docker: "http://localhost:4567",
+  /** Asks for a login: username "me", password "pw". */
+  login: "http://localhost:4570",
+};
+
+const EMPTY_LOCATION: ReaderLocation = { kind: "folder", path: "", volume: "", subpath: "" };
 
 interface Item {
   id: number;
@@ -203,8 +218,17 @@ const DEFAULT_SETTINGS: Settings = {
     translator: "sugoi",
     detectionSensitivity: 50,
     readerChannel: "preview",
+    readerMode: "managed",
+    externalReader: {
+      url: "",
+      username: "",
+      password: "",
+      downloads: { ...EMPTY_LOCATION },
+      local: { ...EMPTY_LOCATION },
+    },
   },
   reader: { version: "v2.4.2512", checkedAt: new Date(Date.now() - 5 * 60 * 1000).toISOString() },
+  externalReaderPasswordSet: false,
 };
 
 /** Ports the mock pretends another program is using. */
@@ -252,9 +276,52 @@ export class MockApi implements BibooApi {
       moveFails: false,
       movingAtStart: false,
       readerChannel: "preview",
+      externalReader: "off",
       ...(Object.fromEntries(Object.entries(options).filter(([, v]) => v !== undefined)) as MockOptions),
     };
     this.settings.advanced.readerChannel = this.opts.readerChannel;
+    if (this.opts.externalReader !== "off") {
+      this.settings.advanced.readerMode = "external";
+      this.settings.advanced.externalReader = {
+        url: MOCK_READERS.docker,
+        username: "",
+        password: "",
+        downloads: { ...EMPTY_LOCATION, path: "D:\\Suwayomi\\downloads" },
+        local: { ...EMPTY_LOCATION, kind: "volume", volume: "suwayomi_data", subpath: "local" },
+      };
+      this.settings.reader = { version: "v2.0.1727" };
+    }
+    if (this.opts.externalReader === "problems") {
+      const at = new Date().toISOString();
+      const p = (id: string, message: string, detail: string): Problem => ({
+        id,
+        seriesId: 0,
+        series: "",
+        chapter: "",
+        message,
+        detail,
+        attempts: 1,
+        lastAttemptAt: at,
+        fixInSettings: true,
+      });
+      this.extraProblems = [
+        p(
+          "reader:login",
+          "Your Suwayomi asks for a login, so Biboo can't see your library",
+          "Suwayomi at http://localhost:4567 answered HTTP 401 Unauthorized. Enter its username and password in Settings > Suwayomi.",
+        ),
+        p(
+          "reader:local-write",
+          "Biboo can't write to your Suwayomi's local folder, so translated chapters can't be saved",
+          "D:\\Suwayomi\\local: access denied. Check that the folder in Settings > Suwayomi is right and that Docker can share that drive.",
+        ),
+        p(
+          "reader:version",
+          "Your Suwayomi (v1.0.0) is too old for the series list, so Biboo shows translations only",
+          "Translation still works. Update Suwayomi to see your library here. Missing: mangas",
+        ),
+      ];
+    }
     this.items = buildLibrary(this.opts.seriesCount);
     if (this.opts.upToDate) {
       for (const it of this.items) {
@@ -560,7 +627,10 @@ export class MockApi implements BibooApi {
       },
       problems: [...this.extraProblems, ...this.problems()],
       recent: this.recent.slice(0, 5),
-      readerUrl: `http://localhost:${this.settings.advanced.readerPort}`,
+      readerUrl:
+        this.settings.advanced.readerMode === "external"
+          ? this.settings.advanced.externalReader.url
+          : `http://localhost:${this.settings.advanced.readerPort}`,
       appVersion: "0.1.0",
     };
   }
@@ -787,6 +857,12 @@ export class MockApi implements BibooApi {
 
   retryProblem(id: string) {
     return this.run("retry_problem", { id }, () => {
+      if (id.startsWith("reader:")) {
+        // "Check again": the mock's checks find nothing wrong now.
+        this.extraProblems = this.extraProblems.filter((p) => !p.id.startsWith("reader:"));
+        this.emit("overview-changed", this.overview());
+        return;
+      }
       const it = this.items.find((i) => `p-${i.id}` === id);
       if (!it) throw err("notFound", "That problem was already resolved.");
       it.state = "waiting";
@@ -863,13 +939,24 @@ export class MockApi implements BibooApi {
       ) {
         throw err("busy", "Your library is already being moved.", undefined, "advanced.libraryDir");
       }
+      const { externalReader, ...rest } = advanced;
+      const { password, ...readerRest } = externalReader ?? {};
+      if (password !== undefined) this.externalPassword = password;
       this.settings = {
         ...this.settings,
         ...patch,
         availableTargetLanguages: this.settings.availableTargetLanguages,
         reader: this.settings.reader,
-        advanced: { ...this.settings.advanced, ...advanced },
+        externalReaderPasswordSet: this.externalPassword !== "",
+        advanced: {
+          ...this.settings.advanced,
+          ...rest,
+          externalReader: { ...this.settings.advanced.externalReader, ...readerRest, password: "" },
+        },
       } as Settings;
+      if (rest.readerMode !== undefined || externalReader !== undefined) {
+        this.emit("overview-changed", this.overview());
+      }
       if (patch.advanced?.readerPort !== undefined) this.emit("overview-changed", this.overview());
       // The library folder only changes once the move finishes.
       if (moving) this.startLibraryMove(libraryDir);
@@ -1086,7 +1173,61 @@ export class MockApi implements BibooApi {
   folderChoices: Record<FolderPurpose, string | null> = {
     library: "D:\\Manga\\Biboo library",
     import: MOCK_SETUP_FOLDERS[0],
+    suwayomi: "E:\\Suwayomi\\local",
   };
+
+  /** The own Suwayomi's saved password; never sent to the window. */
+  externalPassword = "";
+
+  detectExternalReader(reader: ExternalReader) {
+    return this.run("detect_external_reader", { reader }, (): DetectedReader => {
+      const url = reader.url.trim().replace(/\/+$/, "");
+      if (!/^http:\/\//i.test(url)) {
+        throw err(
+          "invalidSetting",
+          "Enter the address you open Suwayomi with, like http://localhost:4567.",
+          undefined,
+          "advanced.externalReader.url",
+        );
+      }
+      if (url === MOCK_READERS.login) {
+        const pw = reader.password || this.externalPassword;
+        if (!reader.username) {
+          throw err(
+            "readerLogin",
+            "Your Suwayomi asks for a login, so Biboo can't see your library",
+            `Suwayomi at ${url} answered HTTP 401 Unauthorized. Enter its username and password in Settings > Suwayomi.`,
+          );
+        }
+        if (reader.username !== "me" || pw !== "pw") {
+          throw err(
+            "readerLogin",
+            "Your Suwayomi didn't accept Biboo's username and password",
+            `Suwayomi at ${url}: Unauthorized. Check the username and password in Settings > Suwayomi.`,
+          );
+        }
+        return {
+          url,
+          version: "v2.1.1867",
+          downloads: { ...EMPTY_LOCATION, path: "C:\\Users\\you\\AppData\\Local\\Tachidesk\\downloads" },
+          local: { ...EMPTY_LOCATION, path: "C:\\Users\\you\\AppData\\Local\\Tachidesk\\local" },
+          downloadsAsCbz: false,
+          foundBy: "Found from your Suwayomi's settings.",
+        };
+      }
+      if (url === MOCK_READERS.docker) {
+        return {
+          url,
+          version: "v2.0.1727",
+          downloads: { ...EMPTY_LOCATION, path: "D:\\Suwayomi\\downloads" },
+          local: { ...EMPTY_LOCATION, kind: "volume", volume: "suwayomi_data", subpath: "local" },
+          downloadsAsCbz: true,
+          foundBy: "Found from your Suwayomi's Docker container.",
+        };
+      }
+      throw err("readerUnreachable", `Can't reach your Suwayomi at ${url}`, "connection refused");
+    });
+  }
 
   chooseFolder(purpose: FolderPurpose) {
     return this.run("choose_folder", { purpose }, () => this.folderChoices[purpose]);
@@ -1122,5 +1263,7 @@ export function mockOptionsFromUrl(search: string): MockOptions {
     latencyMs: 120,
   };
   if (free) opts.freeBytes = Number(free) * GB;
+  const own = q.get("own");
+  if (own === "ok" || own === "problems") opts.externalReader = own;
   return opts;
 }

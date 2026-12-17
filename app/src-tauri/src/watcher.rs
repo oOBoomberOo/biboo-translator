@@ -172,6 +172,26 @@ impl WatcherClient {
     }
 
     /// Downloaded chapters of a series (exact series name). Unknown series: empty.
+    /// Translated chapters and pages per series folder of the local source, as the
+    /// watcher sees it (for a local source in a Docker volume).
+    pub async fn translated(&self) -> AppResult<std::collections::HashMap<String, (u32, u64)>> {
+        let r = self
+            .http
+            .get(format!("{}/translated", self.base))
+            .send()
+            .await
+            .map_err(down)?;
+        if !r.status().is_success() {
+            return Err(AppError::internal(format!(
+                "watcher /translated: {}",
+                r.status()
+            )));
+        }
+        r.json()
+            .await
+            .map_err(|e| AppError::internal(format!("watcher /translated: {e}")))
+    }
+
     pub async fn chapters(&self, series: &str) -> AppResult<Vec<WChapter>> {
         let url =
             url::Url::parse_with_params(&format!("{}/chapters", self.base), &[("series", series)])

@@ -121,6 +121,7 @@ async fn runtime_gpu_and_compose_config() {
             translator_port: 8791,
             watcher_port: 4792,
             library_dir: mk("library"),
+            reader: biboo_lib::compose::ReaderStack::Managed,
             config_dir: mk("config"),
             watcher_state_dir: mk("state"),
             translator_result_dir: mk("result"),

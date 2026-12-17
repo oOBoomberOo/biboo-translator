@@ -228,6 +228,10 @@ pub struct NowStatus {
     pub message: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub current: Option<CurrentWork>,
+    /// The cause is a setting (e.g. the user's Suwayomi folder): the window offers Open
+    /// Settings and Check again instead of Repair setup.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub fix_in_settings: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -269,6 +273,9 @@ pub struct Problem {
     pub last_attempt_at: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cover_url: Option<String>,
+    /// The fix is a setting: the window offers Open Settings next to Try again.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub fix_in_settings: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

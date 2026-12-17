@@ -147,6 +147,24 @@ impl Engine {
             translator_port: settings.advanced.translator_port,
             watcher_port: self.persisted.lock().await.watcher_port,
             library_dir: cli.host_path(&library),
+            reader: if settings.uses_external_reader() {
+                let mount = |l: &crate::settings::Location| match l.kind {
+                    crate::settings::LocationKind::Folder => {
+                        compose::Mount::Bind(cli.host_path(std::path::Path::new(&l.path)))
+                    }
+                    crate::settings::LocationKind::Volume => compose::Mount::Volume {
+                        name: l.volume.clone(),
+                        subpath: l.subpath.clone(),
+                    },
+                };
+                let e = &settings.advanced.external_reader;
+                compose::ReaderStack::External {
+                    downloads: mount(&e.downloads),
+                    local: mount(&e.local),
+                }
+            } else {
+                compose::ReaderStack::Managed
+            },
             config_dir: cli.host_path(&self.paths.stack_config()),
             watcher_state_dir: cli.host_path(&self.paths.watcher_state_dir()),
             translator_result_dir: cli.host_path(&self.paths.translator_result()),
@@ -248,7 +266,16 @@ impl Engine {
             }
             progress(base + share, total, label);
         }
+        // The user's own Suwayomi: Biboo's reader and FlareSolverr aren't run, so they
+        // aren't fetched either (an existing copy stays for switching back).
+        let external = self.external_reader().await;
         for svc in crate::reader_update::UPDATED_SERVICES {
+            if external {
+                let (base, share) = (start_of(part), SHARE[part]);
+                part += 1;
+                progress(base + share, total, "");
+                continue;
+            }
             let subject = if svc == "suwayomi" {
                 Subject::Reader
             } else {
@@ -357,6 +384,18 @@ impl Engine {
     /// Brings the stack up and waits until the reader and the watcher answer, then makes
     /// sure the Auto Translate category exists.
     pub async fn start_stack(&self) -> AppResult<()> {
+        let external = self.external_reader().await;
+        if external {
+            // Missing folders: say which and stop here; Docker would only say "invalid mount".
+            let problems = self.check_external_reader().await;
+            if let Some(p) = problems
+                .iter()
+                .find(|p| p.id == crate::external_reader::FOLDERS_PROBLEM_ID)
+            {
+                return Err(AppError::new(ErrorCode::InvalidSetting, p.message.clone())
+                    .with_detail(p.detail.clone()));
+            }
+        }
         // A port can be taken between choosing it and starting (or be held in a way the
         // bind check cannot see). Docker names the container that could not bind: move
         // that service to the next free port and try again, once per service.
@@ -380,14 +419,19 @@ impl Engine {
                 Err(e) => return Err(e),
             }
         }
-        self.wait_for_reader(Duration::from_secs(300)).await?;
-        let client = self.suwayomi().await;
-        let schema = client.introspect().await?;
-        *self.schema.write().await = Some(schema);
-        if let Ok(v) = client.version().await {
-            self.note_reader_release(&v).await;
+        if external {
+            // Checked above; a Suwayomi that is down or wants a login is shown as a
+            // problem and doesn't stop translation.
+        } else {
+            self.wait_for_reader(Duration::from_secs(300)).await?;
+            let client = self.suwayomi().await;
+            let schema = client.introspect().await?;
+            *self.schema.write().await = Some(schema);
+            if let Ok(v) = client.version().await {
+                self.note_reader_release(&v).await;
+            }
+            client.ensure_category(compose::AUTO_TRANSLATE_TAG).await?;
         }
-        client.ensure_category(compose::AUTO_TRANSLATE_TAG).await?;
         self.wait_for_watcher(Duration::from_secs(240)).await?;
         Ok(())
     }
@@ -448,21 +492,26 @@ impl Engine {
 
     /// Every service runs, the reader answers and its library queries work, the watcher
     /// answers, and the translator returns the test page at full size.
+    /// With the user's own Suwayomi only Biboo's part is checked: their server being down
+    /// is no reason to undo a Repair.
     pub async fn health_check(&self) -> Result<(), String> {
         let stack = self.stack().await.map_err(|e| e.to_string())?;
-        self.wait_for_reader(Duration::from_secs(300))
-            .await
-            .map_err(|e| format!("reader: {}", e.detail.unwrap_or(e.message)))?;
-        self.suwayomi()
-            .await
-            .health()
-            .await
-            .map_err(|e| format!("reader: {}", e.detail.unwrap_or(e.message)))?;
+        let external = self.external_reader().await;
+        if !external {
+            self.wait_for_reader(Duration::from_secs(300))
+                .await
+                .map_err(|e| format!("reader: {}", e.detail.unwrap_or(e.message)))?;
+            self.suwayomi()
+                .await
+                .health()
+                .await
+                .map_err(|e| format!("reader: {}", e.detail.unwrap_or(e.message)))?;
+        }
         self.wait_for_watcher(Duration::from_secs(240))
             .await
             .map_err(|e| format!("watcher: {}", e.detail.unwrap_or(e.message)))?;
         let ps = stack.ps().await.map_err(|e| e.to_string())?;
-        for svc in compose::SERVICES {
+        for &svc in compose::services(external) {
             if !ps.iter().any(|s| s.service == svc && s.running()) {
                 return Err(format!("{svc} is not running"));
             }
@@ -548,6 +597,10 @@ impl Engine {
                 std::fs::copy(&src, dir.join(name)).map_err(|e| AppError::io("backing up", e))?;
             }
         }
+        if self.external_reader().await {
+            // Biboo's own reader isn't running; the user's Suwayomi is never backed up.
+            return Ok(dir);
+        }
         let (library, reader) = (self.library_dir().await, dir.join("reader"));
         tokio::task::spawn_blocking(move || {
             crate::reader_update::backup_reader_state(&library, &reader)
@@ -587,6 +640,11 @@ impl Engine {
     pub async fn roll_back(&self, dir: &Path) -> AppResult<()> {
         self.restore_snapshot_files(dir).await?;
         let stack = self.stack().await?;
+        if self.external_reader().await || !dir.join("reader").exists() {
+            // Nothing of a reader to restore (the restored settings name the user's own).
+            stack.up(&[], false).await?;
+            return Ok(());
+        }
         stack.stop(&["suwayomi"]).await?;
         let (backup, library) = (dir.join("reader"), self.library_dir().await);
         tokio::task::spawn_blocking(move || {
@@ -608,7 +666,7 @@ impl Engine {
             let p = self.persisted.lock().await;
             (p.import_settings_carried, p.imported.last().cloned())
         };
-        if done {
+        if done || self.external_reader().await {
             return;
         }
         let env = source

@@ -2,6 +2,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen as tauriListen } from "@tauri-apps/api/event";
 import type {
+  DetectedReader,
+  ExternalReader,
   AppError,
   BibooApi,
   ChapterInfo,
@@ -109,6 +111,7 @@ export const tauriApi: BibooApi = {
   getImportProgress: () => call<ImportProgress>("get_import_progress"),
   getLibraryMoveProgress: () => call<ImportProgress>("get_library_move_progress"),
   repairSetup: () => call<void>("repair_setup"),
+  detectExternalReader: (reader: ExternalReader) => call<DetectedReader>("detect_external_reader", { reader }),
   // Reporting an error must never cause another one, so a failure here is dropped.
   logWindowError: (report) =>
     invoke<void>("log_window_error", { message: report.message, stack: report.stack, source: report.source }).then(

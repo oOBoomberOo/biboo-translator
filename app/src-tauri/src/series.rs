@@ -320,6 +320,7 @@ pub fn problems(w: &WatcherStatus, ids: &HashMap<String, i64>) -> Vec<Problem> {
                 attempts: f.attempts,
                 last_attempt_at: f.last_attempt_at.clone(),
                 cover_url: (id != 0).then(|| cover_url(id)),
+                fix_in_settings: false,
             }
         })
         .collect()

@@ -39,6 +39,100 @@ pub enum TranslatorEngine {
     Sugoi,
 }
 
+/// Which Suwayomi Biboo works with: the one it runs itself, or one the user already has.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum ReaderMode {
+    #[default]
+    Managed,
+    External,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum LocationKind {
+    #[default]
+    Folder,
+    Volume,
+}
+
+/// Where one of the user's Suwayomi folders lives, as Docker can mount it into the
+/// watcher: a folder on this PC, or a folder inside a Docker volume.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Location {
+    pub kind: LocationKind,
+    /// `Folder`: full path on this PC.
+    pub path: String,
+    /// `Volume`: the Docker volume's name.
+    pub volume: String,
+    /// `Volume`: folder inside the volume ("" for its root).
+    pub subpath: String,
+}
+
+impl Location {
+    pub fn folder(path: impl Into<String>) -> Self {
+        Self {
+            kind: LocationKind::Folder,
+            path: path.into(),
+            ..Default::default()
+        }
+    }
+
+    pub fn volume(name: impl Into<String>, subpath: impl Into<String>) -> Self {
+        Self {
+            kind: LocationKind::Volume,
+            volume: name.into(),
+            subpath: subpath.into(),
+            ..Default::default()
+        }
+    }
+
+    pub fn is_set(&self) -> bool {
+        match self.kind {
+            LocationKind::Folder => !self.path.trim().is_empty(),
+            LocationKind::Volume => !self.volume.trim().is_empty(),
+        }
+    }
+
+    /// The folder on this PC, when there is one Biboo can read directly.
+    pub fn host_folder(&self) -> Option<std::path::PathBuf> {
+        (self.kind == LocationKind::Folder && self.is_set())
+            .then(|| std::path::PathBuf::from(&self.path))
+    }
+
+    pub fn describe(&self) -> String {
+        match self.kind {
+            LocationKind::Folder => self.path.clone(),
+            LocationKind::Volume if self.subpath.trim_matches('/').is_empty() => {
+                format!("Docker volume {}", self.volume)
+            }
+            LocationKind::Volume => format!(
+                "Docker volume {}, folder {}",
+                self.volume,
+                self.subpath.trim_matches('/')
+            ),
+        }
+    }
+}
+
+/// The user's own Suwayomi. Kept when the mode goes back to `Managed`, so switching
+/// again doesn't mean typing it all in again.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ExternalReader {
+    /// Address Biboo uses from this PC, e.g. `http://localhost:4567`.
+    pub url: String,
+    /// Empty when the server has no login.
+    pub username: String,
+    /// Never sent to the window (see `to_wire`).
+    pub password: String,
+    /// Suwayomi's downloads folder (the one holding `mangas`).
+    pub downloads: Location,
+    /// Suwayomi's local source folder.
+    pub local: Location,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Advanced {
@@ -56,6 +150,8 @@ pub struct Advanced {
     /// the Windows time zone. Filled in at start-up.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub time_zone: Option<String>,
+    pub reader_mode: ReaderMode,
+    pub external_reader: ExternalReader,
     /// Keys a newer version wrote; kept untouched.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -72,6 +168,8 @@ impl Default for Advanced {
             detection_sensitivity: 50,
             reader_channel: None,
             time_zone: None,
+            reader_mode: ReaderMode::Managed,
+            external_reader: ExternalReader::default(),
             extra: Map::new(),
         }
     }
@@ -186,6 +284,8 @@ pub struct SettingsWire {
     pub settings: Settings,
     pub available_target_languages: Vec<LanguageOption>,
     pub reader: ReaderInfo,
+    /// The external reader's password is set (the password itself stays here).
+    pub external_reader_password_set: bool,
 }
 
 impl Settings {
@@ -199,11 +299,18 @@ impl Settings {
         settings.extra.clear();
         settings.advanced.extra.clear();
         settings.advanced.reader_channel = Some(self.reader_channel());
+        settings.advanced.external_reader.password.clear();
         SettingsWire {
             available_target_languages: available_target_languages(self.advanced.translator),
+            external_reader_password_set: !self.advanced.external_reader.password.is_empty(),
             settings,
             reader,
         }
+    }
+
+    /// Biboo works with the user's own Suwayomi instead of running one.
+    pub fn uses_external_reader(&self) -> bool {
+        self.advanced.reader_mode == ReaderMode::External
     }
 
     /// manga-image-translator `detector.text_threshold`: higher sensitivity finds fainter text.
@@ -331,6 +438,7 @@ pub fn apply_patch(current: &Settings, patch: &Value) -> AppResult<Settings> {
     patch.remove("availableTargetLanguages");
     patch.remove("reader");
     patch.remove("schema");
+    patch.remove("externalReaderPasswordSet");
     let base = serde_json::to_value(current)?;
     let mut merged = base.clone();
     let patch = Value::Object(patch);
@@ -452,12 +560,79 @@ pub fn validate(
                 .with_field("advanced.translatorPort"),
         );
     }
+    if s.uses_external_reader() {
+        validate_external(&s.advanced.external_reader)?;
+    }
     let lib = Path::new(&s.advanced.library_dir);
     if s.advanced.library_dir.trim().is_empty() || !lib.is_absolute() {
         return Err(
             AppError::invalid("Choose a full folder path for the library.")
                 .with_field("advanced.libraryDir"),
         );
+    }
+    Ok(())
+}
+
+/// The address Biboo can talk to: plain `http://host[:port][/path]`. Biboo's HTTP client
+/// has no TLS (every service it talks to is on this PC).
+pub fn normalise_reader_url(url: &str) -> Result<String, String> {
+    let t = url.trim().trim_end_matches('/');
+    let rest = t
+        .strip_prefix("http://")
+        .or_else(|| t.strip_prefix("HTTP://"))
+        .ok_or_else(|| {
+            if t.to_ascii_lowercase().starts_with("https://") {
+                "Use the http:// address of your Suwayomi on this PC; Biboo can't use https."
+                    .to_string()
+            } else {
+                "Enter the address you open Suwayomi with, like http://localhost:4567.".to_string()
+            }
+        })?;
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if host.is_empty() || host.contains('@') || host.contains(' ') {
+        return Err("Enter the address you open Suwayomi with, like http://localhost:4567.".into());
+    }
+    // `[::1]:4567` and `localhost:4567` have a port; `[::1]` has none.
+    if let Some((_, port)) = host.rsplit_once(':').filter(|_| !host.ends_with(']')) {
+        if port.parse::<u16>().is_err() {
+            return Err("The port in the address must be a number.".into());
+        }
+    }
+    Ok(format!("http://{rest}"))
+}
+
+fn validate_external(e: &ExternalReader) -> AppResult<()> {
+    normalise_reader_url(&e.url)
+        .map_err(|m| AppError::invalid(m).with_field("advanced.externalReader.url"))?;
+    if e.username.trim().is_empty() && !e.password.is_empty() {
+        return Err(
+            AppError::invalid("Enter the username that goes with the password.")
+                .with_field("advanced.externalReader.username"),
+        );
+    }
+    for (field, loc, what) in [
+        ("downloads", &e.downloads, "downloads"),
+        ("local", &e.local, "local source"),
+    ] {
+        let f = format!("advanced.externalReader.{field}");
+        if !loc.is_set() {
+            return Err(AppError::invalid(format!(
+                "Choose where your Suwayomi keeps its {what} folder."
+            ))
+            .with_field(f));
+        }
+        if loc.kind == LocationKind::Folder && !Path::new(&loc.path).is_absolute() {
+            return Err(AppError::invalid("Choose a full folder path.").with_field(f));
+        }
+        if loc.kind == LocationKind::Volume
+            && (loc.subpath.split(['/', '\\']).any(|p| p == "..")
+                || !loc
+                    .volume
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "_.-".contains(c)))
+        {
+            return Err(AppError::invalid("That Docker volume name can't be used.").with_field(f));
+        }
     }
     Ok(())
 }
@@ -670,5 +845,112 @@ mod tests {
         );
         assert_eq!(locale_to_mit_code("zh-Hant-TW"), Some("CHT"));
         assert_eq!(locale_to_mit_code("xx"), None);
+    }
+
+    #[test]
+    fn reader_addresses_are_plain_http() {
+        assert_eq!(
+            normalise_reader_url(" http://localhost:4567/ ").unwrap(),
+            "http://localhost:4567"
+        );
+        assert_eq!(
+            normalise_reader_url("http://127.0.0.1:4567/suwayomi").unwrap(),
+            "http://127.0.0.1:4567/suwayomi"
+        );
+        assert_eq!(
+            normalise_reader_url("http://[::1]").unwrap(),
+            "http://[::1]"
+        );
+        assert!(normalise_reader_url("https://manga.example")
+            .unwrap_err()
+            .contains("https"));
+        assert!(normalise_reader_url("localhost:4567").is_err());
+        assert!(normalise_reader_url("http://localhost:port").is_err());
+        assert!(normalise_reader_url("http://user@localhost").is_err());
+    }
+
+    fn external() -> Settings {
+        let mut s = Settings::default();
+        s.advanced.library_dir = if cfg!(windows) { r"C:\lib" } else { "/lib" }.into();
+        s.advanced.reader_mode = ReaderMode::External;
+        let dir = if cfg!(windows) {
+            r"D:\Suwayomi"
+        } else {
+            "/srv/suwayomi"
+        };
+        s.advanced.external_reader = ExternalReader {
+            url: "http://localhost:4567".into(),
+            username: "me".into(),
+            password: "hunter2".into(),
+            downloads: Location::folder(format!("{dir}/downloads")),
+            local: Location::volume("suwayomi_data", "local"),
+        };
+        s
+    }
+
+    #[test]
+    fn the_external_readers_password_never_reaches_the_window_and_survives_a_save() {
+        let s = external();
+        let wire = serde_json::to_value(s.to_wire(ReaderInfo::default())).unwrap();
+        assert_eq!(wire["advanced"]["externalReader"]["password"], "");
+        assert_eq!(wire["externalReaderPasswordSet"], true);
+        assert!(!wire.to_string().contains("hunter2"));
+
+        // The window sends back what it got, without the password: it is kept.
+        let mut patch = wire.clone();
+        patch["advanced"]["externalReader"]
+            .as_object_mut()
+            .unwrap()
+            .remove("password");
+        patch["advanced"]["externalReader"]["url"] = json!("http://localhost:4568");
+        let next = apply_patch(&s, &patch).unwrap();
+        assert_eq!(next.advanced.external_reader.password, "hunter2");
+        assert_eq!(next.advanced.external_reader.url, "http://localhost:4568");
+        // A new one replaces it.
+        let next = apply_patch(
+            &s,
+            &json!({"advanced":{"externalReader":{"password":"new"}}}),
+        )
+        .unwrap();
+        assert_eq!(next.advanced.external_reader.password, "new");
+    }
+
+    #[test]
+    fn an_external_reader_needs_an_address_and_both_folders() {
+        let cur = external();
+        validate(&cur, &cur, &|_| true).unwrap();
+        let mut s = cur.clone();
+        s.advanced.external_reader.url = "https://x".into();
+        let e = validate(&s, &cur, &|_| true).unwrap_err();
+        assert_eq!(e.field.as_deref(), Some("advanced.externalReader.url"));
+        let mut s = cur.clone();
+        s.advanced.external_reader.local = Location::default();
+        let e = validate(&s, &cur, &|_| true).unwrap_err();
+        assert_eq!(e.field.as_deref(), Some("advanced.externalReader.local"));
+        let mut s = cur.clone();
+        s.advanced.external_reader.downloads = Location::volume("data", "../etc");
+        assert!(validate(&s, &cur, &|_| true).is_err());
+        let mut s = cur.clone();
+        s.advanced.external_reader.username = String::new();
+        let e = validate(&s, &cur, &|_| true).unwrap_err();
+        assert_eq!(e.field.as_deref(), Some("advanced.externalReader.username"));
+        // Biboo's own reader ignores whatever is stored for the external one.
+        let mut s = cur.clone();
+        s.advanced.reader_mode = ReaderMode::Managed;
+        s.advanced.external_reader.url = "nonsense".into();
+        validate(&s, &cur, &|_| true).unwrap();
+    }
+
+    #[test]
+    fn settings_without_the_reader_keys_mean_biboos_own_reader() {
+        let (s, _) = parse_with(
+            br#"{"schema":1,"advanced":{"readerPort":4567}}"#,
+            MIGRATIONS,
+            CURRENT_SCHEMA,
+        )
+        .unwrap();
+        assert_eq!(s.advanced.reader_mode, ReaderMode::Managed);
+        assert!(!s.uses_external_reader());
+        assert_eq!(s.advanced.external_reader, ExternalReader::default());
     }
 }
