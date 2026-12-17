@@ -7,7 +7,7 @@
 # Biboo Desktop translator image: zyddnys/manga-image-translator (GPL-3.0) at a
 # pinned commit, on a CUDA 13 PyTorch base (RTX 50xx / sm_120 support), with
 # Biboo's patches and every model of the default pipeline baked in.
-# Build (from this folder):  docker build -t biboo-desktop/translator:0.1.0 .
+# Build (from this folder):  docker build -t biboo-desktop/translator:0.2.0 .
 # See NOTICE.md.
 
 # Base pinned by tag AND digest (pulled 2026-12-14, linux/amd64 single-arch manifest).
@@ -83,7 +83,7 @@ RUN python -m venv --system-site-packages "${VIRTUAL_ENV}" \
 FROM deps
 
 ARG MIT_COMMIT=d7ede06e605a52a8918929c13ae8b24a719ec3ba
-ARG BD_VERSION=0.1.0
+ARG BD_VERSION=0.2.0
 
 # The base image's WORKDIR is /workspace; upstream's scripts expect /app.
 WORKDIR /app

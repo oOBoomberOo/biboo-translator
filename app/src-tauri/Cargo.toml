@@ -1,6 +1,6 @@
 [package]
 name = "biboo-desktop"
-version = "0.1.0"
+version = "0.2.0"
 description = "Biboo Desktop: automatic manga translation for Suwayomi"
 authors = ["Biboo"]
 edition = "2021"
