@@ -35,13 +35,17 @@ pub fn spawn(core: &CoreRef) {
 }
 
 /// Which service owns which host port.
+/// The user's own Suwayomi is not Biboo's: its port is never moved.
 async fn published(engine: &Engine) -> Vec<(&'static str, u16)> {
     let s = engine.settings.read().await;
-    vec![
-        ("suwayomi", s.advanced.reader_port),
+    let mut v = vec![
         ("translator", s.advanced.translator_port),
         ("biboo", engine.persisted.lock().await.watcher_port),
-    ]
+    ];
+    if !s.uses_external_reader() {
+        v.insert(0, ("suwayomi", s.advanced.reader_port));
+    }
+    v
 }
 
 impl Engine {
@@ -116,6 +120,7 @@ impl Core {
             tracing::warn!(error = ?e, "service repair failed");
         }
         self.repair_gpu().await;
+        self.check_external_reader().await;
         self.repair_blank_pages().await;
         self.check_disk().await;
         self.mark_dirty();
@@ -126,7 +131,8 @@ impl Core {
         let stack = self.stack().await?;
         let ps = stack.ps().await?;
         let mut problems = Vec::new();
-        for svc in compose::SERVICES {
+        let services = compose::services(self.external_reader().await);
+        for &svc in services {
             let state = ps.iter().find(|s| s.service == svc);
             let healthy = state.is_some_and(|s| s.healthy());
             if healthy {
@@ -179,6 +185,7 @@ impl Core {
                     attempts: failures,
                     last_attempt_at: fsutil::now_iso(),
                     cover_url: None,
+                    fix_in_settings: false,
                 });
                 self.notify_once(
                     &format!("service:{svc}"),
@@ -231,8 +238,12 @@ impl Core {
     /// Translated chapters with 1x1 / tiny pages: delete the output so the watcher
     /// translates them again.
     pub async fn repair_blank_pages(&self) -> Vec<BlankChapter> {
-        let local = self.library_dir().await.join("local");
-        let downloads = self.library_dir().await.join("downloads").join("mangas");
+        // A local source in a Docker volume can't be checked from here.
+        let (Some(local), Some(downloads)) =
+            (self.local_folder().await, self.downloads_mangas().await)
+        else {
+            return Vec::new();
+        };
         let checked = self.checked_chapters.lock().await.clone();
         let (found, seen) = tokio::task::spawn_blocking(move || {
             let mtime = |p: &std::path::Path| {
@@ -274,7 +285,12 @@ impl Core {
     }
 
     async fn check_disk(&self) {
-        let free = fsutil::free_space(&self.library_dir().await).unwrap_or(u64::MAX);
+        // Translations go to the local source; Biboo's own library otherwise.
+        let target = match self.local_folder().await {
+            Some(l) => l,
+            None => self.library_dir().await,
+        };
+        let free = fsutil::free_space(&target).unwrap_or(u64::MAX);
         let paused = self.persisted.lock().await.paused_for_disk;
         let client = self.watcher().await;
         if free < LOW_DISK && !paused {

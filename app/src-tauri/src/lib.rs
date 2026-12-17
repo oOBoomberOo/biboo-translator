@@ -12,6 +12,7 @@ pub mod crash;
 pub mod downloads;
 pub mod engine;
 pub mod error;
+pub mod external_reader;
 pub mod fsutil;
 pub mod gpu;
 pub mod import;
@@ -275,6 +276,7 @@ pub fn run() {
             commands::get_import_progress,
             commands::get_library_move_progress,
             commands::repair_setup,
+            commands::detect_external_reader,
         ])
         .setup(move |app| {
             control::hold_running_mutex();

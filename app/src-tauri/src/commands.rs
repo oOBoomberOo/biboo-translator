@@ -241,3 +241,13 @@ pub async fn get_library_move_progress(core: S<'_>) -> AppResult<ImportProgress>
 pub async fn repair_setup(core: S<'_>) -> AppResult<()> {
     core.inner().start_repair().await
 }
+
+/// Connects to the user's own Suwayomi with what they typed and finds its folders.
+/// Changes nothing; Settings saves the result.
+#[tauri::command]
+pub async fn detect_external_reader(
+    core: S<'_>,
+    reader: crate::settings::ExternalReader,
+) -> AppResult<crate::external_reader::Detected> {
+    core.detect_external_reader(&reader).await
+}

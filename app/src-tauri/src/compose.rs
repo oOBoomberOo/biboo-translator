@@ -16,6 +16,35 @@ pub const TRANSLATOR_INTERNAL_PORT: u16 = 8000;
 pub const SUWAYOMI_INTERNAL_PORT: u16 = 4567;
 
 pub const SERVICES: [&str; 4] = ["translator", "biboo", "suwayomi", "flaresolverr"];
+/// The services Biboo runs when the user has their own Suwayomi.
+pub const EXTERNAL_READER_SERVICES: [&str; 2] = ["translator", "biboo"];
+
+/// The services of the stack Biboo runs.
+pub fn services(external_reader: bool) -> &'static [&'static str] {
+    if external_reader {
+        &EXTERNAL_READER_SERVICES
+    } else {
+        &SERVICES
+    }
+}
+
+/// Where a folder the watcher uses comes from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Mount {
+    /// A folder on this PC, in the engine's form.
+    Bind(String),
+    /// A folder inside a Docker volume that already exists (the user's Suwayomi made it).
+    Volume { name: String, subpath: String },
+}
+
+/// Whose Suwayomi the stack works with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReaderStack {
+    /// Biboo runs Suwayomi and FlareSolverr itself, on `library_dir`.
+    Managed,
+    /// The user's own Suwayomi: not in the stack; only its folders are mounted.
+    External { downloads: Mount, local: Mount },
+}
 
 pub fn translator_tag(app_version: &str) -> String {
     format!("biboo-desktop/translator:{app_version}")
@@ -49,6 +78,7 @@ pub struct ComposeInput {
     pub translator_port: u16,
     pub watcher_port: u16,
     pub library_dir: String,
+    pub reader: ReaderStack,
     pub config_dir: String,
     pub watcher_state_dir: String,
     pub translator_result_dir: String,
@@ -84,6 +114,36 @@ impl Yaml {
         self.0.push_str(&" ".repeat(indent));
         self.0.push_str(text);
         self.0.push('\n');
+    }
+    /// The user's folders are never created: a wrong path must fail, not mount an empty
+    /// folder the user's Suwayomi never sees.
+    fn mount(&mut self, mount: &Mount, target: &str, read_only: bool, create: bool) {
+        match mount {
+            Mount::Bind(source) if create => self.bind(source, target, read_only),
+            Mount::Bind(source) => {
+                self.line(6, "- type: bind");
+                self.line(8, &format!("source: {}", q(source)));
+                self.line(8, &format!("target: {}", q(target)));
+                if read_only {
+                    self.line(8, "read_only: true");
+                }
+                self.line(8, "bind:");
+                self.line(10, "create_host_path: false");
+            }
+            Mount::Volume { name, subpath } => {
+                self.line(6, "- type: volume");
+                self.line(8, &format!("source: {}", q(name)));
+                self.line(8, &format!("target: {}", q(target)));
+                if read_only {
+                    self.line(8, "read_only: true");
+                }
+                let sub = subpath.trim_matches('/');
+                if !sub.is_empty() {
+                    self.line(8, "volume:");
+                    self.line(10, &format!("subpath: {}", q(sub)));
+                }
+            }
+        }
     }
     fn bind(&mut self, source: &str, target: &str, read_only: bool) {
         self.line(6, "- type: bind");
@@ -190,19 +250,39 @@ pub fn render(input: &ComposeInput) -> String {
     ]);
     y.port(input.watcher_port, WATCHER_INTERNAL_PORT);
     y.line(4, "volumes:");
-    y.bind(
-        &join_path(&input.library_dir, "downloads"),
-        "/data/downloads",
-        true,
-    );
-    y.bind(
-        &join_path(&input.library_dir, "local"),
-        "/data/local",
-        false,
-    );
+    let (downloads, local, create) = match &input.reader {
+        ReaderStack::Managed => (
+            Mount::Bind(join_path(&input.library_dir, "downloads")),
+            Mount::Bind(join_path(&input.library_dir, "local")),
+            true,
+        ),
+        ReaderStack::External { downloads, local } => (downloads.clone(), local.clone(), false),
+    };
+    y.mount(&downloads, "/data/downloads", true, create);
+    y.mount(&local, "/data/local", false, create);
     // A folder, not single files: atomic renames on the host replace files inside it.
     y.bind(&input.config_dir, "/config", true);
     y.bind(&input.watcher_state_dir, "/state", false);
+
+    if let ReaderStack::External { downloads, local } = &input.reader {
+        // The user's Suwayomi is not ours to run; its volumes already exist.
+        let mut names: Vec<&str> = [downloads, local]
+            .into_iter()
+            .filter_map(|m| match m {
+                Mount::Volume { name, .. } => Some(name.as_str()),
+                Mount::Bind(_) => None,
+            })
+            .collect();
+        names.dedup();
+        if !names.is_empty() {
+            y.line(0, "volumes:");
+            for n in names {
+                y.line(2, &format!("{}:", q(n)));
+                y.line(4, "external: true");
+            }
+        }
+        return y.0;
+    }
 
     // suwayomi
     y.line(2, "suwayomi:");
@@ -289,6 +369,7 @@ mod tests {
             translator_port: 8002,
             watcher_port: 4590,
             library_dir: r"C:\Users\u\AppData\Local\BibooDesktop\library".into(),
+            reader: ReaderStack::Managed,
             config_dir: r"C:\Users\u\AppData\Local\BibooDesktop\stack\config".into(),
             watcher_state_dir: r"C:\Users\u\AppData\Local\BibooDesktop\state\biboo".into(),
             translator_result_dir: r"C:\Users\u\AppData\Local\BibooDesktop\stack\result".into(),
@@ -390,6 +471,61 @@ mod tests {
             "{y}"
         );
         assert!(!y.contains(r"Manga$Library"));
+    }
+
+    #[test]
+    fn an_external_reader_is_not_run_and_its_folders_are_mounted() {
+        let mut i = input(false);
+        i.reader = ReaderStack::External {
+            downloads: Mount::Bind(r"D:\Suwayomi\downloads".into()),
+            local: Mount::Bind(r"D:\Suwayomi\local".into()),
+        };
+        let y = render(&i);
+        assert!(!y.contains("suwayomi:"), "{y}");
+        assert!(!y.contains("flaresolverr"), "{y}");
+        assert!(!y.contains("4569"), "the reader port is not published");
+        assert!(!y.contains("DOWNLOAD_AS_CBZ"));
+        assert!(y.contains(
+            "source: \"D:\\\\Suwayomi\\\\downloads\"\n        target: \"/data/downloads\"\n        read_only: true"
+        ), "{y}");
+        assert!(
+            y.contains("source: \"D:\\\\Suwayomi\\\\local\"\n        target: \"/data/local\"\n"),
+            "{y}"
+        );
+        assert!(
+            !y.contains("\nvolumes:"),
+            "no top-level volumes for folders"
+        );
+        assert_eq!(
+            y.matches("create_host_path: false").count(),
+            2,
+            "the user's folders are never created"
+        );
+        assert_eq!(y.matches("restart: unless-stopped").count(), 2);
+    }
+
+    #[test]
+    fn an_external_readers_docker_volume_is_mounted_with_its_subfolder() {
+        let mut i = input(false);
+        i.reader = ReaderStack::External {
+            downloads: Mount::Volume {
+                name: "suwayomi_data".into(),
+                subpath: "/downloads/".into(),
+            },
+            local: Mount::Volume {
+                name: "suwayomi_data".into(),
+                subpath: "local".into(),
+            },
+        };
+        let y = render(&i);
+        assert!(y.contains(
+            "      - type: volume\n        source: \"suwayomi_data\"\n        target: \"/data/downloads\"\n        read_only: true\n        volume:\n          subpath: \"downloads\"\n"
+        ), "{y}");
+        assert!(y.contains("subpath: \"local\""));
+        assert!(
+            y.ends_with("volumes:\n  \"suwayomi_data\":\n    external: true\n"),
+            "declared once, as an existing volume\n{y}"
+        );
     }
 
     #[test]

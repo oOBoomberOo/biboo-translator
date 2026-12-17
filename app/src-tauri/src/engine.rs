@@ -46,6 +46,8 @@ pub struct Persisted {
     /// been carried into server.conf. Installs that imported before this existed get it
     /// once, when the installer (or Repair) provisions the stack.
     pub import_settings_carried: bool,
+    /// Release of the user's own Suwayomi, when Biboo uses one (never Biboo's database).
+    pub external_reader_version: Option<String>,
 }
 
 pub const DEFAULT_WATCHER_PORT: u16 = 4590;
@@ -79,6 +81,10 @@ pub struct Engine {
     pub gpu: RwLock<GpuStatus>,
     pub setup: RwLock<SetupState>,
     pub schema: RwLock<Option<Schema>>,
+    /// Login state with the reader (the user's own Suwayomi may need one).
+    pub reader_session: crate::suwayomi::SharedSession,
+    /// What the last check of the user's own Suwayomi found (`external_reader`).
+    pub reader_problems: RwLock<Vec<Problem>>,
     /// Keys of notifications already shown (the app shows them; cleared here).
     pub notified: Mutex<HashSet<String>>,
     pub overview_dirty: Arc<AtomicBool>,
@@ -162,6 +168,8 @@ impl Engine {
             gpu: RwLock::new(GpuStatus::cpu()),
             setup: RwLock::new(SetupState::ready()),
             schema: RwLock::new(None),
+            reader_session: Default::default(),
+            reader_problems: RwLock::new(Vec::new()),
             notified: Mutex::new(HashSet::new()),
             overview_dirty: Arc::new(AtomicBool::new(true)),
             settings_backup_before_migration: backup,
@@ -182,9 +190,14 @@ impl Engine {
     }
 
     pub async fn reader_info(&self) -> settings::ReaderInfo {
+        let external = self.external_reader().await;
         let p = self.persisted.lock().await;
         settings::ReaderInfo {
-            version: p.reader_version.clone(),
+            version: if external {
+                p.external_reader_version.clone()
+            } else {
+                p.reader_version.clone()
+            },
             checked_at: p.updates_checked_at.clone(),
         }
     }
@@ -198,13 +211,58 @@ impl Engine {
     }
 
     pub async fn suwayomi(&self) -> Suwayomi {
-        Suwayomi::new(self.settings.read().await.advanced.reader_port)
+        let s = self.settings.read().await;
+        if !s.uses_external_reader() {
+            return Suwayomi::new(s.advanced.reader_port);
+        }
+        let e = &s.advanced.external_reader;
+        let base = settings::normalise_reader_url(&e.url).unwrap_or_else(|_| e.url.clone());
+        let credentials = (!e.username.trim().is_empty()).then(|| crate::suwayomi::Credentials {
+            username: e.username.trim().to_string(),
+            password: e.password.clone(),
+        });
+        Suwayomi::at(base, credentials, self.reader_session.clone(), true)
+    }
+
+    /// Biboo runs the user's own Suwayomi instead of its own.
+    pub async fn external_reader(&self) -> bool {
+        self.settings.read().await.uses_external_reader()
     }
 
     pub async fn reader_url(&self) -> String {
-        format!(
-            "http://localhost:{}",
-            self.settings.read().await.advanced.reader_port
+        let s = self.settings.read().await;
+        if s.uses_external_reader() {
+            let url = &s.advanced.external_reader.url;
+            return settings::normalise_reader_url(url).unwrap_or_else(|_| url.clone());
+        }
+        format!("http://localhost:{}", s.advanced.reader_port)
+    }
+
+    /// The local source on this PC; `None` when it is in a Docker volume.
+    pub async fn local_folder(&self) -> Option<PathBuf> {
+        self.reader_folders().await.1.host_folder()
+    }
+
+    /// `<downloads>/mangas` on this PC; `None` when it is in a Docker volume.
+    pub async fn downloads_mangas(&self) -> Option<PathBuf> {
+        self.reader_folders()
+            .await
+            .0
+            .host_folder()
+            .map(|d| d.join("mangas"))
+    }
+
+    /// Where the watcher finds downloads and writes translations, as Docker mounts them.
+    pub async fn reader_folders(&self) -> (settings::Location, settings::Location) {
+        let s = self.settings.read().await;
+        if s.uses_external_reader() {
+            let e = &s.advanced.external_reader;
+            return (e.downloads.clone(), e.local.clone());
+        }
+        let lib = std::path::Path::new(&s.advanced.library_dir);
+        (
+            settings::Location::folder(lib.join("downloads").to_string_lossy()),
+            settings::Location::folder(lib.join("local").to_string_lossy()),
         )
     }
 

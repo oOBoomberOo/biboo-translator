@@ -218,6 +218,7 @@ impl Core {
             .as_ref()
             .map(|w| series::problems(w, &ids))
             .unwrap_or_default();
+        problems.extend(self.reader_problems.read().await.iter().cloned());
         problems.extend(self.service_problems.read().await.iter().cloned());
         problems.extend(self.update_problems.read().await.iter().cloned());
         let now = self.now_status(&runtime, &setup, w.as_ref(), &ids).await;
@@ -252,9 +253,27 @@ impl Core {
                 state: NowState::PausedRuntime,
                 message: None,
                 current: None,
+                fix_in_settings: false,
             };
         }
         let Some(w) = w else {
+            // The watcher can't start without the user's Suwayomi folders.
+            if setup.phase == SetupPhase::Ready {
+                if let Some(p) = self
+                    .reader_problems
+                    .read()
+                    .await
+                    .iter()
+                    .find(|p| p.id == crate::external_reader::FOLDERS_PROBLEM_ID)
+                {
+                    return NowStatus {
+                        state: NowState::Error,
+                        message: Some(p.message.clone()),
+                        current: None,
+                        fix_in_settings: true,
+                    };
+                }
+            }
             let state =
                 if setup.phase == SetupPhase::Ready && runtime.state == RuntimeState::Running {
                     NowStatus {
@@ -263,12 +282,14 @@ impl Core {
                             "Translation isn't responding. Biboo is trying to fix it.".into(),
                         ),
                         current: None,
+                        fix_in_settings: false,
                     }
                 } else {
                     NowStatus {
                         state: NowState::Idle,
                         message: None,
                         current: None,
+                        fix_in_settings: false,
                     }
                 };
             return state;
@@ -287,21 +308,25 @@ impl Core {
                 state: NowState::Paused,
                 message: disk.then(|| "Your disk is almost full, so translation is paused.".into()),
                 current,
+                fix_in_settings: false,
             },
             WatcherState::Translating => NowStatus {
                 state: NowState::Translating,
                 message: None,
                 current,
+                fix_in_settings: false,
             },
             WatcherState::Error => NowStatus {
                 state: NowState::Error,
                 message: Some("The translator isn't responding. Biboo is trying to fix it.".into()),
                 current: None,
+                fix_in_settings: false,
             },
             WatcherState::Idle => NowStatus {
                 state: NowState::Idle,
                 message: None,
                 current: None,
+                fix_in_settings: false,
             },
         }
     }
@@ -411,11 +436,21 @@ impl Core {
 
     pub async fn rebuild_rows(&self) {
         let library = self.library.read().await.clone();
-        let local = self.library_dir().await.join("local");
-        let translated =
-            tokio::task::spawn_blocking(move || crate::pages::translated_counts(&local))
-                .await
-                .unwrap_or_default();
+        let translated = match self.local_folder().await {
+            Some(local) => {
+                tokio::task::spawn_blocking(move || crate::pages::translated_counts(&local))
+                    .await
+                    .unwrap_or_default()
+            }
+            // In a Docker volume: only the watcher can look inside.
+            None => match self.watcher().await.translated().await {
+                Ok(t) => t,
+                Err(e) => {
+                    tracing::debug!(error = ?e, "translated counts unavailable");
+                    Default::default()
+                }
+            },
+        };
         let rules = watcher::load_rules(&self.paths.watcher_settings());
         let w = self.watcher_status.read().await.clone();
         let rows = series::build_rows(&series::BuildInput {

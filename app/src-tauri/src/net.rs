@@ -13,6 +13,16 @@ pub fn client(timeout: Duration) -> reqwest::Client {
         .expect("http client")
 }
 
+/// For login forms, whose answer is the redirect itself.
+pub fn client_no_redirects(timeout: Duration) -> reqwest::Client {
+    reqwest::Client::builder()
+        .timeout(timeout)
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .expect("http client")
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
