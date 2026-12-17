@@ -37,7 +37,7 @@ export function HomeScreen({ overview, goTo }: Props) {
   return (
     <div className="pane">
       <h1 className="sr">Home</h1>
-      <StatusBlock overview={overview} pending={pending} run={run} />
+      <StatusBlock overview={overview} pending={pending} run={run} openSettings={() => goTo("settings")} />
       <InlineError message={error} />
 
       {upNext.chapters > 0 && (
@@ -90,6 +90,7 @@ export function HomeScreen({ overview, goTo }: Props) {
                 key={p.id}
                 problem={p}
                 onRetry={() => run(`retry-${p.id}`, () => api.retryProblem(p.id))}
+                onOpenSettings={() => goTo("settings")}
                 busy={pending === `retry-${p.id}`}
               />
             ))}
@@ -137,10 +138,12 @@ function StatusBlock({
   overview,
   pending,
   run,
+  openSettings,
 }: {
   overview: Overview;
   pending: string | null;
   run: (name: string, fn: () => Promise<void>) => Promise<void>;
+  openSettings: () => void;
 }) {
   const api = useApi();
   const { now, runtime } = overview;
@@ -174,6 +177,31 @@ function StatusBlock({
           onClick={() => void run("runtime", () => api.startRuntime())}
         >
           Start Docker
+        </button>
+      </section>
+    );
+  }
+
+  if (now.state === "error" && now.fixInSettings) {
+    // A setting is wrong (the user's own Suwayomi folders): Repair setup wouldn't change it.
+    return (
+      <section className="status attention" aria-label="Now">
+        <span className="icon">
+          <WarnMark />
+        </span>
+        <div className="text">
+          <p className="status-line">{now.message}</p>
+        </div>
+        <button
+          type="button"
+          className="btn"
+          disabled={pending === "check"}
+          onClick={() => void run("check", () => api.retryProblem("reader:folders"))}
+        >
+          {pending === "check" ? "Checking…" : "Check again"}
+        </button>
+        <button type="button" className="btn primary" onClick={openSettings}>
+          Open Settings
         </button>
       </section>
     );
@@ -256,7 +284,17 @@ function StatusBlock({
   );
 }
 
-function ProblemRow({ problem: p, onRetry, busy }: { problem: Problem; onRetry: () => void; busy: boolean }) {
+function ProblemRow({
+  problem: p,
+  onRetry,
+  onOpenSettings,
+  busy,
+}: {
+  problem: Problem;
+  onRetry: () => void;
+  onOpenSettings: () => void;
+  busy: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const label = problemLabel(p.series, p.message);
@@ -270,8 +308,13 @@ function ProblemRow({ problem: p, onRetry, busy }: { problem: Problem; onRetry: 
           {open && <SaveErrorReport />}
         </div>
       </div>
+      {p.fixInSettings && (
+        <button type="button" className="btn" onClick={onOpenSettings}>
+          Open Settings <span className="sr">— {label}</span>
+        </button>
+      )}
       <button type="button" className="btn" disabled={busy} onClick={onRetry}>
-        Try again <span className="sr">— {label}</span>
+        {p.fixInSettings ? "Check again" : "Try again"} <span className="sr">— {label}</span>
       </button>
       <button
         type="button"

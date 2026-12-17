@@ -14,6 +14,7 @@ import { ChevronIcon } from "../components/Icons";
 import { SaveErrorReport } from "../components/SaveErrorReport";
 import { formatCount, formatSize, formatSizeOf, formatWhen, lowerFirst, plural } from "../lib/format";
 import { hasRoomFor, sizeLine } from "./ImportDialog";
+import { OwnSuwayomiSection } from "./OwnSuwayomi";
 
 const FIELD_KEYS = [
   "targetLanguage",
@@ -244,6 +245,16 @@ export function SettingsScreen({
         />
       </ul>
 
+      {saved && (
+        <OwnSuwayomiSection
+          settings={saved}
+          onSaved={(s) => {
+            setSaved(s);
+            setDraft(s);
+          }}
+        />
+      )}
+
       <button
         type="button"
         className="disclosure"
@@ -316,6 +327,9 @@ function Advanced({
     }
   };
 
+  // The user's own Suwayomi: Biboo's reader, its library and imports into it aren't in use.
+  const own = a.readerMode === "external";
+
   const gpuSub =
     overview.gpu.mode === "gpu" && overview.gpu.name
       ? `${overview.gpu.name} detected`
@@ -324,26 +338,30 @@ function Advanced({
   return (
     <>
       <ul className="list settings">
-        <NumberRow
-          label="Reader address"
-          prefix="localhost :"
-          value={a.readerPort}
-          error={errors["advanced.readerPort"]}
-          onCommit={(v) => void save("advanced.readerPort", v)}
-        />
+        {!own && (
+          <NumberRow
+            label="Reader address"
+            prefix="localhost :"
+            value={a.readerPort}
+            error={errors["advanced.readerPort"]}
+            onCommit={(v) => void save("advanced.readerPort", v)}
+          />
+        )}
         <NumberRow
           label="Translator port"
           value={a.translatorPort}
           error={errors["advanced.translatorPort"]}
           onCommit={(v) => void save("advanced.translatorPort", v)}
         />
-        <LibraryFolderRow
-          dir={a.libraryDir}
-          error={errors["advanced.libraryDir"]}
-          save={save}
-          move={libraryMove}
-          onDismissMove={onDismissMove}
-        />
+        {!own && (
+          <LibraryFolderRow
+            dir={a.libraryDir}
+            error={errors["advanced.libraryDir"]}
+            save={save}
+            move={libraryMove}
+            onDismissMove={onDismissMove}
+          />
+        )}
         <SelectRow
           label="Use graphics card"
           sub={gpuSub}
@@ -352,14 +370,16 @@ function Advanced({
           error={errors["advanced.gpu"]}
           onChange={(v) => void save("advanced.gpu", v)}
         />
-        <SelectRow
-          label="Reader"
-          sub={readerLine(draft)}
-          value={a.readerChannel}
-          options={READER_CHANNELS}
-          error={errors["advanced.readerChannel"]}
-          onChange={(v) => void save("advanced.readerChannel", v)}
-        />
+        {!own && (
+          <SelectRow
+            label="Reader"
+            sub={readerLine(draft)}
+            value={a.readerChannel}
+            options={READER_CHANNELS}
+            error={errors["advanced.readerChannel"]}
+            onChange={(v) => void save("advanced.readerChannel", v)}
+          />
+        )}
         <SelectRow
           label="Translation engine"
           value={a.translator}
@@ -410,7 +430,7 @@ function Advanced({
         <button type="button" className="btn" disabled={busy !== null} onClick={() => void act("repair", onRepair)}>
           {busy === "repair" ? "Repairing…" : "Repair setup"}
         </button>
-        {imports.button}
+        {!own && imports.button}
         <button
           type="button"
           className="btn"
@@ -428,7 +448,7 @@ function Advanced({
       <p className="note action-note" role="status">
         {note ?? (repairFinished ? "Repair finished." : null)}
       </p>
-      {imports.section}
+      {!own && imports.section}
     </>
   );
 }

@@ -108,6 +108,8 @@ pub async fn update_settings(core: S<'_>, patch: Value) -> AppResult<SettingsWir
 pub enum FolderPurpose {
     Library,
     Import,
+    /// One of the user's own Suwayomi folders.
+    Suwayomi,
 }
 
 /// Native folder picker, run by the backend (the window has no dialog permission).
@@ -119,6 +121,7 @@ pub async fn choose_folder(
     let title = match purpose {
         FolderPurpose::Library => "Choose a folder for your library",
         FolderPurpose::Import => "Choose the folder of your existing setup",
+        FolderPurpose::Suwayomi => "Choose your Suwayomi's folder",
     };
     let mut builder = app.dialog().file().set_title(title);
     if let Some(w) = tauri::Manager::get_webview_window(&app, "main") {

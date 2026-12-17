@@ -681,6 +681,21 @@ input[type="number"] {
   width: 96px;
   padding: 0 10px;
 }
+input.text {
+  font: inherit;
+  color: var(--text);
+  height: 32px;
+  width: 260px;
+  padding: 0 10px;
+  border: 1px solid var(--control-border);
+  border-bottom-color: #8a8a8a;
+  border-radius: 4px;
+  background: var(--control);
+}
+input.text.short {
+  width: 130px;
+}
+input.text[aria-invalid="true"],
 input[type="number"][aria-invalid="true"] {
   border-color: var(--error-text);
 }
@@ -962,4 +977,12 @@ input[type="range"] {
   .progress > span {
     background: Highlight;
   }
+}
+
+/* Your own Suwayomi (Settings) */
+.own-suwayomi {
+  margin-top: 24px;
+}
+.settings .ctl.location select {
+  min-width: 170px;
 }
