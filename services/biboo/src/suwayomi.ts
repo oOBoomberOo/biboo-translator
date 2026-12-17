@@ -1,7 +1,7 @@
-import type { FileBlob } from "bun";
 import type { TranslatorApi } from "./api";
 import { assertRealPage } from "./image";
 import { XMLParser } from "fast-xml-parser";
+import { unzipSync } from "fflate";
 import path from "path";
 import fs from "fs/promises";
 
@@ -21,7 +21,7 @@ export interface ExtensionSource {
 
 export type ComicInfo = ExtensionSource["comic_info"];
 
-export async function parseComicInfo(comic_info: FileBlob): Promise<ComicInfo> {
+export async function parseComicInfo(comic_info: Blob): Promise<ComicInfo> {
 	// parseTagValue: false keeps every value as text, so a series called "86" stays a string.
 	const parser = new XMLParser({ parseTagValue: false });
 	const text = await comic_info.text();
@@ -41,8 +41,90 @@ export async function parseComicInfo(comic_info: FileBlob): Promise<ComicInfo> {
 	};
 }
 
+const IMAGE = /\.(jpe?g|png|gif|webp)$/i;
+
+/** A downloaded chapter is a CBZ file when Suwayomi's "download as CBZ" is on. */
+export function isCbz(chapterPath: string): boolean {
+	return chapterPath.toLowerCase().endsWith(".cbz");
+}
+
+/**
+ * The files of one downloaded chapter: a folder of pages, or a CBZ (zip) file with the
+ * same contents. Page names are the folder's file names or the zip's entry names.
+ */
+export interface ChapterFiles {
+	comicInfo(): Promise<ComicInfo>;
+	/** Page names in reading order. */
+	pages(): Promise<string[]>;
+	read(page: string): Promise<Blob>;
+}
+
+class FolderChapter implements ChapterFiles {
+	constructor(private readonly dir: string) {}
+
+	comicInfo() {
+		return parseComicInfo(Bun.file(path.join(this.dir, "ComicInfo.xml")));
+	}
+
+	async pages() {
+		const names = await Array.fromAsync(new Bun.Glob("*.{jpg,jpeg,png,gif,webp}").scan(this.dir));
+		return sortPages(names);
+	}
+
+	async read(page: string) {
+		return Bun.file(path.join(this.dir, page));
+	}
+}
+
+class CbzChapter implements ChapterFiles {
+	private entries: Record<string, Uint8Array> | null = null;
+
+	constructor(private readonly file: string) {}
+
+	/** Reads the whole archive once; chapters are a few MB to a few tens of MB. */
+	private async open(): Promise<Record<string, Uint8Array>> {
+		if (!this.entries) {
+			const bytes = new Uint8Array(await Bun.file(this.file).arrayBuffer());
+			this.entries = unzipSync(bytes, { filter: (f) => !f.name.endsWith("/") });
+		}
+		return this.entries;
+	}
+
+	async comicInfo() {
+		const entries = await this.open();
+		const name = Object.keys(entries).find((n) => path.posix.basename(n).toLowerCase() === "comicinfo.xml");
+		if (!name) throw new Error(`no ComicInfo.xml in ${this.file}`);
+		return parseComicInfo(new Blob([entries[name] as Uint8Array<ArrayBuffer>]));
+	}
+
+	async pages() {
+		const entries = await this.open();
+		return sortPages(Object.keys(entries).filter((n) => IMAGE.test(n)));
+	}
+
+	async read(page: string) {
+		const entries = await this.open();
+		const data = entries[page];
+		if (!data) throw new Error(`no page ${page} in ${this.file}`);
+		return new Blob([data as Uint8Array<ArrayBuffer>], { type: mimeOf(page) });
+	}
+}
+
+export function openChapter(chapterPath: string): ChapterFiles {
+	return isCbz(chapterPath) ? new CbzChapter(chapterPath) : new FolderChapter(chapterPath);
+}
+
+function mimeOf(name: string): string {
+	const ext = path.extname(name).slice(1).toLowerCase();
+	return ext === "jpg" || ext === "jpeg" ? "image/jpeg" : `image/${ext}`;
+}
+
+function sortPages(names: string[]): string[] {
+	return names.sort((a, b) => chapterNumber(a) - chapterNumber(b) || a.localeCompare(b));
+}
+
 export async function getExtensionSource(path: string): Promise<ExtensionSource> {
-	const comic_info = await parseComicInfo(Bun.file(`${path}/ComicInfo.xml`));
+	const comic_info = await openChapter(path).comicInfo();
 	return {
 		path,
 		comic_info,
@@ -82,10 +164,9 @@ export function getDestination(comic_info: ComicInfo, localDir: string): string 
 	return path.join(localDir, comic_info.series, comic_info.title);
 }
 
-export async function listImages(base_dir: string): Promise<string[]> {
-	const images = await Array.fromAsync(getImages(base_dir));
-	images.sort((a, b) => chapterNumber(a) - chapterNumber(b));
-	return images;
+/** Page names of a downloaded chapter (folder or CBZ), in reading order. */
+export function listImages(chapterPath: string): Promise<string[]> {
+	return openChapter(chapterPath).pages();
 }
 
 export async function convertToLocalSource(
@@ -98,7 +179,8 @@ export async function convertToLocalSource(
 	const temp = path.join(options.tempDir, path.relative(options.localDir, destination));
 
 	console.log(`[${series}/${title}] starting translation process...`);
-	const images = await listImages(source.path);
+	const chapter = openChapter(source.path);
+	const images = await chapter.pages();
 
 	console.log(`[${series}/${title}] found ${images.length} images to process.`);
 
@@ -109,13 +191,14 @@ export async function convertToLocalSource(
 		for (const [index, image] of images.entries()) {
 			await options.beforePage?.(index, images.length);
 			try {
-				const blob = Bun.file(path.join(source.path, image));
+				const blob = await chapter.read(image);
 				console.log(`[${series}/${title}] translating ${image}...`);
 
 				const result = await api.translate(blob);
 				// Reject blank or unreadable output before it is written anywhere.
 				const info = assertRealPage(new Uint8Array(await result.arrayBuffer()), result.type);
-				const file_name = path.join(temp, `${image}.${info.format}`);
+				// A CBZ entry may sit in a folder inside the archive; the output is one flat folder.
+				const file_name = path.join(temp, `${path.posix.basename(image)}.${info.format}`);
 				await Bun.write(file_name, result);
 
 				console.log(`[${series}/${title}] translated ${image} (${info.width}x${info.height}).`);
@@ -160,11 +243,6 @@ export async function convertToLocalSource(
 		output: destination,
 		comic_info: source.comic_info,
 	};
-}
-
-function getImages(base_dir: string) {
-	const glob = new Bun.Glob("*.{jpg,jpeg,png,gif,webp}");
-	return glob.scan(base_dir);
 }
 
 function chapterNumber(file_name: string): number {

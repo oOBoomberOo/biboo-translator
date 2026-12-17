@@ -5,7 +5,14 @@ import { createHash } from "crypto";
 import type { TranslatorApi } from "./api";
 import { SettingsLoader, shouldTranslate } from "./settings";
 import { loadState, saveState, RECENT_LIMIT, type FailureRecord, type RecentRecord, type SkippedRecord } from "./state";
-import { convertToLocalSource, getDestination, getExtensionSource, listImages, type ExtensionSource } from "./suwayomi";
+import {
+	convertToLocalSource,
+	getDestination,
+	getExtensionSource,
+	isCbz,
+	listImages,
+	type ExtensionSource,
+} from "./suwayomi";
 
 export interface WatcherConfig {
 	translator: TranslatorApi;
@@ -181,15 +188,39 @@ export class Watcher {
 		this.startWorker();
 	}
 
+	/** Downloaded chapters: `<source>/<series>/<chapter>/` folders and `<chapter>.cbz` files. */
 	private async listChapterDirs(): Promise<string[]> {
 		const result: string[] = [];
 		const lookup = this.config.lookupDir;
 		for (const extension of await readDirs(lookup)) {
 			for (const manga of await readDirs(path.join(lookup, extension))) {
-				for (const chapter of await readDirs(path.join(lookup, extension, manga))) {
+				for (const chapter of await readChapterEntries(path.join(lookup, extension, manga))) {
 					result.push(path.join(lookup, extension, manga, chapter));
 				}
 			}
+		}
+		return result;
+	}
+
+	/**
+	 * Translated chapters per series folder of the local source: `[chapters, pages]`,
+	 * counting only chapters with a `completed` marker. The app asks for this when it
+	 * cannot read the local source itself (a Docker volume).
+	 */
+	async translatedCounts(): Promise<Record<string, [number, number]>> {
+		const result: Record<string, [number, number]> = {};
+		const local = this.config.localDir;
+		for (const series of await readDirs(local).catch(() => [])) {
+			let chapters = 0;
+			let pages = 0;
+			for (const chapter of await readDirs(path.join(local, series)).catch(() => [])) {
+				const dir = path.join(local, series, chapter);
+				if (!(await fs.exists(path.join(dir, "completed")))) continue;
+				chapters++;
+				const files = await fs.readdir(dir).catch(() => []);
+				pages += files.filter((f) => /\.(jpe?g|png|gif|webp)$/i.test(f)).length;
+			}
+			result[series] = [chapters, pages];
 		}
 		return result;
 	}
@@ -573,4 +604,12 @@ const stoppingResult = { ok: false, status: 503, error: "shutting down" } as con
 async function readDirs(dir: string): Promise<string[]> {
 	const entries = await fs.readdir(dir, { withFileTypes: true });
 	return entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+}
+
+/** Chapter folders and CBZ files of one series. */
+async function readChapterEntries(dir: string): Promise<string[]> {
+	const entries = await fs.readdir(dir, { withFileTypes: true });
+	return entries
+		.filter((entry) => entry.isDirectory() || (entry.isFile() && isCbz(entry.name)))
+		.map((entry) => entry.name);
 }

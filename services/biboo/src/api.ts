@@ -1,7 +1,7 @@
-import { fetch, type BunFile, type FileBlob } from "bun";
+import { fetch, type BunFile } from "bun";
 
 export interface TranslatorApi {
-	translate(image: FileBlob): Promise<Blob>;
+	translate(image: Blob): Promise<Blob>;
 	/** True when the translator answers HTTP at all (any status). */
 	ping?(): Promise<boolean>;
 }
@@ -37,7 +37,7 @@ class TranslatorApiImpl implements TranslatorApi {
 		}
 	}
 
-	async translate(image: FileBlob): Promise<Blob> {
+	async translate(image: Blob): Promise<Blob> {
 		const config = await this.getConfig();
 		const bytes = await image.bytes();
 		const base64 = `data:${image.type};base64,` + bytes.toBase64();

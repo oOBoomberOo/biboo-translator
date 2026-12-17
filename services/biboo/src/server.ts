@@ -35,6 +35,9 @@ export async function handle(watcher: Watcher, request: Request): Promise<Respon
 		if (!series) return badRequest("series is required");
 		return json(await watcher.chapters(series));
 	}
+	if (method === "GET" && url.pathname === "/translated") {
+		return json(await watcher.translatedCounts());
+	}
 	if (method === "POST" && url.pathname === "/pause") {
 		return fromAction(watcher.pause());
 	}
@@ -55,7 +58,9 @@ export async function handle(watcher: Watcher, request: Request): Promise<Respon
 	}
 
 	const knownPath =
-		["/health", "/status", "/chapters", "/pause", "/resume", "/scan", "/translate"].includes(url.pathname) ||
+		["/health", "/status", "/chapters", "/translated", "/pause", "/resume", "/scan", "/translate"].includes(
+			url.pathname,
+		) ||
 		parts[0] === "retry" ||
 		parts[0] === "skip";
 	return knownPath
